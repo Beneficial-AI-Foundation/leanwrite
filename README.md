@@ -1,2 +1,220 @@
-# leanword
-LeanWord: a native macOS word processor with document logic written in Lean and compiled through C
+# LeanWord — 0.3.1 extended preview
+
+Private source repository: [metegmark/leanword](https://github.com/metegmark/leanword).
+
+A native macOS word processor with its document logic written in Lean and
+compiled through C. The Objective-C/AppKit adapter supplies desktop services;
+Lean owns text edits, formatting, search, history, document structure, review,
+fields, merge substitutions, and RTF/native/ODT document semantics. AppKit owns
+layout and rendering; native ZIP/XML adapters handle ODT container decoding. Each document window has its own Lean engine and undo history.
+
+## Beta fixes (0.3.1)
+
+Fixed the reproduced font-reset bug: selection synchronization refreshed the
+font field before its new value was read. The action now captures the chosen
+family first; dropdown selection has an explicit notification handler. Also
+fixed stale-selection capture in Define Named Style and an out-of-bounds
+alignment-control action when no segment is selected.
+
+`make test` passes 359 checks, including 28 new tests of production controller
+actions with simulated controls and the real engine/renderer. These tests
+reproduced the font failure before the fix. The GUI harness still aborts in
+this managed session; no mouse-driven desktop pass is claimed. Quit and reopen
+the app to use the new executable; About shows 0.3.1.
+
+## Run
+
+For a fresh source checkout, run `make app` first using the prerequisites in
+[Build and test](#build-and-test). Application bundles and build caches are
+generated locally and are not included in the source distribution. The source
+includes tests, examples, icon assets, and the PDF guides.
+
+Open `dist/LeanWord.app` in Finder, or use:
+
+```sh
+open dist/LeanWord.app
+```
+
+Quit the older running version and reopen to use the extended preview. The app is for Apple
+Silicon, macOS 14 or later; Lean is bundled and need not be installed to run it.
+The application is locally ad-hoc signed. The working Stage 1 build is retained
+as `dist/LeanWord-Stage1.app`; Stage 2 is retained as `dist/LeanWord-Stage2.app`.
+
+**The full roadmap is not complete.** Pages/PDF and basic native structures are
+implemented, while broad ODT/Writer compatibility, advanced structures/review,
+other desktop platforms, accessibility/IME and desktop acceptance remain open.
+See Section 4 of `LeanWord.pdf` for the complete audit.
+
+## Everyday editing
+
+- **Documents:** Cmd-N creates another window. Cmd-O opens RTF, native `.leanword`, or supported ODT files.
+  The Window menu switches documents. Opening a file already open brings that
+  window forward. Save As cannot overwrite a file open in another window.
+- **Saving:** Cmd-S saves, Shift-Cmd-S chooses Save As, and File → Save All saves
+  changed documents. Cmd-W closes the current window; Cmd-Q checks every changed
+  document before quitting. Cancel leaves the affected document open.
+- **Inline formatting:** use the font-family chooser, point-size field, color
+  well, and B/I/U toolbar buttons. Format → Automatic Text Color restores black.
+  Font sizes range from 1 to 200 points in half-point increments. A missing
+  installed font uses a display fallback while retaining its stored name.
+- **Paragraphs:** the alignment buttons or Format → Alignment choose left,
+  center, right, or justified text. Format → Paragraph edits left/right indents,
+  first-line offset, spacing before/after, and line spacing. Measurements are in
+  points. The first-line offset is relative to the left indent; negative offsets
+  create hanging indents. Line spacing can be a multiple or a minimum height.
+- **Lists:** Format → Lists creates bulleted or numbered paragraphs. Return at
+  the end continues the list. Return in an empty list item ends it. Remove List
+  removes recognized markers and hanging indents. These are basic text lists;
+  conversion is currently refused with annotations or tracking; automatic renumbering of existing items and multilevel list styles are not
+  implemented. Reapplying Numbered List renumbers the selected paragraphs.
+- **Clipboard:** Cmd-C/X copies/cuts both Lean-generated RTF and plain text.
+  Cmd-V prefers rich text. Shift-Option-Cmd-V (Paste and Match Style) uses plain
+  text with the destination insertion style. Unsupported rich content reports
+  an error; explicitly choose Paste and Match Style to paste its text instead.
+- **History:** Cmd-Z undoes; Shift-Cmd-Z redoes. Each document retains 100 edits.
+  Replace All, list conversion, formatting, and rich paste are single undo steps.
+  Typing is currently grouped by input event, not by word.
+
+The document canvas is white, so explicit text colors retain their intended
+appearance in both light and dark system appearances.
+
+## Find and replace
+
+Cmd-F opens a per-document Find and Replace panel. Cmd-G finds the next match;
+Shift-Cmd-G finds the previous one. Search wraps, crosses formatting boundaries,
+and treats the query literally, not as a regular expression. Match Case controls
+case sensitivity. Case-insensitive search uses one-to-one Unicode lowercase
+mappings; locale-specific or expanding folds such as `ß` to `SS` are not supported.
+
+Replace changes the currently selected matching text. Replace All uses
+nonoverlapping matches from the original document and is one undoable edit.
+Unmatched formatting is retained; inserted replacement text inherits the style
+at the start of each match. An empty query is rejected.
+
+## Extended features
+
+- **Native files:** save as `.leanword` to retain page settings, structures,
+  named styles, annotations, generated fields and review state. Unsupported
+  RTF/ODT saves are refused rather than flattened. Save As chooses the format
+  from the filename extension. Files are versioned JSON, bounded to 10 MB.
+- **Pages and PDF:** File → Page Layout, Print Preview, Export PDF, and Print
+  (Cmd-P). Insert → Page Break. Page dimensions, margins, running header/footer,
+  page numbers, and pagination are supported. Preview/print/export share a PDF;
+  editing uses a continuous canvas. PDF layout refuses content that cannot fit.
+- **Named styles:** define current formatting, apply it to text, and redefine
+  it to update linked uses. Overlapping applications replace prior range links.
+- **Structure:** fixed tables up to 100×20 cells, inline PNG/JPEG (3 MB; width
+  1–480 points), headings, bookmarks and hyperlinks. Tables need a paragraph
+  boundary and retain whole rows of newline-delimited cells. Image captions
+  are tooltips and appear in the PDF captions appendix; floating placement,
+  merged cells and structured clipboard are not implemented.
+- **Fields:** generate contents and bookmark-text references. Review → Update
+  Contents and References regenerates them in one undo step. Page-number fields
+  and continuous automatic updates are not implemented. Outline navigates IDs.
+- **Notes/review:** page-bottom footnotes, endnotes in an appendix, comments,
+  navigation sections, tracked text edits and undoable accept/reject. Resolve
+  overlapping changes before editing their ranges; annotations cannot overlap
+  tracked edits. Formatting changes are not tracked. Spelling uses macOS services.
+- **Recovery/backups:** dirty windows write atomic snapshots every ten seconds
+  under `~/Library/Application Support/LeanWord/Recovery/`. Relaunch offers
+  Recover, Keep for Later, or Discard Recovery; recovered content opens unsaved.
+  Saves create a sibling `.bak` of the previous file before atomic replacement.
+  A failed backup prevents overwriting the original. Up to ten seconds of edits
+  may be absent from recovery after a crash.
+- **Templates/merge:** File → New from Template opens an unsaved native copy.
+  Mail Merge from JSON expands `{{Name}}` using string values in an array of
+  records. Missing fields reject the whole batch; values are never recursively
+  expanded. A uniquely named output folder contains the personalized documents.
+  Limits: input 1 MB, 1000 records, output batch 10 MB. No CSV integration yet.
+
+Try `examples/Extended.leanword`, `examples/LetterTemplate.leanword`, and
+`examples/MergeRecords.json`.
+
+## Initial ODT profile
+
+ODT supports text paragraphs/spans, Unicode, repeated spaces/tabs, fonts,
+half-point sizes, bold/italic/underline, sRGB colors and alignment with default
+spacing/indents. ZIP entries may be stored or deflated. Separate style files,
+inherited styles, nondefault layout, tables/images, fields, review and unknown
+XML semantics are explicitly refused. **Many ordinary Writer ODT files are not
+supported yet.** This is a strict starting profile, not general interoperability.
+Independent ZIP/XML and odfpy readers inspect exported output; no OpenOffice or
+LibreOffice exchange result is claimed. Native files are the working format.
+
+## RTF support and limits
+
+Supported: RTF 1, Windows-1252 and Unicode UTF-16 escapes, surrogate pairs,
+scoped fallback text, escaped punctuation, paragraphs, tabs, bold/italic/underline,
+multiple named fonts, half-point sizes, RGB colors, explicit page breaks, alignment, left/right/first
+indents, line spacing, and paragraph spacing. Default tab stops include Cocoa's
+complete 28-point sequence. Basic lists save as visible marker text and hanging
+indents, which other RTF readers can display without proprietary list metadata.
+
+RTF output is normalized rather than byte-identical to input. Generator/info
+metadata is discarded. Cocoa color-profile metadata is retained so sRGB and
+calibrated RGB colors keep their appearance. Platform font aliases are normalized
+only when doing so preserves the same font and intrinsic bold/italic traits.
+
+Images, tables, embedded objects, fields, tracked changes, advanced list tables,
+custom tab stops, distinct underline colors, and unsupported font encodings or
+controls are rejected. The original file and current document remain intact.
+Limits: 100,000 Unicode scalar values; 128 nested groups; 2 MB RTF; 256 font and
+color-table entries (the writer reserves a color entry for automatic ink).
+Edits that would exceed the saved-format limits are rejected before changing
+state. Empty-document insertion-only formatting is not persisted until text is
+inserted. Complex IME composition and full accessibility remain unverified.
+
+## Build and test
+
+Requirements for building: Xcode Command Line Tools and the pinned
+`leanprover/lean4:v4.35.0-rc3` toolchain.
+
+```sh
+make app       # compile Lean through C, build AppKit adapter, package/sign app
+make test      # Lean, executable-protocol, and native headless tests
+make test-gui  # actual multiwindow GUI smoke test; ordinary desktop Terminal
+make docs      # compile answers.pdf and LeanWord.pdf
+make release   # docs/tests, signed app ZIP, SHA-256 checksum
+```
+
+`scripts/build.sh` invokes the installed toolchain directly. Set
+`LEANWORD_TOOLCHAIN` if it is outside `~/.elan/toolchains`. Lake's C backend is
+explicitly selected. Generated C is in `.lake/build/ir/`; the resulting engine is
+`.lake/build/bin/leanwordCore`. The script sets the macOS deployment target to
+14.0 and constructs/signs a staging bundle before replacing `dist/LeanWord.app`.
+A failed build leaves the previous application in place.
+
+The automated suite retains 164 Lean checks, 40 original protocol groups, and
+55 original native checks, and adds extended protocol/native cases plus an
+independent ZIP/XML reader. See `answers.pdf` for final totals and
+`tmp/phase-work/all-tests.log` for results. New coverage includes structured
+round trips, anchor edits, fields/styles, review, merge, page geometry and
+footnotes, images, independent compressed ODT fixtures, failed backups and
+forced-engine-stop recovery. PDF samples are visually inspected.
+
+The GUI harness was retried but aborted before reporting passes in this managed
+session. Stage 1 is the version previously confirmed working by the user.
+`make test-gui` now includes preview, structured saves, recovery and spelling;
+run it in an ordinary desktop Terminal. Real printer dialogs, VoiceOver,
+keyboard workflows, IME, whole-application crash/restart, and installation remain
+unverified. No Linux/Windows desktop implementation is supplied. Release steps
+are repeatable; bit-identical binaries and notarization are not claimed.
+
+## Icons and project notes
+
+**Writer's Quill (C)** is the selected icon. The original **Folded Page (A)** is
+preserved in Section 5 of `LeanWord.pdf`, as requested. Original PNGs and exact
+built-in image-generation prompts remain under `assets/icons/`.
+
+```sh
+bash scripts/make-icon.sh A   # switch to the saved Folded Page alternative
+make app
+```
+
+Use `C` to return to Writer's Quill. The packaging script preserves originals,
+resamples platform icon sizes with `sips`, and encodes a standard ICNS container.
+
+`answers.tex` is overwritten with each turn's status. `LeanWord.tex` maintains
+the user guide, tests, staged roadmap, and icon archive, with a clickable
+front-page contents list. Formal verification remains blank. Notes text files
+are not read.

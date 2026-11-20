@@ -1,0 +1,27 @@
+{
+  "provenance": "Generated independently with macOS NSAttributedString RTFFromRange on 2026-11-17; no Lean writer was used to create the fixture.",
+  "text": "Rich fonts, café 😀\nSecond paragraph",
+  "firstFourCharacters": {
+    "font": "TimesNewRomanPSMT",
+    "size": 27
+  },
+  "remainingCharacters": {
+    "font": "Helvetica",
+    "size": 36
+  },
+  "allCharacters": {
+    "bold": false,
+    "italic": false,
+    "underline": false,
+    "color": "#b333e6",
+    "alignment": "center",
+    "indent": 720,
+    "firstIndent": -360,
+    "rightIndent": 240,
+    "lineSpacing": 360,
+    "lineMultiple": true,
+    "spaceBefore": 60,
+    "spaceAfter": 120,
+    "colorSpace": "srgb"
+  }
+}

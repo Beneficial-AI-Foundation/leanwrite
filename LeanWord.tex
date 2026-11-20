@@ -1,0 +1,447 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{microtype,booktabs,tabularx,array,enumitem,xcolor,titlesec,graphicx}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\definecolor{ink}{HTML}{203B53}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={LeanWord: Extended preview guide},pdfauthor={LeanWord project}]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textsc{LeanWord}}\fancyhead[R]{\small Extended preview / 20 November 2026}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{1em}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+\setcounter{tocdepth}{1}
+\newcommand{\phase}[2]{\subsection*{Phase #1 --- #2}}
+\begin{document}
+\thispagestyle{empty}
+{\color{ink}\Huge\bfseries LeanWord\par}
+\vspace{0.15in}
+{\Large An spreadsheet tool written in Lean\par}
+\vspace{0.15in}
+{\large Extended implementation and roadmap\par}
+20 November 2026
+
+\textbf{Purpose.} Build a word processor in Lean and compile its application
+logic through Lean's C backend. A native macOS adapter supplies text layout,
+rendering, printing, dialogs, file access, and other desktop services.
+
+\textbf{Current delivery.} Version 0.3.1 is an extended preview with beta-testing fixes. It adds pages
+and PDF output; structured native documents; linked named styles, tables,
+images, contents and references; notes and review; a strict initial ODT profile;
+recovery, backups, templates, and JSON mail merge.
+
+\textbf{Completion status.} Work was attempted across every remaining phase.
+\emph{All remaining phases are not finished.} Section 4 records implementations,
+acceptance evidence, and the remaining gaps. Broad Writer/ODT compatibility,
+additional desktop platforms, IME and accessibility validation remain open.
+The GUI harness aborts in this managed session; no desktop pass is claimed.
+
+\textbf{Naming note.} The subtitle is preserved exactly as requested. This
+project is a word processor, not a spreadsheet. Writer's Quill remains selected;
+Folded Page remains archived in Section 5.
+
+\tableofcontents
+\vfill
+\textbf{Start here}\par
+Quit the older app, open \path{dist/LeanWord.app}, then open
+\path{examples/Extended.leanword}. Use the native format for structured work.
+The Stage 2 app is retained separately at \path{dist/LeanWord-Stage2.app}.
+\newpage
+
+\section{User guide}
+\subsection*{Files, windows, and safe saving}
+Cmd+N creates an independent document window. Cmd+O opens RTF, LeanWord, or
+supported ODT files. Window switches documents. Cmd+S saves; Shift+Cmd+S opens
+Save As. Save All processes changed documents. Opening the same file again
+reuses its window; Save As cannot overwrite another window's open document.
+Close (Cmd+W) and Quit (Cmd+Q) offer Save, Discard, and Cancel for changes.
+
+Choose \texttt{.leanword} for page settings, styles, tables, images, annotations,
+fields, or review. It is a versioned JSON file containing Lean-generated RTF
+and validated metadata. RTF and ODT saves refuse unsupported content; they do
+not silently flatten it. Change the extension in Save As to choose the format.
+Existing files receive a sibling \texttt{.bak} before atomic replacement. A
+failed backup prevents the save; a failed save leaves the document modified.
+
+The app bundles Lean and targets Apple Silicon macOS. Its deployment target is
+14.0; older OS installation compatibility has not been independently tested.
+The bundle is locally ad-hoc signed, not notarized. Stage 1 and Stage 2 backups
+remain in \texttt{dist/}. The guide is also available from Help.
+
+\textbf{Building from source.} The private repository is
+\href{https://github.com/metegmark/leanword}{github.com/metegmark/leanword}.
+A fresh source checkout needs \texttt{make app}
+before opening \path{dist/LeanWord.app}. See the README for the pinned Lean
+toolchain and Xcode Command Line Tools requirements. Source distributions
+include tests, examples, icon assets, and these guides; application bundles
+and build caches are generated locally.
+
+\subsection*{Everyday editing}
+Use the toolbar for fonts, half-point sizes from 1 to 200 points, RGB colors,
+bold/italic/underline, and paragraph alignment. With no selection, formatting
+affects subsequent typing. Missing fonts display a fallback while retaining
+the stored name. Automatic Text Color restores black on the white document canvas.
+
+Format > Paragraph edits indents, first-line offset, spacing before/after,
+and line spacing. Measurements use points; a negative first-line offset creates
+a hanging indent. Basic bulleted/numbered lists use literal markers and hanging
+indents. Return continues a list and ends an empty item. Existing items need
+reapplying Numbered List to renumber. List conversion is currently refused in
+documents containing annotations or active/pending tracked changes.
+
+\subsection*{Search, clipboard, and history}
+Cmd+F opens Find and Replace. Search is literal, wraps, and crosses formatting
+runs. Match Case uses either exact text or one-to-one Unicode lowercase mappings;
+expanding/locale-specific folds and regular expressions are not implemented.
+Replace changes a matching selection; Replace All changes nonoverlapping
+original matches in one undo step and inherits each match's initial style.
+
+Copy/Cut publish supported RTF and plain text. Rich paste preserves supported
+formatting; Paste and Match Style uses plain text. Copy/Cut of a selection
+containing structure is refused by the current rich clipboard adapter. Native
+structured clipboard interchange and an explicit plain-copy command remain
+open work. Each window has 100 undo steps; typing is grouped by input event.
+
+\newpage
+\subsection*{Menus and common shortcuts}
+Cmd means Command; Opt means Option.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.65in}X >{\raggedright\arraybackslash}p{1.65in}@{}}
+\toprule Menu & Principal commands & Shortcuts \\
+\midrule
+File & New, Open, Save, Save As, Save All, Close & Cmd+N/O/S/W; Shift+Cmd+S \\
+File & New from Template; Mail Merge; Page Layout; Print Preview; Export PDF; Print & Cmd+P prints \\
+Edit & Undo, Redo, Cut, Copy, Paste, Select All & Cmd+Z/X/C/V/A; Shift+Cmd+Z \\
+Edit & Paste and Match Style; Find and Replace; Next/Previous match & Shift+Opt+Cmd+V; Cmd+F/G; Shift+Cmd+G \\
+Format & Character and paragraph formatting; lists; define/apply named styles & Cmd+B/I/U \\
+Insert & Page break, table, image, bookmark, link, heading, contents, reference, footnote, endnote, section & Menu access \\
+Review & Comments, annotations, tracking, accept/reject, spelling, outline, update fields & Menu access \\
+Window / Help & Document windows, minimize, guide, About & Cmd+M minimizes \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Pages, preview, printing, and PDF}
+File > Page Layout accepts page dimensions and margins in whole points, a
+running header/footer, and page-number visibility. Dimensions range from 144
+to 2880 points and must leave at least a 72-point body in both directions.
+Headers/footers need 36-point margins; page numbers need 24 points below the body.
+Insert > Page Break adds an explicit break, which also survives simple RTF saves.
+
+The editing view remains a continuous canvas. Print Preview displays the
+paginated PDF; Export PDF saves it; Print sends the same layout to the macOS
+print panel (Cmd+P). Fonts and installed font fallbacks affect line breaks.
+Oversized content that cannot fit the body produces an error, not a clipped
+successful export. PDF output contains the current text; pending insertions
+and comment highlights remain visible, while deleted review text is not printed.
+
+\newpage
+\subsection*{Styles and structured content}
+Define Named Style stores current formatting under a name and chooses paragraph
+or character scope. Apply Named Style formats the selection and links its range
+to that definition. Redefining it updates linked ranges in one undo step.
+Overlapping style applications replace earlier overlapping links; direct
+formatting may be overwritten by a later redefinition. Empty-caret application
+changes typing attributes but does not establish a persistent range link.
+
+Insert tables at a paragraph boundary. Tables support 1--100 rows and 1--20
+columns. Each cell is an editable paragraph; newline boundaries define cells.
+Edits that break the row/column count are refused. Merged cells, row/column
+insertion controls, nested tables, and formulas are not implemented.
+
+Insert Image embeds PNG/JPEG data (at most 3 MB) with alt text/caption and a
+width of 1--480 points. Images are inline attachments, not floating objects.
+The caption is a tooltip in the editor and appears in a PDF captions appendix.
+Inspect / Remove Annotations removes an image together with its placeholder.
+
+Select heading text, then Mark Heading (levels 1--6). Outline / Go To navigates
+headings, bookmarks, and named sections by stable ID. Links accept HTTP, HTTPS,
+mailto, and \texttt{\#bookmark-name}; internal links navigate within the document.
+A text cross-reference copies a bookmark's text. Insert Table of Contents creates
+an editable generated list. Review > Update Contents and References regenerates
+all such fields in one undo step. Fields are not updated continuously and do not
+include page numbers. Missing targets display a visible missing-bookmark marker;
+cyclic field sources are rejected.
+
+\subsection*{Notes, comments, and tracked changes}
+Insert Footnote adds a stable-ID reference and page-bottom note. Footnotes follow
+the page containing their reference. Notes requiring more than half a page are
+refused during PDF layout; shorten them or use endnotes. Conservative pagination
+may leave extra white space when reserving room moves a note to the next page.
+Endnotes appear in a PDF notes appendix. IDs remain stable rather than renumbering
+automatically. A navigation section is a named range, not an independent page-style
+section. Bibliography management and page-number references remain open work.
+
+Add Comment attaches text to a selection, with yellow highlighting and a tooltip.
+Inspect / Remove Annotations lists annotations and removes one by ID. Deleting a
+complete annotated range deletes its annotation; undo restores both. A bookmark
+that is completely replaced may therefore disappear and yield a missing reference.
+
+Toggle Track Text Changes records subsequent text insertions, deletions, and
+replacements. Pending inserted text is green. Accept / Reject Next Change shows
+the previous text and accepts or restores it, preserving other changes. Review
+actions are undoable and persist in native files. Edits overlapping a pending
+change are refused until it is resolved. Tracked edits cannot overlap annotations;
+resolve revisions and disable tracking for generated fields and structural edits.
+Formatting changes are undoable but are not tracked revisions. Spelling toggles
+the system spell checker; interactive correction and IME behavior need desktop tests.
+
+\newpage
+\subsection*{Recovery, templates, and merge}
+Every ten seconds a dirty window writes an atomic recovery snapshot under:\par
+\texttt{\detokenize{~/Library/Application Support/LeanWord/Recovery/}}\par
+A successful save or
+clean close removes its recovery file. On restart, Recover opens a separate
+unsaved copy; Keep for Later retains it; Discard Recovery removes it. Recovery
+can lose changes made since the last ten-second snapshot. Original files are
+not automatically overwritten. Recovery errors appear in the status bar.
+
+Save a native document to use it as a template. File > New from Template opens
+an unsaved copy. For mail merge, write fields such as \texttt{\{\{Name\}\}} in a
+template, then choose Mail Merge from JSON. Input is an array of objects with
+string values, at most 1 MB and 1--1000 records. Missing fields reject the batch;
+values are literal and never recursively expanded. Choose a parent directory;
+a new uniquely named Merge folder receives the personalized native documents.
+The template stays unchanged. The batch is limited to 10 MB.
+Try \path{examples/LetterTemplate.leanword} with \path{examples/MergeRecords.json}.
+
+\subsection*{Interchange and bounded scope}
+RTF retains the Stage 2 text/formatting profile plus page-break characters. Its
+limit is 2 MB; images, tables, fields, tracked changes, and unsupported controls
+remain explicitly unsupported. Native files retain supported structure and are
+limited to 10 MB, 1000 annotations, 1000 pending revisions, and 100 named styles.
+All documents retain the 100,000-scalar and 256-font/color-table limits.
+
+ODT is an initial strict profile: paragraphs, spans, Unicode text, explicit
+spaces/tabs, fonts, half-point sizes, bold/italic/underline, sRGB colors, and
+alignment with default spacing/indents. Packages use stored or deflated ZIP entries;
+XML must be UTF-8 without DTDs/entities. Separate style files, inherited styles,
+images, tables, fields, page settings and review metadata are refused. Many ordinary
+Writer-created ODT files therefore remain unsupported. This is not broad Writer
+interoperability. Native files are the recommended working format.
+
+\newpage
+\section{Unit tests}
+{\small
+\textbf{Automated suite.} Run \texttt{make test}: Lean checks, executable protocol
+checks, the original native tests, extended native layout/interchange tests, and
+an independent ZIP/XML reader. All 359 checks pass: 164 Lean, 40 original protocol, 39 extended protocol,
+55 original native, 32 extended native, 28 controller-action checks, and one
+independent package check.
+The latest run is in \path{tmp/beta/all-tests.log}.
+
+\begin{description}[style=nextline,leftmargin=0pt,labelwidth=0pt,labelsep=0pt,font=\bfseries,itemsep=3pt]
+\item[Existing regression coverage]
+164 Lean checks, 40 original protocol groups, and 55 native checks cover Unicode
+edits, history, fonts/colors, paragraphs, lists, search, rich clipboard, isolated
+engines, independent Apple RTF interchange, malformed input, and disk failures.
+The corpus includes 400 seeded edits and 250 RTF mutations.
+\item[Extended protocol coverage]
+Page-setting undo, invalid margins, bookmark uniqueness, Unicode anchor movement,
+native serialization, transactional rejection, tracked replacement and adjacent
+keystrokes, accept/reject and undo, linked style updates, generated contents and
+cross-references, tables, page breaks, literal merge fields, and missing-record
+rejection. Seventy-five seeded edits compare anchor shifts with independent range
+arithmetic. A snapshot is restored after forced engine termination.
+\item[Extended native coverage]
+Headless PDF creation, explicit and automatic pagination, paper geometry,
+headers/footers, tables, embedded images/captions, page-bottom footnotes, native
+save/reload, previous-version backups, blocked backups, and failure preservation.
+ODT tests check a Lean round trip, an independently constructed compressed fixture,
+alternate namespace prefixes, Unicode, spaces/tabs, unsupported structures, and
+rejection of external entities and incorrect namespaces.
+\item[Controller actions and beta regressions]
+Production handlers run with simulated controls and the real Lean engine/renderer.
+Coverage includes the reproduced font reset, dropdown event ordering, font undo
+and save/reopen, sizes, colors, alignment, Unicode selection, search/replace,
+window isolation, spelling toggling, and stale named-style capture. These checks
+are not mouse-driven desktop tests.
+\item[Independent interchange reader]
+Python's ZIP/XML libraries verify the exported ODT package and its text, bold,
+font size, and color. An additional odfpy reader loads the sample successfully.
+No OpenOffice/LibreOffice exchange pass is claimed: neither is installed here.
+\item[Performance and static analysis]
+A 90,000-character insert plus missing-text search takes about 0.04 seconds here
+(\path{tmp/phase-work/benchmark.json}); this is not a general latency guarantee.
+Clang's native analyzer reports no diagnostics.
+\end{description}
+
+\subsection*{Checks that still need a desktop or another platform}
+\texttt{make test-gui} now exercises the real font-control action, structured
+save/reopen, PDF preview, recovery,
+and spelling checks in addition to Stage 2. It aborts in this managed session
+before reporting passing GUI checks. Run it in an ordinary macOS Terminal.
+Real print-panel behavior, keyboard/clipboard workflows, crash recovery UI,
+VoiceOver, IME composition, and installation remain unverified. Stage 1 alone
+was previously confirmed working by you. Linux/Windows desktop builds do not exist.
+
+\texttt{make docs} compiles both PDFs. \texttt{make release} reruns docs/tests and
+packages a signed app ZIP plus SHA-256 checksum. Binary reproducibility and notarization are not claimed.
+
+\par
+}
+\section{Formal verification}
+\newpage
+
+\section{Staged road map}
+The original sequence and acceptance criteria remain below. Your request
+expanded this work across Phases 3--8. A working feature and an unperformed
+acceptance check are distinguished here; \textbf{the whole roadmap is not complete}.
+
+\phase{1}{Minimal RTF word processor}
+\textbf{Status: delivered; user-confirmed working.} Native text editing,
+clipboard, undo/redo, basic formatting, safe RTF open/save, Lean-to-C build, and
+initial tests. \textbf{Exit check:} supported text/styles survive editing and
+save/reopen; unsupported input and failed saves preserve existing data.
+
+\phase{2}{Everyday editing and broader RTF support}
+\textbf{Status: implemented; automated regressions pass.} Search/replace,
+fonts, sizes, colors, paragraphs, basic lists, rich clipboard, independent windows,
+and independent Cocoa RTF checks. \textbf{Exit check:} round trips, replacements,
+history and window isolation pass. Desktop validation beyond Stage 1 remains open.
+
+\phase{3}{Pages, printing, and PDF export}
+\textbf{Status: implemented; automated layout checks pass; desktop acceptance open.}
+Page dimensions/margins, pagination, explicit breaks, running headers/footers,
+page numbers, PDFKit preview, printing, and PDF export are implemented. Layout is
+separate from the Lean snapshot; preview/export/print share the generated PDF.
+\textbf{Exit check:} tested PDFs have expected pages, geometry, and text; rendered
+samples are inspected. Print-panel/printer behavior and preview UI need the desktop.
+Font availability is a documented layout dependency. The editing canvas is continuous.
+
+\phase{4}{Structured documents}
+\textbf{Status: basic implementation delivered; broader structural behavior open.}
+Versioned native persistence stores linked named paragraph/character styles,
+headings, fixed-grid tables, inline images with caption/alt text, links, bookmarks,
+generated contents, and text references. Structured edits are undoable; field updates
+are explicit and tested; supported metadata survives native save/reopen.
+\textbf{Exit check remaining:} desktop workflows, automatic/page-number fields,
+advanced table editing, floating image placement/captions, and structured clipboard.
+Simple captions currently print in an appendix. Native saves are lossless for the
+supported model; RTF/ODT refuse unsupported structure.
+
+\phase{5}{OpenDocument interoperability}
+\textbf{Status: partial.} A strict initial text/formatting profile is implemented,
+with Lean XML interpretation/serialization and bounded native ZIP/XML transport.
+The corpus includes independent compressed input and an independent reader of output.
+\textbf{Exit check remaining:} exchange against OpenOffice Writer and another
+full document application; mappings for external/inherited styles, page structure,
+tables, images/assets, and review content. The current importer deliberately refuses
+many ordinary Writer files instead of discarding unimplemented content.
+The package and XML profile follows the
+\href{https://docs.oasis-open.org/office/OpenDocument/v1.3/OpenDocument-v1.3-part2-packages.html}{OASIS package specification}
+and \href{https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html}{ODF schema}.
+\newpage
+
+\phase{6}{Long documents and review}
+\textbf{Status: initial implementation; full acceptance remains open.}
+Stable IDs support footnotes/endnotes, navigation sections, bookmarks/references,
+comments, tracked text replacements, and undoable acceptance/rejection. Footnotes
+print on the reference page; endnotes print in an appendix. System spelling is exposed.
+\textbf{Exit check remaining:} broader long-document corpus, real spelling/IME
+workflows, tracked formatting, overlapping revisions, revision authors/dates,
+bibliographies, page references, automatic numbering, and independent section layouts.
+Current tests verify unrelated text survives review and anchors move across edits.
+
+\phase{7}{Reliability, accessibility, and distribution}
+\textbf{Status: partial.} Atomic saves, previous-version backups, ten-second
+recovery copies, separate recovery opening, bounded files/history, a large-text
+benchmark, native accessibility labels, an expanded GUI harness, and a release
+ZIP/checksum recipe are implemented. Automated tests cover failed writes/backups
+and restoring a persisted snapshot after forced engine termination.
+\textbf{Exit check remaining:} full application crash/restart UI, crash timing and
+power-loss scenarios, VoiceOver, keyboard audits, complete IME composition,
+installation/notarization, and additional operating-system frontends. The Lean
+engine is platform-oriented portable code; no untested Linux/Windows build is
+reported as working. The present app is macOS-only.
+
+\phase{8}{Writer parity against a defined checklist}
+\textbf{Status: inventory and initial candidates implemented; no parity claim.}
+Everyday writing is the working priority while the optional scope preference
+remains unspecified. Templates and literal JSON mail merge now work. This checklist
+uses the \href{https://www.openoffice.org/product/writer.html}{official Writer feature overview}
+as a reference; it is not a claim to reproduce the complete office suite.
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.65in}X@{}}
+\toprule Capability & Current evidence / remaining work \\
+\midrule
+Text, formatting, history & Implemented; automated checks pass. Desktop acceptance remains open. \\
+Pages, printing, PDF & Shared PDF layout tested; printer and preview UI remain unverified. \\
+Styles, tables, images & Basic native structures tested; advanced layout/editing/interchange open. \\
+Contents and references & Explicit update is undoable; automatic page fields and indexes open. \\
+Footnotes, review & Basic native semantics tested; richer revision and long-document behavior open. \\
+Templates and mail merge & Native templates and JSON batches implemented/tested; CSV/data-source integrations open. \\
+ODT compatibility & Narrow profile tested; broad Writer exchange open. \\
+Equations and indexes & Not implemented. No math layout engine or generated term index. \\
+Advanced fields/formats & Not implemented: DOCX, bibliography fields, conditional/numbered fields, PDF/A and advanced PDF options. \\
+Cross-platform/accessibility & macOS adapter only; full accessibility/IME and other OS acceptance open. \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Exit check:} define the agreed parity subset, associate each capability
+with an acceptance test and compatibility result, and close all gaps in that
+subset. That exit check has not been met. A useful editor preview is delivered;
+the remaining work above has not been relabeled as complete.
+\newpage
+
+\subsection*{Build strategy and implementation boundary}
+Lean owns the document model, transformations, validation, search, history,
+native-file schema, RTF, ODT document semantics, fields, revision rules, and merge
+substitutions. Lake's C backend compiles the engine; generated C is build output.
+AppKit supplies attributed rendering, text layout, pagination, PDF drawing,
+printing, dialogs, spelling, accessibility integration, clipboard, and file I/O.
+The native ZIP/XML adapter performs container decoding; Lean decides which ODT
+constructs have supported document semantics. The two processes exchange local JSON.
+
+The pinned toolchain is Lean 4.35.0-rc3. The
+\href{https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/}{Lake documentation}
+describes the C backend and build process. Compiling through C is not itself a
+proof of correctness. Formal specifications and proof searches remain deferred;
+Section 3 is intentionally blank.
+
+\textbf{Next acceptance priorities.} First exercise the extended app on the
+desktop and fix any workflow defects. Then expand ODT using a Writer-generated
+corpus and another full reader. Follow with structured clipboard/table editing,
+long-document/review stress tests, and accessibility/IME checks. Additional desktop
+platforms and the remaining Writer candidates need separate implementation and
+validation. This is the remaining work, not a permission request or a declaration
+that the full project is finished.
+
+\newpage
+\section{Icon alternatives}
+
+The selected application icon is \textbf{Writer's Quill}, the orange quill.
+\textbf{Folded Page} is retained here at your request so that it can be restored
+later. The original full-resolution PNGs remain in \texttt{assets/icons/};
+installing an icon does not overwrite the alternatives.
+
+\begin{center}
+\includegraphics[width=0.55\textwidth]{assets/icons/option-a-folded-page.png}
+
+\textbf{Folded Page --- saved alternative}
+
+Blue enamel tile, ivory document, and fountain-pen nib.
+\end{center}
+
+\textbf{Saved source:}\par
+\texttt{assets/icons/option-a-folded-page.png}
+
+\textbf{Current icon source:}\par
+\texttt{assets/icons/option-c-writers-quill.png}
+
+To switch later, ask to use Folded Page. The reproducible local commands are:
+\begin{quote}
+\texttt{bash scripts/make-icon.sh A}\\
+\texttt{make app}
+\end{quote}
+
+All three original concepts were generated with the built-in image-generation
+tool. Their exact prompts are retained in \texttt{assets/icons/prompts.json}.
+
+\end{document}

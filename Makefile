@@ -1,0 +1,38 @@
+.PHONY: all app test test-gui run docs release
+
+all: app
+
+app:
+	bash scripts/build.sh
+
+test: app
+	.lake/build/bin/leanwordTests
+	python3 tests/integration.py
+	python3 tests/extended.py
+	xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework Cocoa native/HeadlessTests.m native/Bridge.m -o tmp/native-tests
+	tmp/native-tests "$(CURDIR)/.lake/build/bin/leanwordCore" "$(CURDIR)/tmp/native-tests-output"
+
+	xcrun clang -fobjc-arc -O2 -Wall -Wextra -framework Cocoa -framework PDFKit -lz native/ExtendedTests.m native/Bridge.m native/Layout.m native/Interchange.m -o tmp/extended-tests
+	tmp/extended-tests "$(CURDIR)/.lake/build/bin/leanwordCore" "$(CURDIR)/tmp/phase-work/native"
+	python3 tests/odt_package.py
+
+	mkdir -p tmp/beta
+	xcrun clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -Dmain=LWDesktopMain -c native/App.m -o tmp/beta/App-under-test.o
+	xcrun clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -framework Cocoa -framework UniformTypeIdentifiers -framework PDFKit -lz native/ControllerTests.m tmp/beta/App-under-test.o native/Bridge.m native/Layout.m native/Features.m native/Interchange.m native/Smoke.m -o tmp/beta/controller-tests
+	tmp/beta/controller-tests "$(CURDIR)/.lake/build/bin/leanwordCore"
+
+test-gui: app
+	dist/LeanWord.app/Contents/MacOS/LeanWord --smoke-test "$(CURDIR)/tmp/native-smoke"
+
+run: app
+	open dist/LeanWord.app
+
+docs:
+	mkdir -p tmp/latex
+	latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=tmp/latex answers.tex
+	latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=tmp/latex LeanWord.tex
+	cp tmp/latex/answers.pdf answers.pdf
+	cp tmp/latex/LeanWord.pdf LeanWord.pdf
+
+release:
+	bash scripts/release.sh

@@ -1,0 +1,21 @@
+{
+  "annotations": [],
+  "format": "LeanWord",
+  "nextId": 1,
+  "page": {
+    "bottom": 72,
+    "footer": "",
+    "header": "",
+    "height": 792,
+    "left": 72,
+    "numbers": true,
+    "right": 72,
+    "top": 72,
+    "width": 612
+  },
+  "revisions": [],
+  "rtf": "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1{\\fonttbl{\\f0\\fnil\\fcharset0 Helvetica;}}{\\colortbl;}{\\*\\expandedcolortbl;}\\pard\\ql\\li0\\fi0\\ri0\\sb0\\sa0\\sl240\\slmult1 \\f0\\fs24\\cf0\\b0\\i0\\ul0 Dear \\{\\{Name\\}\\},\\par\n\\pard\\ql\\li0\\fi0\\ri0\\sb0\\sa0\\sl240\\slmult1 \\par\n\\pard\\ql\\li0\\fi0\\ri0\\sb0\\sa0\\sl240\\slmult1 \\{\\{Message\\}\\}\\par\n\\pard\\ql\\li0\\fi0\\ri0\\sb0\\sa0\\sl240\\slmult1 \\par\n\\pard\\ql\\li0\\fi0\\ri0\\sb0\\sa0\\sl240\\slmult1 Sincerely,\\par\n\\pard\\ql\\li0\\fi0\\ri0\\sb0\\sa0\\sl240\\slmult1 The LeanWord team\\par\n}",
+  "styles": [],
+  "tracking": false,
+  "version": 1
+}

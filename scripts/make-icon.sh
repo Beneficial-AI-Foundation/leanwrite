@@ -1,0 +1,33 @@
+#!/bin/bash
+# Package a chosen original PNG into the standard macOS icon sizes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+choice="${1:-}"
+case "$choice" in
+  A) source_icon="assets/icons/option-a-folded-page.png" ;;
+  B) source_icon="assets/icons/option-b-proof-page.png" ;;
+  C) source_icon="assets/icons/option-c-writers-quill.png" ;;
+  *) echo "Usage: bash scripts/make-icon.sh A|B|C" >&2; exit 2 ;;
+esac
+mkdir -p tmp
+icon_work="$(mktemp -d tmp/leanword-icon.XXXXXX)"
+trap 'rm -rf "$icon_work"' EXIT
+iconset="$icon_work/LeanWord.iconset"
+mkdir "$iconset"
+for base in 16 32 128 256 512; do
+  for scale in 1 2; do
+    pixels=$((base * scale))
+    suffix=""
+    if [[ "$scale" == 2 ]]; then suffix="@2x"; fi
+    sips -z "$pixels" "$pixels" "$source_icon" \
+      --out "$iconset/icon_${base}x${base}${suffix}.png" >/dev/null
+  done
+done
+# Some managed macOS sessions cannot use iconutil's encoder. The fallback
+# packages the same sips-generated PNG representations in the documented ICNS
+# chunk format; it does not redraw or modify the original artwork.
+if ! iconutil -c icns "$iconset" -o assets/icons/LeanWord.icns 2>/dev/null; then
+  python3 scripts/pack-icon.py "$iconset" assets/icons/LeanWord.icns
+fi
+printf '%s\n' "$choice" > assets/icons/selected.txt
+echo "Packaged icon $choice as assets/icons/LeanWord.icns; original PNGs retained."
