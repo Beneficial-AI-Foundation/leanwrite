@@ -1,0 +1,41 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
+\begin{document}
+{\LARGE\bfseries LeanWord: private repository uploaded}\par
+20 November 2026
+
+\textbf{Repository:}
+\href{https://github.com/metegmark/leanword}{https://github.com/metegmark/leanword}
+
+The project is uploaded to your \texttt{metegmark} account as a \textbf{private}
+repository, on the \texttt{main} branch. The upload contains 59 files: Lean and
+native source, build scripts, tests and fixtures, examples, icon assets, and
+TeX/PDF documentation. Repository visibility and uploaded file hashes were
+checked against the local source snapshot.
+
+\textbf{Authentication found.} You were right that the earlier EditorLean
+upload supplied the needed sign-in. Its original Codex record pointed to a
+separate GitHub CLI installation and configuration in
+\path{/private/tmp/editorlean-github}. That existing sign-in worked; no new
+sign-in was necessary. No credential is included in the repository.
+
+\textbf{Excluded from the upload.} Both forbidden notes files, temporary files,
+build caches, and generated application bundles. Neither forbidden notes file
+was opened or read. The matching local source archive is
+\path{dist/leanword-source.zip}, with its SHA-256 checksum alongside it.
+
+\textbf{Building.} Follow the README's prerequisites, then run
+\texttt{make app} to create \path{dist/LeanWord.app}. This upload used the GitHub
+API because this workspace refused local Git initialization. The current
+folder is therefore still an ordinary project folder; later edits are not
+uploaded automatically.
+
+\textbf{Documentation.} Both PDFs were rebuilt. The front-page contents remain
+clickable, Formal verification remains blank, and the Writer's Quill selection
+and Section 5 Folded Page archive are preserved. Application code was not
+changed and application tests were not rerun for this upload.
+\end{document}

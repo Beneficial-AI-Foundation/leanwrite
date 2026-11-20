@@ -1,0 +1,20 @@
+{
+  "tool": "built-in image_gen",
+  "designs": [
+    {
+      "key": "A",
+      "name": "Folded Page",
+      "prompt": "Use case: logo-brand. Asset type: macOS application icon for LeanWord, a thoughtfully made word processor written in Lean. Create ONE refined 1024-square app-icon concept. A rounded-square deep cobalt enamel tile, centered sculptural ivory sheet of paper with one gently folded upper corner. On the page, three short elegantly spaced blue text lines and a small fountain-pen nib cutout in the lower right, integrated rather than an extra object. Sophisticated restrained macOS icon craftsmanship, subtle depth, soft studio light, crisply readable at small sizes, strong silhouette, generous clean margins. Straight-on view. Opaque icon tile on genuinely transparent exterior. No lettering, no app name, no labels, no mockup surroundings, no watermark."
+    },
+    {
+      "key": "B",
+      "name": "Proof & Page",
+      "prompt": "Use case: logo-brand. Asset type: macOS application icon for LeanWord, a word processor with a Lean programming core. Create ONE refined 1024-square app-icon concept. A rounded-square forest-green glass/enamel tile containing a centered warm ivory document, with a single precise emerald check mark merging into the page's lower fold; two subtle horizontal text strokes above. Convey clear writing and dependable correctness without mathematical notation. Clean geometric design, restrained dimensional material, precise edges, soft studio light, distinguished professional macOS icon style. Large simple silhouette legible at dock size, generous margins, straight-on view. Opaque icon tile on genuinely transparent exterior. No letters, no app name, no labels, no watermark."
+    },
+    {
+      "key": "C",
+      "name": "Writer’s Quill",
+      "prompt": "Use case: logo-brand. Asset type: macOS application icon for LeanWord, a personal word processor. Create ONE refined 1024-square app-icon concept. A warm amber-orange rounded-square enamel tile, with a single centered sculptural ivory feather quill angled gently upward; the lower tip draws one short navy ink line beneath it. Minimal but expressive, excellent small-size recognition, professional macOS dock icon, elegant curves, tactile ceramic/enamel finish, subtle depth, soft studio light. Generous clean margins and straight-on view. Opaque icon tile on genuinely transparent exterior. No letters, no app name, no labels, no watermark."
+    }
+  ]
+}
