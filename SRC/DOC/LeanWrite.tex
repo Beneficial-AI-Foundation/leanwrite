@@ -79,8 +79,8 @@ compatibility has not been tested. It is locally ad-hoc signed, not notarized.
 The guide is available from Help; earlier release artifacts are archived separately.
 
 \textbf{Download the Mac app.} Sign in to the private
-\href{https://github.com/metegmark/leanwrite/releases/tag/v0.4.1}{LeanWrite 0.4.1 release}.
-Under Assets, download the Apple Silicon ZIP and checksum. Unzip the app and drag
+\href{https://github.com/metegmark/leanwrite/tree/main/RELEASES}{RELEASES folder in the Code view}.
+Download the Apple Silicon ZIP and its checksum from that folder. Unzip the app and drag
 it to Applications; Lean is included. The app is not Apple-notarized, so macOS
 may require explicit approval to open the downloaded copy.
 
@@ -309,7 +309,7 @@ The three targeted file checks in \path{SRC/TEST/guarantees.py} also passed agai
 These results do not prove the new native converters, Pages automation or GUI.
 
 \texttt{make docs} compiles both PDFs. \texttt{make release} reruns docs/tests and
-packages a signed app ZIP plus SHA-256 checksum. Binary reproducibility and notarization are not claimed.
+packages a signed app ZIP plus SHA-256 checksum under \path{RELEASES/}. Binary reproducibility and notarization are not claimed.
 
 \par
 }

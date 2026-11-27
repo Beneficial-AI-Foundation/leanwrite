@@ -5,33 +5,31 @@
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite: downloadable Mac app}\par
+{\LARGE\bfseries LeanWrite: downloads in the Code view}\par
 27 November 2026
 
-\textbf{Download location:}
-\href{https://github.com/metegmark/leanwrite/releases/tag/v0.4.1}{LeanWrite 0.4.1 on GitHub}.
-This release is in your private repository. Sign in with an account that has
-repository access.
+The Mac download location is now the repository's top-level
+\href{https://github.com/metegmark/leanwrite/tree/main/RELEASES}{RELEASES folder},
+visible in GitHub's \textbf{Code} tab.
 
-Under \textbf{Assets}, download \path{LeanWrite-0.4.1-macOS-arm64.zip}.
-Unzip it, then open \path{LeanWrite.app} or drag it into Applications.
-The archive contains the complete Apple Silicon macOS app: the native interface,
-Lean engine, icon, example documents and updated Help guide. Lean is bundled;
-no compiler or development tools are needed to run it.
+The folder contains:
+\begin{itemize}
+\item \path{LeanWrite-0.4.1-macOS-arm64.zip}: the complete Apple Silicon Mac app.
+\item \path{LeanWrite-0.4.1-macOS-arm64.zip.sha256}: its SHA-256 checksum.
+\item \path{README.md}: download, installation and verification instructions.
+\end{itemize}
 
-The companion \path{LeanWrite-0.4.1-macOS-arm64.zip.sha256} records the archive's
-SHA-256 checksum. From the directory containing both downloaded files, verify it
-with:
-\begin{quote}\small\ttfamily
-shasum -a 256 -c LeanWrite-0.4.1-macOS-arm64.zip.sha256
-\end{quote}
+Sign in with access to the private repository, open the ZIP's file page and
+use the download button. Unzip it, then open \path{LeanWrite.app} or move it to
+Applications. No developer tools are needed.
 
-The application is locally ad-hoc signed, not Apple-notarized. macOS may require
-explicit approval before opening a downloaded copy. The existing GUI and Pages
-acceptance limitations remain; a successful packaging check is not a new desktop
-GUI test pass.
+The ZIP and checksum retain exactly the previously verified bytes. No application
+code changed. The previous build passed 405 automated checks and all 71 proofs;
+those tests were not rerun for this move. The bundled guide remains the guide
+from that build; the current repository guide points to the new download folder.
 
-The source repository retains the CODE/SPEC/PROOF organization, 38 primary and
-33 secondary specifications, and the proof-audit evidence. The README and guide
-now link to the downloadable app. Both required PDFs have been rebuilt.
+The former GitHub Release page now directs readers to \texttt{RELEASES}, with
+its old download assets removed after verifying the files in the Code view.
+Future \texttt{make release} runs write their ZIP and checksum into this folder.
+Both required PDFs have been rebuilt, retaining the guide's clickable contents.
 \end{document}
