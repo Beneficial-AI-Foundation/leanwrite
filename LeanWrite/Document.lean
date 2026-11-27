@@ -2,7 +2,7 @@ import Lean.Data.Json.Parser
 import Lean.Data.Json.Printer
 import Lean.Data.Json.FromToJson.Basic
 
-namespace LeanWord
+namespace LeanWrite
 
 def maxCharacters : Nat := 100000
 
@@ -616,4 +616,4 @@ def Editor.redo (e : Editor) : Editor :=
 
 def Editor.markSaved (e : Editor) : Editor := { e with saved := e.now.doc, savedExtras := snapshotExtras e.now }
 
-end LeanWord
+end LeanWrite

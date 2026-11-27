@@ -1,5 +1,18 @@
 #import "Layout.h"
 
+NSArray<NSURL *> *LWRecoveryFiles(NSURL *applicationSupport) {
+    NSMutableArray<NSURL *> *files=[NSMutableArray array];
+    // Read the old location as well so renaming cannot hide unsaved documents.
+    for(NSString *folder in @[@"LeanWrite/Recovery",@"LeanWord/Recovery"]){
+        NSURL *directory=[applicationSupport URLByAppendingPathComponent:folder isDirectory:YES];
+        for(NSURL *url in [NSFileManager.defaultManager contentsOfDirectoryAtURL:directory includingPropertiesForKeys:@[NSURLIsRegularFileKey] options:0 error:NULL]){
+            NSNumber *regular=nil;[url getResourceValue:&regular forKey:NSURLIsRegularFileKey error:NULL];
+            if(regular.boolValue && [@[@"leanwrite",@"leanword",@"lword"] containsObject:url.pathExtension.lowercaseString])[files addObject:url];
+        }
+    }
+    return files;
+}
+
 BOOL LWBackupFile(NSURL *url, NSError **error) {
     if (![[NSFileManager defaultManager] fileExistsAtPath:url.path]) return YES;
     NSNumber *size;

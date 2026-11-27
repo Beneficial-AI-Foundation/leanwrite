@@ -1,6 +1,6 @@
-import LeanWord.Protocol
+import LeanWrite.Protocol
 
-open LeanWord
+open LeanWrite
 
 def require {α : Type} (r : Except String α) : IO α :=
   match r with

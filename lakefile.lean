@@ -1,14 +1,14 @@
 import Lake
 open Lake DSL
 
-package leanword where
+package leanwrite where
   backend := .c
 
-lean_lib LeanWord
+lean_lib LeanWrite
 
 @[default_target]
-lean_exe leanwordCore where
+lean_exe leanwriteCore where
   root := `Main
 
-lean_exe leanwordTests where
+lean_exe leanwriteTests where
   root := `Tests

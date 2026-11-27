@@ -30,10 +30,10 @@
 logic through Lean's C backend. A native macOS adapter supplies text layout,
 rendering, printing, dialogs, file access, and other desktop services.
 
-\textbf{Current delivery.} Version 0.4.0 renames the app to LeanWrite, fixes the
-writing inset, and adds DOCX/ODT/TXT interchange and HTML export. A local Apple
-Pages bridge is implemented but awaits a successful desktop test. Existing
-structured editing, PDF output, recovery, and mail merge remain available.
+\textbf{Current delivery.} Version 0.4.1 completes the active project rename:
+LeanWrite modules, build targets, guide, icon, examples and new native files.
+The 0.4.0 interchange features remain available. All 405 automated checks and
+71 Lean proofs pass after the rename; Pages and GUI acceptance remain open.
 
 \textbf{Completion status.} Work was attempted across every remaining phase.
 \emph{All remaining phases are not finished.} Section 4 lists only the remaining
@@ -49,8 +49,8 @@ Folded Page remains archived in Section 6.
 \vfill
 \textbf{Start here}\par
 Quit the older app, open \path{dist/LeanWrite.app}, then open
-\path{examples/Extended.leanword}. Use the native format for structured work.
-The Stage 2 app is retained separately at \path{dist/LeanWord-Stage2.app}.
+\path{examples/Extended.leanwrite}. Use the native format for structured work.
+Earlier release artifacts are archived under \path{archive/pre-rename-20261127/}.
 \newpage
 
 \section{User guide}
@@ -61,7 +61,7 @@ Save As. Save All processes changed documents. Opening the same file again
 reuses its window; Save As cannot overwrite another window's open document.
 Close (Cmd+W) and Quit (Cmd+Q) offer Save, Discard, and Cancel for changes.
 
-Choose \texttt{.leanwrite} (legacy \texttt{.leanword}/\texttt{.lword} also work) for page settings, styles, tables, images, annotations,
+Choose \texttt{.leanwrite} (older native extensions also work) for page settings, styles, tables, images, annotations,
 fields, or review. It is a versioned JSON file containing Lean-generated RTF
 and validated metadata. RTF refuses unsupported content. DOCX/ODT/Pages are
 converted formats: complex structure and layout may be simplified. Change the
@@ -76,7 +76,7 @@ fingerprints conservatively trigger the same warning.
 
 The app bundles Lean and targets Apple Silicon macOS 14 or later; older OS
 compatibility has not been tested. It is locally ad-hoc signed, not notarized.
-The guide is available from Help; earlier milestone bundles remain in \texttt{dist/}.
+The guide is available from Help; earlier release artifacts are archived separately.
 
 \textbf{Building from source.} Use \texttt{make app} in a fresh checkout of
 \href{https://github.com/metegmark/leanwrite}{github.com/metegmark/leanwrite},
@@ -198,9 +198,9 @@ the system spell checker; interactive correction and IME behavior need desktop t
 \newpage
 \subsection*{Recovery, templates, and merge}
 Every ten seconds a dirty window writes an atomic recovery snapshot under:\par
-\texttt{\detokenize{~/Library/Application Support/LeanWord/Recovery/}}\par
-A successful save or
-clean close removes its recovery file. On restart, Recover opens a separate
+\texttt{\detokenize{~/Library/Application Support/LeanWrite/Recovery/}}\par
+Older recovery locations are also searched, so the rename does not hide
+unsaved work. A successful save or clean close removes its recovery file. On restart, Recover opens a separate
 unsaved copy; Keep for Later retains it; Discard Recovery removes it. Recovery
 can lose changes made since the last ten-second snapshot. Original files are
 not automatically overwritten. Recovery errors appear in the status bar.
@@ -212,7 +212,7 @@ string values, at most 1 MB and 1--1000 records. Missing fields reject the batch
 values are literal and never recursively expanded. Choose a parent directory;
 a new uniquely named Merge folder receives the personalized native documents.
 The template stays unchanged. The batch is limited to 10 MB.
-Try \path{examples/LetterTemplate.leanword} with \path{examples/MergeRecords.json}.
+Try \path{examples/LetterTemplate.leanwrite} with \path{examples/MergeRecords.json}.
 
 \subsection*{Interchange and bounded scope}
 RTF retains the Stage 2 text/formatting profile plus page-break characters. Its
@@ -245,10 +245,10 @@ leaves the target unchanged. Numbers spreadsheets are outside this scope.
 {\small
 \textbf{Automated suite.} Run \texttt{make test}: Lean checks, executable protocol
 checks, the original native tests, extended native layout/interchange tests, and
-an independent ZIP/XML reader. All 396 checks pass: 164 Lean, 40 original protocol, 39 extended protocol,
-11 new interchange protocol, 55 original native, 32 extended native,
-54 controller-action checks, and one independent package check.
-The latest run is in \path{tmp/leanwrite/test.log}.
+an independent ZIP/XML reader. All 405 checks pass: 164 Lean, 40 original protocol, 39 extended protocol,
+11 interchange protocol, 3 rename compatibility, 55 original native,
+35 extended native, 57 controller-action checks, and one independent package check.
+The latest run is in \path{tmp/full-rename/test.log}.
 
 \begin{description}[style=nextline,leftmargin=0pt,labelwidth=0pt,labelsep=0pt,font=\bfseries,itemsep=3pt]
 \item[Existing regression coverage]
@@ -279,6 +279,8 @@ are not mouse-driven desktop tests. New cases cover DOCX/ODT/TXT import and
 save, HTML export, native aliases, Unicode/font preservation, overwrite decisions,
 backup failures, and fingerprint invalidation after external edits. Eleven
 protocol cases exercise imported styling and transactional validation failures.
+Rename checks cover the new format marker, older files, transactional rejection,
+and nondestructive discovery of both old and new recovery locations.
 \item[Independent interchange reader]
 Python's ZIP/XML libraries verify the exported ODT package and its text, bold,
 font size, and color. An additional odfpy reader loads the sample successfully.
@@ -296,8 +298,8 @@ was previously confirmed working by you. Linux/Windows desktop builds do not exi
 
 \textbf{Universal proofs (25 November 2026).} \texttt{make test-proofs} freshly
 checks 71 public Lean theorems and audits their axioms; \texttt{make test} now
-includes this check. All 71 passed again after the interchange changes; no
-theorem was removed or weakened. They are separate from the 396 finite checks.
+includes this check. All 71 passed again after the complete source rename; no
+theorem was removed or weakened. They are separate from the 405 finite checks.
 The three targeted file checks in \texttt{tests/guarantees.py} also passed again.
 These results do not prove the new native converters, Pages automation or GUI.
 
@@ -390,7 +392,8 @@ perfectly. The detailed results and remaining work follow below.
 This investigation adds nine kernel-checked theorems, bringing the inventory to
 71, and distinguishes proofs, finite experiments, and implementation limits.
 Those nine results came from the preceding proof investigation. The subsequent
-0.4.0 app changes were followed by a fresh successful audit of all 71 theorems.
+0.4.0 changes and the 0.4.1 source rename each passed a fresh audit of all 71
+theorems, now under the \texttt{LeanWrite.Proofs} namespace.
 The new native file adapters are outside these theorem statements.
 
 \begin{itemize}[itemsep=8pt]
@@ -463,7 +466,7 @@ They import the production implementation and quantify over arbitrary inputs
 satisfying the hypotheses written in each theorem. They are not additional test
 fixtures. Nine new results assess the stronger requests in Section~\ref{sec:strong-guarantees},
 including a formal impossibility result about omitted editor state.
-The source is \path{LeanWord/Proofs.lean}; the complete theorem inventory,
+The source is \path{LeanWrite/Proofs.lean}; the complete theorem inventory,
 axiom dependencies, toolchain version, and source hashes are in
 \path{verification.json}. Private supporting lemmas are not included in the count.
 
@@ -701,6 +704,10 @@ section layouts.
 \newpage
 \phase{7}{Reliability, accessibility, and distribution}
 \begin{itemize}
+\item Rename the outer workspace folder from \texttt{CODEX\_LEANWORD} to
+\texttt{CODEX\_LEANWRITE} in Finder, then reopen the workspace. The sandbox
+permits editing its contents but denied renaming its parent directory entry.
+The internal module folder and active project artifacts have been renamed.
 \item Validate full-application crash/restart recovery through the UI, including
 crash timing and power-loss scenarios.
 \item Complete VoiceOver, keyboard navigation, and IME composition audits;
@@ -965,8 +972,8 @@ has not completed that validation. Operating-system dictation is not classified
 as missing without a desktop check.
 
 \textbf{Evidence and limits.} LeanWrite gaps were checked against its current
-\path{README.md}, \path{LeanWord/Document.lean}, \path{LeanWord/Structure.lean},
-\path{LeanWord/Protocol.lean}, and native controller/layout/interchange source.
+\path{README.md}, \path{LeanWrite/Document.lean}, \path{LeanWrite/Structure.lean},
+\path{LeanWrite/Protocol.lean}, and native controller/layout/interchange source.
 The paired links support the other products' functionality. The I/O subsection
 was updated for 0.4.0. All existing proofs were rechecked; no successful desktop
 or Pages acceptance test is claimed.
@@ -1000,6 +1007,6 @@ To switch later, ask to use Folded Page. The reproducible local commands are:
 \end{quote}
 
 All three original concepts were generated with the built-in image-generation
-tool. Their exact prompts are retained in \texttt{assets/icons/prompts.json}.
+tool. Their prompt descriptions (updated to the current app name) are retained in \texttt{assets/icons/prompts.json}.
 
 \end{document}

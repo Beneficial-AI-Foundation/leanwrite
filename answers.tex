@@ -5,37 +5,41 @@
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries GitHub reconnected; LeanWrite published}\par
+{\LARGE\bfseries LeanWrite: complete active-project rename}\par
 27 November 2026
 
-\textbf{GitHub sign-in succeeded as metegmark.} Authenticated access to the
-private \href{https://github.com/metegmark/leancalc}{metegmark/leancalc}
-repository is confirmed, with read, push, and administrator permissions.
-
-\textbf{The earlier upload and rename are complete.}
+\textbf{The active project now uses LeanWrite throughout.}
 \begin{itemize}
-\item Uploaded the current project to \texttt{metegmark/leanword}, then renamed
-that same repository to
-\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}.
-\item Verified that the repository remains \textbf{private}, keeps its existing
-history, and retains the uploaded commit on \texttt{main}. GitHub's old API
-repository address redirects to the renamed repository.
-\item Verified all 66 project files against GitHub's stored file hashes.
-The source upload changed or added 25 files, including the 0.4.0 interchange
-implementation, tests, proofs, and documentation. Final documentation updates
-use a separate follow-up commit.
-\item Updated the README and guide links, removed the completed publication
-task from Section 4, and rebuilt both PDFs.
+\item The guide is \path{LeanWrite.tex}, compiled to \path{LeanWrite.pdf}.
+The front-page table of contents remains clickable.
+\item The Lean source directory, library and namespace are \texttt{LeanWrite}.
+The package is \texttt{leanwrite}; the compiled programs are
+\texttt{leanwriteCore} and \texttt{leanwriteTests}.
+\item Build/release scripts, icons, examples, app identifiers, Help resources,
+and new native files use the new name. Version 0.4.1 is built at
+\path{dist/LeanWrite.app}.
+\item The notes file is now \texttt{leanwrite\_notes.txt}. It was renamed using
+filesystem metadata only: its contents were not opened or read. The renamed
+notes remain protected by the house rules and excluded from GitHub.
 \end{itemize}
 
-The source upload is commit
-\href{https://github.com/metegmark/leanwrite/commit/d22a939bcd732b2ccf80f36ea86c94ef0bed30a6}{\texttt{d22a939bcd73}}.
-The source hashes still match the existing successful 71-theorem audit;
-application tests were not rerun for this publication-only task. The previous
-396-check result and documented Pages/GUI limitations remain unchanged.
+\textbf{Compatibility is preserved.} Old native file markers and extensions
+still open, and recovery searches both the new and old locations. A few old-name
+literals remain expressly for these compatibility checks and the protected-notes
+rules. Original release binaries are retained as historical archives.
 
-Credentials, prohibited notes, build caches, and application bundles are
-excluded from the source repository. Neither prohibited notes file was opened.
-Authentication is stored in this workspace's private, excluded CLI configuration.
-No LeanCalc repository content was changed.
+\textbf{One directory rename is blocked.} The sandbox rejected renaming the
+outer \path{/Users/max/CODEX_LEANWORD} folder with ``Operation not permitted.''
+Please rename it to \texttt{CODEX\_LEANWRITE} in Finder and reopen the workspace.
+The internal \texttt{LeanWrite} source folder is already renamed. Build scripts
+resolve their paths relative to the project and will work after the outer move.
+
+\textbf{Validation.} All \textbf{405 automated checks} and all \textbf{71 Lean
+proofs} passed after rebuilding. The three targeted save/load checks also passed.
+New regression cases cover old files and recovery discovery. The GUI harness
+still aborts before desktop checks; no GUI pass is claimed. Logs are under
+\path{tmp/full-rename/}, with the fresh proof audit in \path{verification.json}.
+
+The private repository is
+\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}.
 \end{document}

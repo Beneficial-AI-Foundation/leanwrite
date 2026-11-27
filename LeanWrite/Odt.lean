@@ -1,7 +1,7 @@
-import LeanWord.Structure
+import LeanWrite.Structure
 
 open Lean
-namespace LeanWord.Odt
+namespace LeanWrite.Odt
 
 def xml (s : String) : String :=
   (((s.replace "&" "&amp;").replace "<" "&lt;").replace ">" "&gt;").replace "\"" "&quot;"
@@ -14,7 +14,7 @@ def textXml (s : String) : String := Id.run do
 
 def write (s : Snapshot) : Except String String := do
   unless s.annotations.isEmpty && s.styles.isEmpty && s.revisions.isEmpty && !s.tracking && s.page == ({} : PageSettings) do
-    throw "The initial ODT profile supports text and formatting only. Keep structured/review documents in .leanword."
+    throw "The initial ODT profile supports text and formatting only. Keep structured/review documents in .leanwrite."
   let mut styles : Array Style := #[]
   for g in s.doc do
     if g.char.toNat == 12 || g.char.toNat == 65532 then throw "ODT page breaks and embedded objects are outside this profile."
@@ -159,4 +159,4 @@ def read (root : Json) : Except String Document := do
     if doc.size > maxCharacters then throw "ODT document exceeds 100,000 characters."
   checkText (plainText doc)
   return normalizeParagraphs doc
-end LeanWord.Odt
+end LeanWrite.Odt

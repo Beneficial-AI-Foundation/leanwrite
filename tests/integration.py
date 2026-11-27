@@ -20,7 +20,7 @@ def check(condition, name):
 class Core:
     def __init__(self):
         self.process = subprocess.Popen(
-            [str(ROOT / ".lake/build/bin/leanwordCore")],
+            [str(ROOT / ".lake/build/bin/leanwriteCore")],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", bufsize=1,
         )

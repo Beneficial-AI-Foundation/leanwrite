@@ -113,9 +113,9 @@ elapsed=time.monotonic()-start
 check(elapsed<15,'90,000-character insert and search complete under 15 seconds')
 Path('tmp/phase-work/benchmark.json').write_text(json.dumps({'characters':len(large),'insert_and_search_seconds':elapsed},indent=2)+'\n')
 snapshot=command('exportNative')['file']
-Path('tmp/phase-work/recovery-test.leanword').write_text(json.dumps(snapshot))
+Path('tmp/phase-work/recovery-test.leanwrite').write_text(json.dumps(snapshot))
 c.process.kill();c.process.wait(timeout=5)
-c=Core();state=command('recoverNative',file=json.loads(Path('tmp/phase-work/recovery-test.leanword').read_text()))
+c=Core();state=command('recoverNative',file=json.loads(Path('tmp/phase-work/recovery-test.leanwrite').read_text()))
 check(state['dirty'] and command('exportNative')['file']==snapshot,'persisted recovery snapshot survives forced engine termination')
 c.close()
 print('Extended protocol checks passed.')

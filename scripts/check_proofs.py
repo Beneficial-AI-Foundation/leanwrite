@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fresh kernel compilation and axiom audit of LeanWord's universal proofs."""
+"""Fresh kernel compilation and axiom audit of LeanWrite's universal proofs."""
 import hashlib
 import json
 import os
@@ -14,15 +14,15 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN = (ROOT / "lean-toolchain").read_text().strip()
 TOOLCHAIN_DIR = Path(os.environ.get(
-    "LEANWORD_TOOLCHAIN",
+    "LEANWRITE_TOOLCHAIN",
     Path.home() / ".elan/toolchains" / TOOLCHAIN.replace("/", "--").replace(":", "---"),
 ))
 LEAN = TOOLCHAIN_DIR / "bin/lean"
 # Compile imports from source in dependency order; never use cached app oleans.
 MODULES = [
-    "LeanWord/Document.lean", "LeanWord/Rtf.lean", "LeanWord/Structure.lean",
-    "LeanWord/Odt.lean", "LeanWord/Merge.lean", "LeanWord/Protocol.lean",
-    "Main.lean", "LeanWord/Proofs.lean",
+    "LeanWrite/Document.lean", "LeanWrite/Rtf.lean", "LeanWrite/Structure.lean",
+    "LeanWrite/Odt.lean", "LeanWrite/Merge.lean", "LeanWrite/Protocol.lean",
+    "Main.lean", "LeanWrite/Proofs.lean",
 ]
 INPUTS = MODULES + ["lean-toolchain", "scripts/check_proofs.py"]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -38,11 +38,11 @@ def main():
     # A failed rerun must not leave a stale success record at the canonical path.
     evidence.unlink(missing_ok=True)
     before = hashes()
-    proof_text = (ROOT / "LeanWord/Proofs.lean").read_text()
+    proof_text = (ROOT / "LeanWrite/Proofs.lean").read_text()
     names = re.findall(r"^theorem\s+([A-Za-z_][A-Za-z_0-9]*)", proof_text, re.M)
     if not names or len(names) != len(set(names)):
         raise RuntimeError("Missing or duplicate public theorem names")
-    names = ["LeanWord.Proofs." + name for name in names]
+    names = ["LeanWrite.Proofs." + name for name in names]
     logs = ROOT / "tmp/proofs"
     logs.mkdir(parents=True, exist_ok=True)
     build = Path(tempfile.mkdtemp(prefix="fresh-", dir=logs))
@@ -66,7 +66,7 @@ def main():
             print("Checking " + module, flush=True)
             run(["-DwarningAsError=true", "-R", str(ROOT), "-o", str(output), module])
         audit = build / "Audit.lean"
-        audit.write_text("import LeanWord.Proofs\n" +
+        audit.write_text("import LeanWrite.Proofs\n" +
                          "\n".join("#print axioms " + name for name in names) + "\n")
         result = run(["-DwarningAsError=true", str(audit)])
         found = {}

@@ -6,6 +6,7 @@ __pycache__/
 !.env.example
 /leanedit_notes.txt
 /leanword_notes.txt
+/leanwrite_notes.txt
 /.lake/
 /.editor-lean-build/
 /dist/
