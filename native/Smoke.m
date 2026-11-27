@@ -17,6 +17,13 @@ static void check(BOOL condition, NSString *name) {
         NSURL *dir = [NSURL fileURLWithPath:self.smokeDirectory isDirectory:YES];
         check([[NSFileManager defaultManager] createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:&error], @"create smoke output directory");
         check(self.window.visible && self.textView.editable, @"native editable window is visible");
+        NSClipView *clip=self.textView.enclosingScrollView.contentView;
+        check(self.textView.textContainerOrigin.x>=48 && clip.bounds.origin.x==0, @"opening retains the visible left writing margin");
+        NSRect originalFrame=self.window.frame,smallFrame=originalFrame;smallFrame.size.width=720;
+        [self.window setFrame:smallFrame display:YES];[self.window.contentView layoutSubtreeIfNeeded];
+        [self.textView scrollRangeToVisible:NSMakeRange(0,0)];
+        check(self.textView.textContainerOrigin.x>=48 && clip.bounds.origin.x==0 && self.textView.textContainer.containerSize.width<=clip.bounds.size.width, @"resize and caret scrolling retain the margin and wrap width");
+        [self.window setFrame:originalFrame display:YES];
         [self.textView insertText:@"LeanWord\nA small word processor, written in Lean.\n\nEdit rich text. Save RTF. Keep it simple.\n\nUnicode works too: café, 世界, 😀.\n" replacementRange:NSMakeRange(NSNotFound, 0)];
         NSString *original = self.textView.string;
         check([original hasPrefix:@"LeanWord\n"], @"native typing reaches the Lean document");

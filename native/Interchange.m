@@ -57,11 +57,36 @@ static NSDictionary *unzip(NSData *data,NSError **error){
     }
     return files;
 invalid:
-    if(error)*error=LWError(@"Invalid, encrypted, oversized, or unsupported ODT ZIP package.");return nil;
+    if(error)*error=LWError(@"Invalid, encrypted, oversized, or unsupported Office ZIP package.");return nil;
 }
 static NSString *canonical(NSXMLNode *node){
     NSDictionary *prefix=@{@"urn:oasis:names:tc:opendocument:xmlns:office:1.0":@"office",@"urn:oasis:names:tc:opendocument:xmlns:text:1.0":@"text",@"urn:oasis:names:tc:opendocument:xmlns:style:1.0":@"style",@"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0":@"fo"};
     NSString *p=prefix[node.URI?:@""];return p?[NSString stringWithFormat:@"%@:%@",p,node.localName]:[NSString stringWithFormat:@"{%@}%@",node.URI?:@"",node.localName];
+}
+
+BOOL LWSafeOfficeArchive(NSData *data,NSError **error){
+    NSDictionary *files=unzip(data,error);if(!files)return NO;
+    for(NSString *name in files){
+        if(![@[@"xml",@"rels"] containsObject:name.pathExtension])continue;
+        NSData *bytes=files[name];NSString *source=[[NSString alloc]initWithData:bytes encoding:NSUTF8StringEncoding];
+        if(!source)source=[[NSString alloc]initWithData:bytes encoding:NSUTF16StringEncoding];
+        // Cocoa's ODT writer emits this fixed legacy manifest declaration.
+        // Permit only this exact local declaration; no arbitrary DTD or entities.
+        if([name isEqual:@"META-INF/manifest.xml"])source=[source stringByReplacingOccurrencesOfString:@"<!DOCTYPE manifest:manifest PUBLIC \"-//OpenOffice.org//DTD Manifest 1.0//EN\" \"Manifest.dtd\">" withString:@""];
+        if(!source || [source rangeOfString:@"<!DOCTYPE" options:NSCaseInsensitiveSearch].location!=NSNotFound || [source rangeOfString:@"<!ENTITY" options:NSCaseInsensitiveSearch].location!=NSNotFound){if(error)*error=LWError(@"Office XML with DTDs or entity declarations is not supported.");return NO;}
+        NSXMLDocument *xml=[[NSXMLDocument alloc]initWithData:bytes options:NSXMLNodeLoadExternalEntitiesNever error:error];if(!xml)return NO;
+        for(NSXMLElement *rel in [xml nodesForXPath:@"//*[local-name()='Relationship']" error:error]){
+            NSString *target=[[rel attributeForName:@"Target"] stringValue]?:@"",*type=[[rel attributeForName:@"Type"] stringValue]?:@"";
+            NSString *mode=[[rel attributeForName:@"TargetMode"] stringValue]?:@"";
+            BOOL external=[mode caseInsensitiveCompare:@"External"]==NSOrderedSame;
+            if((external || [target containsString:@"://"]) && ![type hasSuffix:@"/hyperlink"]){if(error)*error=LWError(@"Externally linked Office resources are not loaded. Embed them before importing.");return NO;}
+        }
+        for(NSXMLElement *node in [xml nodesForXPath:@"//*[local-name()='image' or local-name()='object']" error:error]){
+            for(NSXMLNode *attr in node.attributes)if([attr.localName isEqual:@"href"] && ([attr.stringValue containsString:@":"] || [attr.stringValue hasPrefix:@"/"] || [[attr.stringValue pathComponents] containsObject:@".."])){
+                if(error)*error=LWError(@"Externally linked OpenDocument resources are not loaded.");return NO;
+            }
+        }
+    }return YES;
 }
 static id xmlNode(NSXMLNode *node,NSUInteger depth,NSUInteger *count,NSError **error){
     if(depth>64 || ++*count>200000){if(error)*error=LWError(@"ODT XML exceeds nesting or node limits.");return nil;}

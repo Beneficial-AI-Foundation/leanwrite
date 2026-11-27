@@ -18,6 +18,7 @@
 @property BOOL applying;
 @property BOOL updatingControls;
 @property BOOL smokeMode;
+@property BOOL importedInterchange;
 @property NSString *smokeDirectory;
 @property NSMutableArray<NSButton *> *formatButtons;
 @property NSComboBox *fontChooser;
@@ -37,6 +38,8 @@
 - (void)syncSelection;
 - (BOOL)openURL:(NSURL *)url error:(NSError **)error;
 - (BOOL)saveURL:(NSURL *)url error:(NSError **)error;
+- (NSInteger)confirmForeignOverwrite:(NSURL *)url;
+- (BOOL)confirmLossyExport:(NSURL *)url;
 - (BOOL)canReplaceDocument;
 - (void)saveDocument:(id)sender;
 - (void)saveDocumentAs:(id)sender;

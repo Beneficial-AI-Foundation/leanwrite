@@ -1,4 +1,4 @@
-# LeanWord — 0.3.1 extended preview
+# LeanWrite — 0.4.0 file interchange preview
 
 Private source repository: [metegmark/leanword](https://github.com/metegmark/leanword).
 
@@ -6,7 +6,7 @@ A native macOS word processor with its document logic written in Lean and
 compiled through C. The Objective-C/AppKit adapter supplies desktop services;
 Lean owns text edits, formatting, search, history, document structure, review,
 fields, merge substitutions, and RTF/native/ODT document semantics. AppKit owns
-layout and rendering; native ZIP/XML adapters handle ODT container decoding. Each document window has its own Lean engine and undo history.
+layout and rendering; native adapters provide DOCX/ODT/TXT/HTML conversion and a local Apple Pages bridge. Each document window has its own Lean engine and undo history.
 
 ## Beta fixes (0.3.1)
 
@@ -16,11 +16,11 @@ family first; dropdown selection has an explicit notification handler. Also
 fixed stale-selection capture in Define Named Style and an out-of-bounds
 alignment-control action when no segment is selected.
 
-`make test` passes 359 checks, including 28 new tests of production controller
+`make test` passes 396 checks, including 54 tests of production controller
 actions with simulated controls and the real engine/renderer. These tests
 reproduced the font failure before the fix. The GUI harness still aborts in
 this managed session; no mouse-driven desktop pass is claimed. Quit and reopen
-the app to use the new executable; About shows 0.3.1.
+the app to use the new executable; About shows 0.4.0.
 
 ## Run
 
@@ -29,10 +29,10 @@ For a fresh source checkout, run `make app` first using the prerequisites in
 generated locally and are not included in the source distribution. The source
 includes tests, examples, icon assets, and the PDF guides.
 
-Open `dist/LeanWord.app` in Finder, or use:
+Open `dist/LeanWrite.app` in Finder, or use:
 
 ```sh
-open dist/LeanWord.app
+open dist/LeanWrite.app
 ```
 
 Quit the older running version and reopen to use the extended preview. The app is for Apple
@@ -47,7 +47,7 @@ See Section 4 of `LeanWord.pdf` for the complete audit.
 
 ## Everyday editing
 
-- **Documents:** Cmd-N creates another window. Cmd-O opens RTF, native `.leanword`, or supported ODT files.
+- **Documents:** Cmd-N creates another window. Cmd-O opens RTF, native `.leanwrite`/`.leanword`/`.lword`, DOCX, ODT, UTF-8 TXT, or single-file Pages documents (requires Apple Pages).
   The Window menu switches documents. Opening a file already open brings that
   window forward. Save As cannot overwrite a file open in another window.
 - **Saving:** Cmd-S saves, Shift-Cmd-S chooses Save As, and File → Save All saves
@@ -93,9 +93,8 @@ at the start of each match. An empty query is rejected.
 
 ## Extended features
 
-- **Native files:** save as `.leanword` to retain page settings, structures,
-  named styles, annotations, generated fields and review state. Unsupported
-  RTF/ODT saves are refused rather than flattened. Save As chooses the format
+- **Native files:** save as `.leanwrite` (legacy `.leanword` and `.lword` also work) to retain page settings, structures,
+  named styles, annotations, generated fields and review state. Unsupported RTF saves are refused. Office formats are converted and may simplify features; native files retain the full app model. Save As chooses the format
   from the filename extension. Files are versioned JSON, bounded to 10 MB.
 - **Pages and PDF:** File → Page Layout, Print Preview, Export PDF, and Print
   (Cmd-P). Insert → Page Break. Page dimensions, margins, running header/footer,
@@ -130,16 +129,43 @@ at the start of each match. An empty query is rejected.
 Try `examples/Extended.leanword`, `examples/LetterTemplate.leanword`, and
 `examples/MergeRecords.json`.
 
-## Initial ODT profile
+## File interchange (0.4.0)
 
-ODT supports text paragraphs/spans, Unicode, repeated spaces/tabs, fonts,
-half-point sizes, bold/italic/underline, sRGB colors and alignment with default
-spacing/indents. ZIP entries may be stored or deflated. Separate style files,
-inherited styles, nondefault layout, tables/images, fields, review and unknown
-XML semantics are explicitly refused. **Many ordinary Writer ODT files are not
-supported yet.** This is a strict starting profile, not general interoperability.
-Independent ZIP/XML and odfpy readers inspect exported output; no OpenOffice or
-LibreOffice exchange result is claimed. Native files are the working format.
+- Open/save DOCX, OpenDocument text (`.odt`), and UTF-8 TXT. Export HTML.
+- Ordinary Save keeps the opened filename and format. Save As chooses by extension.
+- Before overwriting a foreign or externally changed converted file, the warning
+  offers **Choose New Filename** (default), **Overwrite**, and **Cancel**.
+  A SHA-256 extended attribute identifies unchanged files last saved here; missing
+  or mismatched tags warn conservatively. This is not an authentication mechanism.
+- A `.bak` preserves the previous file before atomic replacement. Failed backups
+  and conversions leave the original untouched. Imported runs pass Lean validation.
+- Common text, fonts, size, emphasis, color, alignment and basic paragraph spacing
+  are mapped through Cocoa. Complex tables, images, fields, links, review and page
+  structure may be simplified or lost. Imported attachments become `[Image]`;
+  exported note bodies become trailing text. Keep native working copies.
+- Office files are bounded to 10 MB, 128 ZIP entries and 10 MB expanded data.
+  Encrypted documents and unsafe/unsupported containers are rejected.
+- `.pages` conversion uses **Apple Pages installed in /Applications**, with macOS
+  Automation permission, on private local working copies through DOCX. Single-file
+  Pages documents only; switch package documents to Single File in Pages first.
+  The bridge is implemented but **not successfully verified here**: macOS returns
+  error -10822 when starting the Apple event operation. No fake Pages files are
+  written on failure. A normal desktop acceptance test remains necessary.
+- Numbers spreadsheets are not supported. “LeanCalc” in the request was interpreted
+  as LeanWrite. Existing native names/schema and recovery paths remain compatible.
+
+The editor fixes its 48-point writing inset and prevents horizontal scrolling from
+hiding it during opening and resizing. The GUI smoke harness checks this geometry,
+but the managed session still aborts before the UI checks; visual acceptance is open.
+
+`make test` passes all 396 finite checks and rechecks all 71 existing Lean theorems
+against fresh production dependencies. `tests/guarantees.py` also passes its three
+finite checks. New native converters and Pages automation are not formally verified;
+whole-file round trips, whole-app crash freedom and exclusive local privacy remain
+unproved. Logs: `tmp/leanwrite/test.log`, `gui.log`, `pages.log`, `guarantees.log`.
+
+The older strict Lean ODT codec remains tested independently; the desktop now uses
+the broader Cocoa adapter. No OpenOffice/LibreOffice desktop exchange is claimed.
 
 ## RTF support and limits
 
@@ -171,17 +197,35 @@ Requirements for building: Xcode Command Line Tools and the pinned
 
 ```sh
 make app       # compile Lean through C, build AppKit adapter, package/sign app
-make test      # Lean, executable-protocol, and native headless tests
+make test      # formal proofs plus Lean/protocol/native headless tests
+make test-proofs # fresh Lean proof build, axiom audit, source-hash evidence
 make test-gui  # actual multiwindow GUI smoke test; ordinary desktop Terminal
 make docs      # compile answers.pdf and LeanWord.pdf
 make release   # docs/tests, signed app ZIP, SHA-256 checksum
 ```
 
+`LeanWord/Proofs.lean` supplies 71 public kernel-checked theorems about the production
+implementation: ranges, selection, history, rejection handling, replacement,
+annotation movement, Unicode text, formatting, and selected validation gates.
+The clean-saved-state theorem explicitly assumes nonempty serialized metadata.
+`make test-proofs` freshly compiles all production Lean imports and audits each
+theorem, permitting only Lean's standard logical axioms. `verification.json`
+records theorem names, axiom dependencies, and source hashes; the detailed log is
+`tmp/proofs/audit.log`. These proofs do not establish whole-app crash-freedom,
+privacy, or file-format round trips. Nine added results include the supplementary
+Unicode-unit round trip, logical selection success, and a proof that the native
+format cannot recover every snapshot detail because it omits selection/typing
+state. See Sections 3.1–3.2 of the guide for plain-language scope and limits.
+`python3 tests/guarantees.py` runs three additional finite save/reload checks
+through the compiled core and temporary local files; these are not universal
+round-trip proofs. The requested network-save-only privacy rule conflicts with
+the app's use of the system clipboard and printing.
+
 `scripts/build.sh` invokes the installed toolchain directly. Set
 `LEANWORD_TOOLCHAIN` if it is outside `~/.elan/toolchains`. Lake's C backend is
 explicitly selected. Generated C is in `.lake/build/ir/`; the resulting engine is
 `.lake/build/bin/leanwordCore`. The script sets the macOS deployment target to
-14.0 and constructs/signs a staging bundle before replacing `dist/LeanWord.app`.
+14.0 and constructs/signs a staging bundle before replacing `dist/LeanWrite.app`.
 A failed build leaves the previous application in place.
 
 The automated suite retains 164 Lean checks, 40 original protocol groups, and
@@ -203,7 +247,7 @@ are repeatable; bit-identical binaries and notarization are not claimed.
 ## Icons and project notes
 
 **Writer's Quill (C)** is the selected icon. The original **Folded Page (A)** is
-preserved in Section 5 of `LeanWord.pdf`, as requested. Original PNGs and exact
+preserved in Section 6 of `LeanWord.pdf`, as requested. Original PNGs and exact
 built-in image-generation prompts remain under `assets/icons/`.
 
 ```sh
@@ -216,5 +260,5 @@ resamples platform icon sizes with `sips`, and encodes a standard ICNS container
 
 `answers.tex` is overwritten with each turn's status. `LeanWord.tex` maintains
 the user guide, tests, staged roadmap, and icon archive, with a clickable
-front-page contents list. Formal verification remains blank. Notes text files
+front-page contents list. Section 3 distinguishes existing proof evidence from candidate properties; Section 5 compares shared Google Docs and Microsoft Word features, and 5.3 records the new I/O support and its limits. Notes text files
 are not read.
