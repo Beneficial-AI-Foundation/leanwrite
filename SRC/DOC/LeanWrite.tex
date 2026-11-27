@@ -32,8 +32,8 @@ rendering, printing, dialogs, file access, and other desktop services.
 
 \textbf{Current delivery.} Version 0.4.1 now separates implementation,
 specifications and proofs into three Lean libraries under \path{SRC/LEAN}.
-All 71 documented specifications are proved, with their original statements
-preserved. All 405 automated checks pass; Pages and GUI acceptance remain open.
+All 71 statements are preserved and proved: 38 user-facing specifications
+and 33 supporting specifications, now stored separately. All 405 automated checks pass; Pages and GUI acceptance remain open.
 
 \textbf{Completion status.} Work was attempted across every remaining phase.
 \emph{All remaining phases are not finished.} Section 4 lists only the remaining
@@ -316,9 +316,9 @@ packages a signed app ZIP plus SHA-256 checksum. Binary reproducibility and nota
 \label{sec:proofs-plain-language}
 A formal proof is a mathematical argument checked by Lean. It covers
 \emph{every input meeting its stated conditions}, rather than a few test examples.
-The checked theorems establish these guarantees about LeanWrite's editing code;
-several theorems support each bullet. The current audit includes 71 public
-theorems, including the limitation result explained in Section~\ref{sec:strong-guarantees}.
+The 71 proved statements comprise 38 primary user-facing specifications and
+33 secondary supporting specifications. Their conditions and limits apply;
+Section~\ref{sec:strong-guarantees} assesses the stronger requested guarantees.
 
 \begin{itemize}[itemsep=3pt]
 \item \textbf{Selecting text does not rewrite your document.}
@@ -552,11 +552,23 @@ The native adapter and native tests are in \path{SRC/NATIVE}; Python tests are i
 \path{SRC/DOC}. Compiled PDFs remain at the repository root. Assets and example
 documents remain in their data directories.
 
-\textbf{How to read the specifications.} Begin with editing and recovery, then
-follow the supporting invariants and narrower boundary guarantees. Each group
-has an explanatory introduction; each proposition has its own English comment.
-The full index is \path{SRC/LEAN/SPEC/README.md}, with a machine-readable copy in
-\path{SRC/LEAN/SPEC/catalog.json}.
+\textbf{How to read the specifications.} Start with the 38 primary specifications
+in \path{SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/}. Their English descriptions
+begin with \verb|/--PRIMARY SPEC| immediately before each proposition.
+These state user-facing guarantees and documented limits; their explicit
+hypotheses are part of each promise. The proved impossibility of recovering
+all transient snapshot details is a limitation, not a lossless-save promise.
+
+The 33 supporting specifications are in the sibling \path{SECONDARY_SPECS/}
+directory, marked \verb|/--SECONDARY SPEC|. They cover internal identities,
+index arithmetic, surrogate calculations and model correspondence. Users do
+not need to read them. A promise stays primary even when another proof uses it
+as a lemma. Proof implementations and private helper lemmas remain in PROOF.
+The checker verifies each marker, directory and matching proof. No proposition
+or hypothesis changed during this classification.
+
+The full index is \path{SRC/LEAN/SPEC/README.md}, with audience-specific indexes
+in the two subdirectories. The seven groups below count both kinds together:
 \begin{enumerate}[leftmargin=1.8em,itemsep=3pt]
 \item \textbf{Editing correctness (12):} selection validity, exact text replacement,
 character counts and unchanged surrounding text.

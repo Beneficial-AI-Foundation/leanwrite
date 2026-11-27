@@ -69,6 +69,19 @@ def inventory():
     for item in catalogue:
         if not item['description'] or item['spec'] != 'LeanWrite.Spec.' + item['name'] or item['proof'] != 'LeanWrite.Proofs.' + item['name']:
             raise RuntimeError('Invalid specification catalogue entry')
+        kind = item.get('kind')
+        folders = {'PRIMARY': 'SPECS_FOR_HUMANS', 'SECONDARY': 'SECONDARY_SPECS'}
+        if kind not in folders:
+            raise RuntimeError('Missing specification audience: ' + item['name'])
+        source = LAYERS['SPEC'] / 'LeanWriteSpec' / folders[kind] / (item['group'] + '.lean')
+        if item.get('source') != source.relative_to(ROOT).as_posix():
+            raise RuntimeError('Specification in wrong audience directory: ' + item['name'])
+        comment = '/--' + kind + ' SPEC\n' + item['description'] + '\n-/\ndef ' + item['name'] + ' : Prop :='
+        if comment not in source.read_text():
+            raise RuntimeError('Missing or inconsistent marked English description: ' + item['name'])
+    for name, dependencies in edges.items():
+        if '.SPECS_FOR_HUMANS.' in name and any('.SECONDARY_SPECS.' in dep for dep in dependencies):
+            raise RuntimeError('User-facing statements import helper specifications: ' + name)
     return modules, edges, order, catalogue
 
 
@@ -124,6 +137,9 @@ def main():
             'fresh_production_dependencies': True, 'warnings_as_errors': True,
             'public_theorem_count': len(found), 'specification_count': len(catalogue),
             'specifications_without_proofs': [], 'layer_dependencies_checked': True,
+            'specification_audiences_checked': True,
+            'primary_specification_count': sum(item['kind'] == 'PRIMARY' for item in catalogue),
+            'secondary_specification_count': sum(item['kind'] == 'SECONDARY' for item in catalogue),
             'local_imports': edges, 'allowed_axioms': sorted(ALLOWED_AXIOMS),
             'source_sha256': before, 'theorems': found,
             'specifications': catalogue,
@@ -132,6 +148,7 @@ def main():
         evidence.write_text(json.dumps(record, indent=2) + '\n')
         print(f'PASS: {len(catalogue)} specifications; {len(found)} public proofs; fresh dependencies; standard axioms only.')
         print('PASS: CODE imports no SPEC/PROOF; SPEC imports no PROOF; every specification has a proof.')
+        print(f"PASS: {record['primary_specification_count']} primary and {record['secondary_specification_count']} secondary specifications; directory placement and English markers checked.")
         print('Evidence: verification.json; transcript: tmp/proofs/audit.log')
     finally:
         shutil.rmtree(build)

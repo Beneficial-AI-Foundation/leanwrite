@@ -5,30 +5,47 @@
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite: GitHub update}\par
+{\LARGE\bfseries LeanWrite: primary and secondary specs}\par
 27 November 2026
 
-The private repository is
-\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}, branch
-\texttt{main}.
+\textbf{The specifications are now separated by audience.}
+Under \path{SRC/LEAN/SPEC/LeanWriteSpec/}:
+\begin{itemize}
+\item \textbf{38 primary specifications} are in \path{SPECS_FOR_HUMANS/}.
+Each English description starts with exactly \verb|/--PRIMARY SPEC|,
+immediately before its Lean proposition.
+\item \textbf{33 secondary specifications} are in \path{SECONDARY_SPECS/}.
+Their marker is \verb|/--SECONDARY SPEC|. These are internal
+supporting laws, such as array identities, boundary arithmetic, Unicode-surrogate
+calculations and the correspondence between a model and the executable.
+\end{itemize}
 
-\textbf{The complete source refactor is already on GitHub.} Before this update,
-all 80 published project files matched their local copies. Implementation,
-specifications and proofs are in the separate libraries under
-\path{SRC/LEAN/CODE}, \path{SRC/LEAN/SPEC}, and \path{SRC/LEAN/PROOF}.
-The specifications have English descriptions and seven organized groups.
+\textbf{What belongs in the human-facing collection?} Promises about selecting
+and replacing text, undo and saved state, formatting, annotation integrity,
+validation, Unicode conversion and command rejection. Explicit hypotheses and
+scope limits remain part of each promise. The collection also includes the
+proved limitation that the current native format cannot recover every transient
+snapshot detail. This is not a claim of lossless saving.
 
-\textbf{This update refreshes the status and compiled PDFs.} No application
-source changes were needed. Both PDFs were rebuilt, and the guide retains its
-clickable front-page table of contents. The TeX sources remain under
-\path{SRC/DOC}.
+A user-facing promise remains primary even when another proof reuses it as a
+lemma. Secondary specifications concern internal reasoning; some are reusable
+supporting laws rather than dependencies of the current scripts. Proof
+implementations and private helper lemmas remain in \path{SRC/LEAN/PROOF}.
 
-\textbf{Verification remains current.} The recorded source hashes still match
-all audited files: 71 specifications and 71 public proofs. The previous refactor
-validation passed 405 automated application checks and three additional finite
-save/load checks. Those tests were not rerun for this documentation-only update.
-No new desktop GUI pass is claimed.
+\textbf{All 71 specifications remain proved.} Their propositions and hypotheses
+are unchanged, and all 71 original theorem types still check against the proofs.
+A fresh audit passed with only Lean's standard logical axioms. The proof library
+also builds successfully through Lake. Implementation and proof bodies are
+unchanged; no new application or GUI test pass is claimed for this reorganization.
 
-Protected notes, credentials, local caches and application build artifacts are
-excluded from the published project. The protected notes were not opened or read.
+The checker now verifies each specification's marker, directory, English
+description and matching proof. Checks with deliberately incorrect markers,
+classifications and imports were rejected without modifying the source files.
+Primary statements import no secondary statements. CODE still imports neither
+SPEC nor PROOF, and SPEC imports no PROOF.
+
+Start with \path{SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/README.md}.
+The overall index and guide explain the split; both PDFs have been rebuilt,
+with the guide's clickable front-page contents retained. The private repository
+is \href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}.
 \end{document}

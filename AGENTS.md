@@ -13,3 +13,7 @@
 - `make test` runs automated checks without the desktop; `make test-gui` needs
   an ordinary macOS GUI session. Do not describe GUI checks as passed unless
   they actually ran successfully.
+- Keep user-facing specification descriptions marked `/--PRIMARY SPEC` in
+  `SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/`; put supporting specifications
+  in its sibling `SECONDARY_SPECS/`, marked `/--SECONDARY SPEC`. Preserve the
+  explicit hypotheses and keep `catalog.json` consistent with both collections.
