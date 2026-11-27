@@ -1,6 +1,6 @@
 # LeanWrite — 0.4.0 file interchange preview
 
-Private source repository: [metegmark/leanword](https://github.com/metegmark/leanword).
+Private source repository: [metegmark/leanwrite](https://github.com/metegmark/leanwrite).
 
 A native macOS word processor with its document logic written in Lean and
 compiled through C. The Objective-C/AppKit adapter supplies desktop services;

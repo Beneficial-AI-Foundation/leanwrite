@@ -5,25 +5,37 @@
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries GitHub reconnected}\par
+{\LARGE\bfseries GitHub reconnected; LeanWrite published}\par
 27 November 2026
 
-\textbf{Sign-in succeeded as metegmark.} Authenticated access to the private
-\href{https://github.com/metegmark/leancalc}{metegmark/leancalc} repository is
-confirmed, including read, push, and administrator permissions. No LeanCalc
-repository content was changed.
+\textbf{GitHub sign-in succeeded as metegmark.} Authenticated access to the
+private \href{https://github.com/metegmark/leancalc}{metegmark/leancalc}
+repository is confirmed, with read, push, and administrator permissions.
 
-The earlier authorized LeanWrite publication is now proceeding: upload the
-current project to the private \texttt{metegmark/leanword} repository, then
-rename that same repository to \texttt{leanwrite}. The destination name is
-available and administrator access is confirmed. Completion will be reported
-after the uploaded files, repository name, and privacy have been checked.
+\textbf{The earlier upload and rename are complete.}
+\begin{itemize}
+\item Uploaded the current project to \texttt{metegmark/leanword}, then renamed
+that same repository to
+\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}.
+\item Verified that the repository remains \textbf{private}, keeps its existing
+history, and retains the uploaded commit on \texttt{main}. GitHub's old API
+repository address redirects to the renamed repository.
+\item Verified all 66 project files against GitHub's stored file hashes.
+The source upload changed or added 25 files, including the 0.4.0 interchange
+implementation, tests, proofs, and documentation. Final documentation updates
+use a separate follow-up commit.
+\item Updated the README and guide links, removed the completed publication
+task from Section 4, and rebuilt both PDFs.
+\end{itemize}
 
-The upload manifest contains 66 project files: source, tests, proof evidence,
-examples, icons, and documentation. Authentication files, prohibited notes,
-build caches, and application bundles are excluded. The Lean source hashes
-match the existing successful 71-theorem audit. No application source changes
-or new GUI testing are part of this repository-maintenance task.
+The source upload is commit
+\href{https://github.com/metegmark/leanwrite/commit/d22a939bcd732b2ccf80f36ea86c94ef0bed30a6}{\texttt{d22a939bcd73}}.
+The source hashes still match the existing successful 71-theorem audit;
+application tests were not rerun for this publication-only task. The previous
+396-check result and documented Pages/GUI limitations remain unchanged.
 
-Both PDFs have been rebuilt. Neither prohibited notes file was opened.
+Credentials, prohibited notes, build caches, and application bundles are
+excluded from the source repository. Neither prohibited notes file was opened.
+Authentication is stored in this workspace's private, excluded CLI configuration.
+No LeanCalc repository content was changed.
 \end{document}
