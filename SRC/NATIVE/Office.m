@@ -41,7 +41,7 @@ static NSURL *workDirectory(NSError **error) {
 // or an existing Pages window. Apple controls the actual proprietary encoder.
 static BOOL pagesConvert(NSURL *source,NSURL *destination,BOOL importing,NSError **error) {
     NSString *script=[[NSBundle mainBundle] pathForResource:@"PagesConvert" ofType:@"applescript"];
-    if(!script)script=[NSFileManager.defaultManager.currentDirectoryPath stringByAppendingPathComponent:@"native/PagesConvert.applescript"];
+    if(!script)script=[NSFileManager.defaultManager.currentDirectoryPath stringByAppendingPathComponent:@"SRC/NATIVE/PagesConvert.applescript"];
     if(![NSFileManager.defaultManager fileExistsAtPath:script]){if(error)*error=LWError(@"The local Pages converter is missing. Rebuild LeanWrite.");return NO;}
     NSTask *task=[NSTask new];task.executableURL=[NSURL fileURLWithPath:@"/usr/bin/osascript"];
     task.arguments=@[script,importing?@"import":@"export",source.path,destination.path];

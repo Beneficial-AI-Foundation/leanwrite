@@ -1,13 +1,13 @@
 #!/bin/bash
 # Package a chosen original PNG into the standard macOS icon sizes.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 choice="${1:-}"
 case "$choice" in
   A) source_icon="assets/icons/option-a-folded-page.png" ;;
   B) source_icon="assets/icons/option-b-proof-page.png" ;;
   C) source_icon="assets/icons/option-c-writers-quill.png" ;;
-  *) echo "Usage: bash scripts/make-icon.sh A|B|C" >&2; exit 2 ;;
+  *) echo "Usage: bash SRC/TOOLS/make-icon.sh A|B|C" >&2; exit 2 ;;
 esac
 mkdir -p tmp
 icon_work="$(mktemp -d tmp/leanwrite-icon.XXXXXX)"
@@ -27,7 +27,7 @@ done
 # packages the same sips-generated PNG representations in the documented ICNS
 # chunk format; it does not redraw or modify the original artwork.
 if ! iconutil -c icns "$iconset" -o assets/icons/LeanWrite.icns 2>/dev/null; then
-  python3 scripts/pack-icon.py "$iconset" assets/icons/LeanWrite.icns
+  python3 SRC/TOOLS/pack-icon.py "$iconset" assets/icons/LeanWrite.icns
 fi
 printf '%s\n' "$choice" > assets/icons/selected.txt
 echo "Packaged icon $choice as assets/icons/LeanWrite.icns; original PNGs retained."

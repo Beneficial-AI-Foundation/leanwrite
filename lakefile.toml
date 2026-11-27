@@ -1,0 +1,26 @@
+name = "leanwrite"
+version = "0.4.1"
+backend = "c"
+defaultTargets = ["leanwriteCore"]
+
+[[lean_lib]]
+name = "LeanWrite"
+srcDir = "SRC/LEAN/CODE"
+
+[[lean_lib]]
+name = "LeanWriteSpec"
+srcDir = "SRC/LEAN/SPEC"
+
+[[lean_lib]]
+name = "LeanWriteProof"
+srcDir = "SRC/LEAN/PROOF"
+
+[[lean_exe]]
+name = "leanwriteCore"
+srcDir = "SRC/LEAN/CODE"
+root = "LeanWrite.Main"
+
+[[lean_exe]]
+name = "leanwriteTests"
+srcDir = "SRC/LEAN/CODE"
+root = "Tests"

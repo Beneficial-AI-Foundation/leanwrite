@@ -3,7 +3,7 @@
 
 Uses the real C-backend core and temporary local files. This exercises the core
 codecs and Python file I/O, not the Objective-C save dialogs or disk-failure path.
-Run from the repository with: python3 tests/guarantees.py
+Run from the repository with: python3 SRC/TEST/guarantees.py
 """
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ from integration import Core, glyphs, text
 
 
 def main():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     core = Core()
     try:
         with tempfile.TemporaryDirectory(prefix="leanwrite-roundtrip-", dir=root / "tmp") as folder:

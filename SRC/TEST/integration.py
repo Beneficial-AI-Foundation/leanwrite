@@ -6,7 +6,7 @@ import select
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 checks = 0
 
 
@@ -166,7 +166,7 @@ def stage2(core):
     check(literal["replaced"] == 1 and text(literal).endswith("literal"),
           "search strings are literal, including regular-expression punctuation")
 
-    fixture_dir = ROOT / "tests/rtf_fixtures"
+    fixture_dir = ROOT / "SRC/TEST/rtf_fixtures"
     expected = json.loads((fixture_dir / "cocoa-stage2.expected.json").read_text())
     imported = core.call("open", rtf=(fixture_dir / "cocoa-stage2.rtf").read_bytes().decode("latin1"))
     assert text(imported) == expected["text"]

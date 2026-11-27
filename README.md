@@ -8,10 +8,48 @@ Lean owns text edits, formatting, search, history, document structure, review,
 fields, merge substitutions, and RTF/native/ODT document semantics. AppKit owns
 layout and rendering; native adapters provide DOCX/ODT/TXT/HTML conversion and a local Apple Pages bridge. Each document window has its own Lean engine and undo history.
 
+## Source layout and verification libraries
+
+All maintained application, test, build-tool, and document sources are under `SRC`.
+Root-level files contain build configuration, instructions, generated PDFs, and
+verification evidence; assets and example documents remain data directories.
+
+```text
+SRC/
+  LEAN/
+    CODE/    LeanWrite implementation library and Lean unit tests
+    SPEC/    LeanWriteSpec library: documented statements and their vocabulary
+    PROOF/   LeanWriteProof library: proofs and proof-only helper definitions
+  NATIVE/    Objective-C/AppKit adapter, native tests, packaging resources
+  TEST/      Python integration tests and fixtures
+  TOOLS/     Build, release, icon, and verification tools
+  DOC/       LeanWrite.tex and answers.tex
+```
+
+Dependencies point from `LeanWriteProof` to `LeanWriteSpec` to `LeanWrite`.
+CODE imports neither other library; SPEC imports no PROOF. The small dispatch
+continuation model lives in SPEC because it is vocabulary for the statements;
+helper lemmas, auxiliary proof functions and proof-only equality instances live
+in PROOF. `lakefile.toml` declares these libraries with distinct source roots.
+
+`make app` builds only `leanwriteCore` and the native adapter. It does not compile
+or link the specification/proof libraries or the unit-test executable. A clean
+application build confirmed that only the seven production Lean modules were
+compiled. To build a library directly, use `bash SRC/TOOLS/lake.sh build
+LeanWriteSpec` or `bash SRC/TOOLS/lake.sh build LeanWriteProof` on one shell line.
+
+The [specification index](SRC/LEAN/SPEC/README.md) explains the seven groups in
+priority order. Every one of the **71 named specifications** has an English
+comment and a corresponding proof; `catalog.json` records their names and
+meanings. `make test-proofs` rejects missing proofs or reversed layer imports,
+checks each proof against its specification, and audits its axioms after a fresh
+build. All 71 original theorem statements also type-checked against the refactored
+proofs, so the refactor did not weaken their hypotheses or conclusions.
+
 ## Complete active-project rename (0.4.1)
 
-The guide is `LeanWrite.tex` / `LeanWrite.pdf`; the Lean library and source directory
-are `LeanWrite`; the package is `leanwrite`; executables are `leanwriteCore` and
+The guide source is `SRC/DOC/LeanWrite.tex`, compiled to `LeanWrite.pdf`;
+the implementation library is `LeanWrite` in `SRC/LEAN/CODE`; the package is `leanwrite`; executables are `leanwriteCore` and
 `leanwriteTests`. Icons, examples, build/release scripts, app/document identifiers,
 and new native format markers use the new name. New recovery snapshots use
 `~/Library/Application Support/LeanWrite/Recovery/`.
@@ -178,10 +216,11 @@ hiding it during opening and resizing. The GUI smoke harness checks this geometr
 but the managed session still aborts before the UI checks; visual acceptance is open.
 
 `make test` passes all 405 finite checks and rechecks all 71 existing Lean theorems
-against fresh production dependencies. `tests/guarantees.py` also passes its three
+against fresh production dependencies. `SRC/TEST/guarantees.py` also passes its three
 finite checks. New native converters and Pages automation are not formally verified;
 whole-file round trips, whole-app crash freedom and exclusive local privacy remain
-unproved. Logs: `tmp/full-rename/test.log`, `gui-result.json`, and `guarantees.log`; the prior Pages result remains in `tmp/leanwrite/pages.log`.
+unproved. Current headless results: `tmp/refactor/test.log` and `tmp/refactor/guarantees.log`.
+The prior GUI result is in `tmp/full-rename/gui-result.json`; the prior Pages result remains in `tmp/leanwrite/pages.log`.
 
 The older strict Lean ODT codec remains tested independently; the desktop now uses
 the broader Cocoa adapter. No OpenOffice/LibreOffice desktop exchange is claimed.
@@ -223,24 +262,24 @@ make docs      # compile answers.pdf and LeanWrite.pdf
 make release   # docs/tests, signed app ZIP, SHA-256 checksum
 ```
 
-`LeanWrite/Proofs.lean` supplies 71 public kernel-checked theorems about the production
+`SRC/LEAN/PROOF/LeanWriteProof/Verified.lean` supplies 71 public kernel-checked theorems about the production
 implementation: ranges, selection, history, rejection handling, replacement,
 annotation movement, Unicode text, formatting, and selected validation gates.
 The clean-saved-state theorem explicitly assumes nonempty serialized metadata.
 `make test-proofs` freshly compiles all production Lean imports and audits each
 theorem, permitting only Lean's standard logical axioms. `verification.json`
-records theorem names, axiom dependencies, and source hashes; the detailed log is
+records specification/proof coverage, layer imports, theorem names, axiom dependencies, and source hashes; the detailed log is
 `tmp/proofs/audit.log`. These proofs do not establish whole-app crash-freedom,
 privacy, or file-format round trips. Nine added results include the supplementary
 Unicode-unit round trip, logical selection success, and a proof that the native
 format cannot recover every snapshot detail because it omits selection/typing
 state. See Sections 3.1–3.2 of the guide for plain-language scope and limits.
-`python3 tests/guarantees.py` runs three additional finite save/reload checks
+`python3 SRC/TEST/guarantees.py` runs three additional finite save/reload checks
 through the compiled core and temporary local files; these are not universal
 round-trip proofs. The requested network-save-only privacy rule conflicts with
 the app's use of the system clipboard and printing.
 
-`scripts/build.sh` invokes the installed toolchain directly. Set
+`SRC/TOOLS/build.sh` invokes the installed toolchain directly. Set
 `LEANWRITE_TOOLCHAIN` if it is outside `~/.elan/toolchains`. Lake's C backend is
 explicitly selected. Generated C is in `.lake/build/ir/`; the resulting engine is
 `.lake/build/bin/leanwriteCore`. The script sets the macOS deployment target to
@@ -270,14 +309,15 @@ preserved in Section 6 of `LeanWrite.pdf`, as requested. Original PNGs and updat
 built-in image-generation prompts remain under `assets/icons/`.
 
 ```sh
-bash scripts/make-icon.sh A   # switch to the saved Folded Page alternative
+bash SRC/TOOLS/make-icon.sh A   # switch to the saved Folded Page alternative
 make app
 ```
 
 Use `C` to return to Writer's Quill. The packaging script preserves originals,
 resamples platform icon sizes with `sips`, and encodes a standard ICNS container.
 
-`answers.tex` is overwritten with each turn's status. `LeanWrite.tex` maintains
+`SRC/DOC/answers.tex` is overwritten with each turn's status.
+`SRC/DOC/LeanWrite.tex` maintains
 the user guide, tests, staged roadmap, and icon archive, with a clickable
 front-page contents list. Section 3 distinguishes existing proof evidence from candidate properties; Section 5 compares shared Google Docs and Microsoft Word features, and 5.3 records the new I/O support and its limits. Notes text files
 are not read.

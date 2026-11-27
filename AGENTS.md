@@ -4,10 +4,10 @@
   `leanwrite_notes.txt` (the renamed notes file). Requirements come only from
   text explicitly pasted into chat. Exclude all three from content searches
   and bulk file reads. Renaming their paths does not authorize reading them.
-- At every turn, overwrite `answers.tex` with the current answers, status, and
+- At every turn, overwrite `SRC/DOC/answers.tex` with the current answers, status, and
   any questions, unless the user explicitly asks to retain it. Compile it to
   `answers.pdf`.
-- Maintain `LeanWrite.tex` and compile `LeanWrite.pdf` at every turn. Keep the
+- Maintain `SRC/DOC/LeanWrite.tex` and compile `LeanWrite.pdf` at every turn. Keep the
   front-page table of contents clickable. The user has authorized populating the Formal verification section; preserve
   its proof inventory and distinguish proofs from tests.
 - `make test` runs automated checks without the desktop; `make test-gui` needs
