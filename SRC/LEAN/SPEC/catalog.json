@@ -1,0 +1,499 @@
+[
+  {
+    "name": "checkRange_iff",
+    "group": "Editing",
+    "description": "The range checker succeeds exactly for ordered selection endpoints inside the document.",
+    "spec": "LeanWrite.Spec.checkRange_iff",
+    "proof": "LeanWrite.Proofs.checkRange_iff"
+  },
+  {
+    "name": "checkRange_rejects",
+    "group": "Editing",
+    "description": "An unordered or out-of-document selection is rejected with the stated error.",
+    "spec": "LeanWrite.Spec.checkRange_rejects",
+    "proof": "LeanWrite.Proofs.checkRange_rejects"
+  },
+  {
+    "name": "select_spec",
+    "group": "Editing",
+    "description": "Successful selection changes only selection/typing context; it preserves document content, metadata, history, saved state and the font catalogue.",
+    "spec": "LeanWrite.Spec.select_spec",
+    "proof": "LeanWrite.Proofs.select_spec"
+  },
+  {
+    "name": "select_indices_safe",
+    "group": "Editing",
+    "description": "An accepted selection gives a valid neighboring character index, or the safe empty/start-of-document case.",
+    "spec": "LeanWrite.Spec.select_indices_safe",
+    "proof": "LeanWrite.Proofs.select_indices_safe"
+  },
+  {
+    "name": "select_succeeds_iff",
+    "group": "Editing",
+    "description": "Selection has a successful logical result exactly when its endpoints are valid. This does not cover native crashes or allocation failure.",
+    "spec": "LeanWrite.Spec.select_succeeds_iff",
+    "proof": "LeanWrite.Proofs.select_succeeds_iff"
+  },
+  {
+    "name": "textDocument_size",
+    "group": "Editing",
+    "description": "Building styled text creates one glyph for each Unicode scalar, not for each UTF-8 byte.",
+    "spec": "LeanWrite.Spec.textDocument_size",
+    "proof": "LeanWrite.Proofs.textDocument_size"
+  },
+  {
+    "name": "textDocument_plainText",
+    "group": "Editing",
+    "description": "Converting text to styled glyphs and extracting the characters recovers the original string.",
+    "spec": "LeanWrite.Spec.textDocument_plainText",
+    "proof": "LeanWrite.Proofs.textDocument_plainText"
+  },
+  {
+    "name": "plainText_length",
+    "group": "Editing",
+    "description": "The plain text and its glyph array always have the same Unicode-scalar count.",
+    "spec": "LeanWrite.Spec.plainText_length",
+    "proof": "LeanWrite.Proofs.plainText_length"
+  },
+  {
+    "name": "replaceRich_rejects_range",
+    "group": "Editing",
+    "description": "Replacing an invalid selection is rejected before a replacement can succeed.",
+    "spec": "LeanWrite.Spec.replaceRich_rejects_range",
+    "proof": "LeanWrite.Proofs.replaceRich_rejects_range"
+  },
+  {
+    "name": "replaceRich_rejects_size",
+    "group": "Editing",
+    "description": "With a valid selection, replacement that would exceed the character limit is rejected.",
+    "spec": "LeanWrite.Spec.replaceRich_rejects_size",
+    "proof": "LeanWrite.Proofs.replaceRich_rejects_size"
+  },
+  {
+    "name": "replaceRich_size_and_caret",
+    "group": "Editing",
+    "description": "A successful replacement has the exact expected length, respects the size limit, and places a valid collapsed caret after inserted text.",
+    "spec": "LeanWrite.Spec.replaceRich_size_and_caret",
+    "proof": "LeanWrite.Proofs.replaceRich_size_and_caret"
+  },
+  {
+    "name": "replaceRich_characters",
+    "group": "Editing",
+    "description": "A successful replacement produces exactly the untouched prefix, inserted characters and untouched suffix, in that order.",
+    "spec": "LeanWrite.Spec.replaceRich_characters",
+    "proof": "LeanWrite.Proofs.replaceRich_characters"
+  },
+  {
+    "name": "undo_redo",
+    "group": "History",
+    "description": "When an undo step exists, undo followed by redo restores the entire editor, not just visible text.",
+    "spec": "LeanWrite.Spec.undo_redo",
+    "proof": "LeanWrite.Proofs.undo_redo"
+  },
+  {
+    "name": "redo_undo",
+    "group": "History",
+    "description": "When a redo step exists, redo followed by undo restores the entire editor.",
+    "spec": "LeanWrite.Spec.redo_undo",
+    "proof": "LeanWrite.Proofs.redo_undo"
+  },
+  {
+    "name": "undo_empty",
+    "group": "History",
+    "description": "Undo with no earlier snapshot leaves the editor unchanged.",
+    "spec": "LeanWrite.Spec.undo_empty",
+    "proof": "LeanWrite.Proofs.undo_empty"
+  },
+  {
+    "name": "redo_empty",
+    "group": "History",
+    "description": "Redo with no later snapshot leaves the editor unchanged.",
+    "spec": "LeanWrite.Spec.redo_empty",
+    "proof": "LeanWrite.Proofs.redo_empty"
+  },
+  {
+    "name": "commit_snapshot",
+    "group": "History",
+    "description": "Committing a snapshot makes precisely that snapshot the current document state.",
+    "spec": "LeanWrite.Spec.commit_snapshot",
+    "proof": "LeanWrite.Proofs.commit_snapshot"
+  },
+  {
+    "name": "commit_preserves_saved",
+    "group": "History",
+    "description": "Committing an edit preserves the last-saved baseline and the configured font catalogue.",
+    "spec": "LeanWrite.Spec.commit_preserves_saved",
+    "proof": "LeanWrite.Proofs.commit_preserves_saved"
+  },
+  {
+    "name": "changed_commit_history",
+    "group": "History",
+    "description": "A content-changing commit clears redo, remembers the preceding snapshot, and retains at most 100 undo snapshots.",
+    "spec": "LeanWrite.Spec.changed_commit_history",
+    "proof": "LeanWrite.Proofs.changed_commit_history"
+  },
+  {
+    "name": "unchanged_commit_history",
+    "group": "History",
+    "description": "A commit that does not change persistent content leaves both history stacks unchanged.",
+    "spec": "LeanWrite.Spec.unchanged_commit_history",
+    "proof": "LeanWrite.Proofs.unchanged_commit_history"
+  },
+  {
+    "name": "commit_history_bound",
+    "group": "History",
+    "description": "If undo history is already within 100 entries, any commit preserves that bound.",
+    "spec": "LeanWrite.Spec.commit_history_bound",
+    "proof": "LeanWrite.Proofs.commit_history_bound"
+  },
+  {
+    "name": "changed_commit_undo",
+    "group": "History",
+    "description": "Undoing a content-changing commit restores the previous current snapshot.",
+    "spec": "LeanWrite.Spec.changed_commit_undo",
+    "proof": "LeanWrite.Proofs.changed_commit_undo"
+  },
+  {
+    "name": "undo_preserves_saved",
+    "group": "History",
+    "description": "Undo does not change the saved baseline or the font catalogue.",
+    "spec": "LeanWrite.Spec.undo_preserves_saved",
+    "proof": "LeanWrite.Proofs.undo_preserves_saved"
+  },
+  {
+    "name": "redo_preserves_saved",
+    "group": "History",
+    "description": "Redo does not change the saved baseline or the font catalogue.",
+    "spec": "LeanWrite.Spec.redo_preserves_saved",
+    "proof": "LeanWrite.Proofs.redo_preserves_saved"
+  },
+  {
+    "name": "undo_history_total",
+    "group": "History",
+    "description": "Undo moves a snapshot between the two history stacks without changing their combined count.",
+    "spec": "LeanWrite.Spec.undo_history_total",
+    "proof": "LeanWrite.Proofs.undo_history_total"
+  },
+  {
+    "name": "redo_history_total",
+    "group": "History",
+    "description": "Redo moves a snapshot between the history stacks without changing their combined count.",
+    "spec": "LeanWrite.Spec.redo_history_total",
+    "proof": "LeanWrite.Proofs.redo_history_total"
+  },
+  {
+    "name": "commit_total_history_bound",
+    "group": "History",
+    "description": "If combined undo/redo history starts within 100 entries, committing keeps it within 100.",
+    "spec": "LeanWrite.Spec.commit_total_history_bound",
+    "proof": "LeanWrite.Proofs.commit_total_history_bound"
+  },
+  {
+    "name": "markSaved_preserves_state",
+    "group": "History",
+    "description": "Marking content as saved preserves the current snapshot, both history stacks and the font catalogue.",
+    "spec": "LeanWrite.Spec.markSaved_preserves_state",
+    "proof": "LeanWrite.Proofs.markSaved_preserves_state"
+  },
+  {
+    "name": "markSaved_idempotent",
+    "group": "History",
+    "description": "Marking an editor saved twice has exactly the same effect as doing it once.",
+    "spec": "LeanWrite.Spec.markSaved_idempotent",
+    "proof": "LeanWrite.Proofs.markSaved_idempotent"
+  },
+  {
+    "name": "markSaved_clean",
+    "group": "History",
+    "description": "If the metadata serialization is nonempty, marking saved clears the dirty flag. Nonemptiness is an explicit hypothesis because the library serializer is opaque.",
+    "spec": "LeanWrite.Spec.markSaved_clean",
+    "proof": "LeanWrite.Proofs.markSaved_clean"
+  },
+  {
+    "name": "format_characters",
+    "group": "Formatting",
+    "description": "A successful built-in formatting action preserves the exact ordered character sequence.",
+    "spec": "LeanWrite.Spec.format_characters",
+    "proof": "LeanWrite.Proofs.format_characters"
+  },
+  {
+    "name": "format_plainText_and_size",
+    "group": "Formatting",
+    "description": "A successful formatting action preserves both the plain text and its character count.",
+    "spec": "LeanWrite.Spec.format_plainText_and_size",
+    "proof": "LeanWrite.Proofs.format_plainText_and_size"
+  },
+  {
+    "name": "setInline_characters",
+    "group": "Formatting",
+    "description": "A successful inline-style patch changes no characters.",
+    "spec": "LeanWrite.Spec.setInline_characters",
+    "proof": "LeanWrite.Proofs.setInline_characters"
+  },
+  {
+    "name": "setInline_plainText_and_size",
+    "group": "Formatting",
+    "description": "A successful inline-style patch preserves plain text and document length.",
+    "spec": "LeanWrite.Spec.setInline_plainText_and_size",
+    "proof": "LeanWrite.Proofs.setInline_plainText_and_size"
+  },
+  {
+    "name": "setParagraph_characters",
+    "group": "Formatting",
+    "description": "A successful paragraph-style patch, including its normalization step, changes no characters.",
+    "spec": "LeanWrite.Spec.setParagraph_characters",
+    "proof": "LeanWrite.Proofs.setParagraph_characters"
+  },
+  {
+    "name": "setParagraph_plainText_and_size",
+    "group": "Formatting",
+    "description": "A successful paragraph-style patch preserves plain text and character count.",
+    "spec": "LeanWrite.Spec.setParagraph_plainText_and_size",
+    "proof": "LeanWrite.Proofs.setParagraph_plainText_and_size"
+  },
+  {
+    "name": "applyNamedStyle_characters",
+    "group": "Formatting",
+    "description": "Successfully applying a named style preserves the exact characters, including paragraph-style applications.",
+    "spec": "LeanWrite.Spec.applyNamedStyle_characters",
+    "proof": "LeanWrite.Proofs.applyNamedStyle_characters"
+  },
+  {
+    "name": "applyNamedStyle_plainText_and_size",
+    "group": "Formatting",
+    "description": "Successfully applying a named style preserves plain text and length.",
+    "spec": "LeanWrite.Spec.applyNamedStyle_plainText_and_size",
+    "proof": "LeanWrite.Proofs.applyNamedStyle_plainText_and_size"
+  },
+  {
+    "name": "normalizeParagraphs_characters",
+    "group": "Formatting",
+    "description": "Normalizing paragraph formatting preserves every character in its original order.",
+    "spec": "LeanWrite.Spec.normalizeParagraphs_characters",
+    "proof": "LeanWrite.Proofs.normalizeParagraphs_characters"
+  },
+  {
+    "name": "normalizeParagraphs_plainText",
+    "group": "Formatting",
+    "description": "Paragraph normalization preserves the string visible as plain text.",
+    "spec": "LeanWrite.Spec.normalizeParagraphs_plainText",
+    "proof": "LeanWrite.Proofs.normalizeParagraphs_plainText"
+  },
+  {
+    "name": "normalizeParagraphs_size",
+    "group": "Formatting",
+    "description": "Paragraph normalization preserves the number of glyphs.",
+    "spec": "LeanWrite.Spec.normalizeParagraphs_size",
+    "proof": "LeanWrite.Proofs.normalizeParagraphs_size"
+  },
+  {
+    "name": "restyle_characters",
+    "group": "Formatting",
+    "description": "Changing only the style field of each glyph preserves its text and the document length.",
+    "spec": "LeanWrite.Spec.restyle_characters",
+    "proof": "LeanWrite.Proofs.restyle_characters"
+  },
+  {
+    "name": "copyParagraph_preserves_inline",
+    "group": "Formatting",
+    "description": "Copying paragraph settings leaves the target font, emphasis, size and color unchanged.",
+    "spec": "LeanWrite.Spec.copyParagraph_preserves_inline",
+    "proof": "LeanWrite.Proofs.copyParagraph_preserves_inline"
+  },
+  {
+    "name": "copyParagraph_idempotent",
+    "group": "Formatting",
+    "description": "Copying the same paragraph settings twice is equivalent to copying them once.",
+    "spec": "LeanWrite.Spec.copyParagraph_idempotent",
+    "proof": "LeanWrite.Proofs.copyParagraph_idempotent"
+  },
+  {
+    "name": "setStyle_value",
+    "group": "Formatting",
+    "description": "Setting an emphasis flag makes its corresponding getter return the requested Boolean value.",
+    "spec": "LeanWrite.Spec.setStyle_value",
+    "proof": "LeanWrite.Proofs.setStyle_value"
+  },
+  {
+    "name": "setStyle_idempotent",
+    "group": "Formatting",
+    "description": "Setting the same emphasis flag to the same value twice has the same result as once.",
+    "spec": "LeanWrite.Spec.setStyle_idempotent",
+    "proof": "LeanWrite.Proofs.setStyle_idempotent"
+  },
+  {
+    "name": "moveBoundary_before",
+    "group": "Anchors",
+    "description": "A boundary strictly before the edited range does not move.",
+    "spec": "LeanWrite.Spec.moveBoundary_before",
+    "proof": "LeanWrite.Proofs.moveBoundary_before"
+  },
+  {
+    "name": "moveBoundary_after",
+    "group": "Anchors",
+    "description": "A boundary at or after a valid edited range shifts by the replacement length difference.",
+    "spec": "LeanWrite.Spec.moveBoundary_after",
+    "proof": "LeanWrite.Proofs.moveBoundary_after"
+  },
+  {
+    "name": "moveBoundary_inside",
+    "group": "Anchors",
+    "description": "A boundary inside replaced text moves to the start of that replacement.",
+    "spec": "LeanWrite.Spec.moveBoundary_inside",
+    "proof": "LeanWrite.Proofs.moveBoundary_inside"
+  },
+  {
+    "name": "moveBoundary_bounded",
+    "group": "Anchors",
+    "description": "A valid old boundary remains inside the new document after replacing a valid range.",
+    "spec": "LeanWrite.Spec.moveBoundary_bounded",
+    "proof": "LeanWrite.Proofs.moveBoundary_bounded"
+  },
+  {
+    "name": "moveBoundary_monotone",
+    "group": "Anchors",
+    "description": "Moving two boundaries never reverses their order.",
+    "spec": "LeanWrite.Spec.moveBoundary_monotone",
+    "proof": "LeanWrite.Proofs.moveBoundary_monotone"
+  },
+  {
+    "name": "moveBoundary_empty_edit",
+    "group": "Anchors",
+    "description": "An empty edit at a position leaves every boundary unchanged.",
+    "spec": "LeanWrite.Spec.moveBoundary_empty_edit",
+    "proof": "LeanWrite.Proofs.moveBoundary_empty_edit"
+  },
+  {
+    "name": "moveAnnotations_count",
+    "group": "Anchors",
+    "description": "Moving annotations cannot create additional annotations; it may remove ones covered by deletion.",
+    "spec": "LeanWrite.Spec.moveAnnotations_count",
+    "proof": "LeanWrite.Proofs.moveAnnotations_count"
+  },
+  {
+    "name": "moveAnnotations_preserves_identity",
+    "group": "Anchors",
+    "description": "Every surviving annotation comes from an original annotation with the same identifier, kind, text, data and level.",
+    "spec": "LeanWrite.Spec.moveAnnotations_preserves_identity",
+    "proof": "LeanWrite.Proofs.moveAnnotations_preserves_identity"
+  },
+  {
+    "name": "moveAnnotations_bounds",
+    "group": "Anchors",
+    "description": "Given valid original annotations and a valid edit range, every surviving annotation has ordered endpoints within the new document.",
+    "spec": "LeanWrite.Spec.moveAnnotations_bounds",
+    "proof": "LeanWrite.Proofs.moveAnnotations_bounds"
+  },
+  {
+    "name": "checkText_iff",
+    "group": "Validation",
+    "description": "Text validation accepts exactly text without forbidden control characters; newline, tab and form feed are allowed.",
+    "spec": "LeanWrite.Spec.checkText_iff",
+    "proof": "LeanWrite.Proofs.checkText_iff"
+  },
+  {
+    "name": "validatePage_dimensions",
+    "group": "Validation",
+    "description": "Accepted page settings satisfy the supported size limits and leave at least a 72-point body in both directions.",
+    "spec": "LeanWrite.Spec.validatePage_dimensions",
+    "proof": "LeanWrite.Proofs.validatePage_dimensions"
+  },
+  {
+    "name": "validateAnnotation_range",
+    "group": "Validation",
+    "description": "An accepted annotation has ordered endpoints inside the document.",
+    "spec": "LeanWrite.Spec.validateAnnotation_range",
+    "proof": "LeanWrite.Proofs.validateAnnotation_range"
+  },
+  {
+    "name": "mergeFiles_record_limit",
+    "group": "Validation",
+    "description": "Successful batch mail merge has between 1 and 1000 input records.",
+    "spec": "LeanWrite.Spec.mergeFiles_record_limit",
+    "proof": "LeanWrite.Proofs.mergeFiles_record_limit"
+  },
+  {
+    "name": "mergeRecord_requires_resolved_tracking",
+    "group": "Validation",
+    "description": "Successful record merging requires no pending revisions and tracking to be disabled.",
+    "spec": "LeanWrite.Spec.mergeRecord_requires_resolved_tracking",
+    "proof": "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking"
+  },
+  {
+    "name": "supplementary_unicode_roundtrip",
+    "group": "Serialization",
+    "description": "Every supplementary Unicode character is reconstructed from the signed surrogate pair used by the RTF encoder, starting with the default parser. This is not a complete-file round-trip theorem.",
+    "spec": "LeanWrite.Spec.supplementary_unicode_roundtrip",
+    "proof": "LeanWrite.Proofs.supplementary_unicode_roundtrip"
+  },
+  {
+    "name": "escape_supplementary",
+    "group": "Serialization",
+    "description": "The RTF writer encodes each supplementary character using the stated high-surrogate and low-surrogate escape formula.",
+    "spec": "LeanWrite.Spec.escape_supplementary",
+    "proof": "LeanWrite.Proofs.escape_supplementary"
+  },
+  {
+    "name": "utf16_high_unit",
+    "group": "Serialization",
+    "description": "A valid high surrogate is stored as pending state with one fallback character in the default Unicode-unit decoder.",
+    "spec": "LeanWrite.Spec.utf16_high_unit",
+    "proof": "LeanWrite.Proofs.utf16_high_unit"
+  },
+  {
+    "name": "utf16_signed_unit",
+    "group": "Serialization",
+    "description": "For a 16-bit unit in the upper half, its signed RTF representation decodes exactly like the unsigned value.",
+    "spec": "LeanWrite.Spec.utf16_signed_unit",
+    "proof": "LeanWrite.Proofs.utf16_signed_unit"
+  },
+  {
+    "name": "utf16_pair_decodes",
+    "group": "Serialization",
+    "description": "A valid surrogate pair denoting a supplementary character decodes to exactly that character with default style.",
+    "spec": "LeanWrite.Spec.utf16_pair_decodes",
+    "proof": "LeanWrite.Proofs.utf16_pair_decodes"
+  },
+  {
+    "name": "nativeFile_omits_selection",
+    "group": "Serialization",
+    "description": "Changing selection endpoints does not change the saved native representation: the format intentionally omits selection.",
+    "spec": "LeanWrite.Spec.nativeFile_omits_selection",
+    "proof": "LeanWrite.Proofs.nativeFile_omits_selection"
+  },
+  {
+    "name": "nativeFile_omits_typing",
+    "group": "Serialization",
+    "description": "Changing the style for future typing does not change the native file: this transient state is not serialized.",
+    "spec": "LeanWrite.Spec.nativeFile_omits_typing",
+    "proof": "LeanWrite.Proofs.nativeFile_omits_typing"
+  },
+  {
+    "name": "no_full_snapshot_decoder",
+    "group": "Serialization",
+    "description": "No decoder can recover every valid complete snapshot from the current native format, because distinct valid selections serialize identically. This is a proved limitation, not a lossless-content claim.",
+    "spec": "LeanWrite.Spec.no_full_snapshot_decoder",
+    "proof": "LeanWrite.Proofs.no_full_snapshot_decoder"
+  },
+  {
+    "name": "main_uses_dispatch",
+    "group": "Protocol",
+    "description": "The real executable entry point is definitionally the modeled command loop, so the dispatch results describe production control flow.",
+    "spec": "LeanWrite.Spec.main_uses_dispatch",
+    "proof": "LeanWrite.Proofs.main_uses_dispatch"
+  },
+  {
+    "name": "rejected_command_preserves_state",
+    "group": "Protocol",
+    "description": "In the dispatch model, a rejected command sends an error reply and passes the original editor unchanged to the continuation.",
+    "spec": "LeanWrite.Spec.rejected_command_preserves_state",
+    "proof": "LeanWrite.Proofs.rejected_command_preserves_state"
+  },
+  {
+    "name": "accepted_command_uses_next",
+    "group": "Protocol",
+    "description": "In the dispatch model, an accepted command passes its returned editor and reply to the continuation.",
+    "spec": "LeanWrite.Spec.accepted_command_uses_next",
+    "proof": "LeanWrite.Proofs.accepted_command_uses_next"
+  }
+]

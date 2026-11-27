@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 make docs
 make test
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' dist/LeanWrite.app/Contents/Info.plist)

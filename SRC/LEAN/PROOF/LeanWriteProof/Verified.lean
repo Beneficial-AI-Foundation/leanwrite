@@ -1,4 +1,4 @@
-import Main
+import LeanWriteSpec
 import Init.Data.Array.Lemmas
 import Init.Data.String.Lemmas
 import Init.Data.Char.Lemmas
@@ -10,6 +10,7 @@ Run `make test-proofs` to rebuild dependencies, check these proofs, and audit
 every public theorem's axioms. Native UI, filesystems, and C are out of scope.
 -/
 namespace LeanWrite.Proofs
+open LeanWrite.Spec (dispatchReply)
 
 @[simp] private theorem except_pure {α : Type} (a : α) :
     (pure a : Except String α) = .ok a := rfl
@@ -25,150 +26,176 @@ namespace LeanWrite.Proofs
     f <$> (Except.error e : Except String α) = .error e := rfl
 
 
-theorem checkRange_iff (d : Document) (a b : Nat) :
-    checkRange d a b = .ok () ↔ a ≤ b ∧ b ≤ d.size := by
+theorem checkRange_iff : Spec.checkRange_iff := by
+  unfold Spec.checkRange_iff
+  intro d a b
   unfold checkRange; split <;> simp_all
 
-theorem checkRange_rejects (d : Document) (a b : Nat)
-    (h : ¬ (a ≤ b ∧ b ≤ d.size)) :
-    checkRange d a b = .error "Selection is outside the document." := by
+theorem checkRange_rejects : Spec.checkRange_rejects := by
+  unfold Spec.checkRange_rejects
+  intro d a b h
   have hn : ¬ (a ≤ b && b ≤ d.size) = true := by simpa using h
   simp [checkRange, hn]
 
-theorem select_spec (e next : Editor) (a b : Nat)
-    (h : e.select a b = .ok next) :
-    a ≤ b ∧ b ≤ e.now.doc.size ∧ next.now.first = a ∧ next.now.last = b ∧
-    next.now.doc = e.now.doc ∧ next.now.annotations = e.now.annotations ∧
-    next.now.revisions = e.now.revisions ∧ next.now.page = e.now.page ∧
-    next.now.styles = e.now.styles ∧ next.now.tracking = e.now.tracking ∧
-    next.now.nextId = e.now.nextId ∧ next.past = e.past ∧ next.future = e.future ∧
-    next.saved = e.saved ∧ next.savedExtras = e.savedExtras ∧
-    next.fontCatalog = e.fontCatalog := by
+theorem select_spec : Spec.select_spec := by
+  unfold Spec.select_spec
+  intro e next a b h
   unfold Editor.select checkRange at h
   split at h <;> simp_all
   cases h
   simp_all
 
-theorem select_indices_safe (e : Editor) (a b : Nat)
-    (h : checkRange e.now.doc a b = .ok ()) :
-    (a < e.now.doc.size ∨ (a > 0 ∧ a - 1 < e.now.doc.size) ∨ a = 0) := by
+theorem select_indices_safe : Spec.select_indices_safe := by
+  unfold Spec.select_indices_safe
+  intro e a b h
   have := (checkRange_iff _ _ _).mp h
   omega
 
-theorem undo_empty (e : Editor) (h : e.past = []) : e.undo = e := by
+theorem undo_empty : Spec.undo_empty := by
+  unfold Spec.undo_empty
+  intro e h
   simp [Editor.undo, h]
 
-theorem redo_empty (e : Editor) (h : e.future = []) : e.redo = e := by
+theorem redo_empty : Spec.redo_empty := by
+  unfold Spec.redo_empty
+  intro e h
   simp [Editor.redo, h]
 
 -- These two results restore the entire Editor, stronger than just its snapshot.
-theorem undo_redo (e : Editor) (s : Snapshot) (rest : List Snapshot)
-    (h : e.past = s :: rest) : e.undo.redo = e := by
+theorem undo_redo : Spec.undo_redo := by
+  unfold Spec.undo_redo
+  intro e s rest h
   cases e; simp_all [Editor.undo, Editor.redo]
 
-theorem redo_undo (e : Editor) (s : Snapshot) (rest : List Snapshot)
-    (h : e.future = s :: rest) : e.redo.undo = e := by
+theorem redo_undo : Spec.redo_undo := by
+  unfold Spec.redo_undo
+  intro e s rest h
   cases e; simp_all [Editor.undo, Editor.redo]
 
-theorem commit_snapshot (e : Editor) (s : Snapshot) : (e.commit s).now = s := by
+theorem commit_snapshot : Spec.commit_snapshot := by
+  unfold Spec.commit_snapshot
+  intro e s
   unfold Editor.commit; split <;> rfl
 
-theorem commit_preserves_saved (e : Editor) (s : Snapshot) :
-    (e.commit s).saved = e.saved ∧ (e.commit s).savedExtras = e.savedExtras ∧
-    (e.commit s).fontCatalog = e.fontCatalog := by
+-- Expose the equality shape for the simplifier while the public proof is typed
+-- directly by its named specification. This helper belongs only in PROOF.
+private theorem commit_snapshot_eq (e : Editor) (s : Snapshot) :
+    (e.commit s).now = s := commit_snapshot e s
+
+theorem commit_preserves_saved : Spec.commit_preserves_saved := by
+  unfold Spec.commit_preserves_saved
+  intro e s
   unfold Editor.commit; split <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem changed_commit_history (e : Editor) (s : Snapshot)
-    (h : (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = false) :
-    (e.commit s).future = [] ∧ (e.commit s).past = (e.now :: e.past).take 100 ∧
-    (e.commit s).past.length ≤ 100 := by
+theorem changed_commit_history : Spec.changed_commit_history := by
+  unfold Spec.changed_commit_history
+  intro e s h
   simp [Editor.commit, h]; omega
 
-theorem unchanged_commit_history (e : Editor) (s : Snapshot)
-    (h : (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = true) :
-    (e.commit s).past = e.past ∧ (e.commit s).future = e.future := by
+theorem unchanged_commit_history : Spec.unchanged_commit_history := by
+  unfold Spec.unchanged_commit_history
+  intro e s h
   simp [Editor.commit, h]
 
-theorem commit_history_bound (e : Editor) (s : Snapshot) (h : e.past.length ≤ 100) :
-    (e.commit s).past.length ≤ 100 := by
+theorem commit_history_bound : Spec.commit_history_bound := by
+  unfold Spec.commit_history_bound
+  intro e s h
   unfold Editor.commit; split <;> simp_all; omega
 
-theorem changed_commit_undo (e : Editor) (s : Snapshot)
-    (h : (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = false) :
-    (e.commit s).undo.now = e.now := by
+theorem changed_commit_undo : Spec.changed_commit_undo := by
+  unfold Spec.changed_commit_undo
+  intro e s h
   simp [Editor.commit, Editor.undo, h]
 
-theorem undo_preserves_saved (e : Editor) :
-    e.undo.saved = e.saved ∧ e.undo.savedExtras = e.savedExtras ∧
-    e.undo.fontCatalog = e.fontCatalog := by
+theorem undo_preserves_saved : Spec.undo_preserves_saved := by
+  unfold Spec.undo_preserves_saved
+  intro e
   unfold Editor.undo; split <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem redo_preserves_saved (e : Editor) :
-    e.redo.saved = e.saved ∧ e.redo.savedExtras = e.savedExtras ∧
-    e.redo.fontCatalog = e.fontCatalog := by
+theorem redo_preserves_saved : Spec.redo_preserves_saved := by
+  unfold Spec.redo_preserves_saved
+  intro e
   unfold Editor.redo; split <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem moveBoundary_before (p a b n : Nat) (h : p < a) :
-    moveBoundary p a b n = p := by simp [moveBoundary, h]
+theorem moveBoundary_before : Spec.moveBoundary_before := by
+  unfold Spec.moveBoundary_before
+  intro p a b n h
+  simp [moveBoundary, h]
 
-theorem moveBoundary_after (p a b n : Nat) (ha : a ≤ b) (hp : b ≤ p) :
-    moveBoundary p a b n = a + n + (p - b) := by
+theorem moveBoundary_after : Spec.moveBoundary_after := by
+  unfold Spec.moveBoundary_after
+  intro p a b n ha hp
   simp [moveBoundary, show ¬ p < a by omega, hp]
 
-theorem moveBoundary_inside (p a b n : Nat) (ha : a ≤ p) (hb : p < b) :
-    moveBoundary p a b n = a := by simp [moveBoundary, show ¬ p < a by omega, show ¬ b ≤ p by omega]
+theorem moveBoundary_inside : Spec.moveBoundary_inside := by
+  unfold Spec.moveBoundary_inside
+  intro p a b n ha hb
+  simp [moveBoundary, show ¬ p < a by omega, show ¬ b ≤ p by omega]
 
-theorem moveBoundary_bounded (p a b n size : Nat)
-    (hab : a ≤ b) (hb : b ≤ size) (hp : p ≤ size) :
-    moveBoundary p a b n ≤ size - (b - a) + n := by
+theorem moveBoundary_bounded : Spec.moveBoundary_bounded := by
+  unfold Spec.moveBoundary_bounded
+  intro p a b n size hab hb hp
   unfold moveBoundary; split <;> (try split) <;> omega
 
-theorem moveBoundary_monotone (p q a b n : Nat) (hpq : p ≤ q) :
-    moveBoundary p a b n ≤ moveBoundary q a b n := by
+theorem moveBoundary_monotone : Spec.moveBoundary_monotone := by
+  unfold Spec.moveBoundary_monotone
+  intro p q a b n hpq
   unfold moveBoundary; split <;> split <;> (try split) <;> (try split) <;> omega
 
-theorem moveBoundary_empty_edit (p a : Nat) : moveBoundary p a a 0 = p := by
+theorem moveBoundary_empty_edit : Spec.moveBoundary_empty_edit := by
+  unfold Spec.moveBoundary_empty_edit
+  intro p a
   unfold moveBoundary; split <;> (try split) <;> omega
 
-theorem textDocument_size (s : String) (style : Style) :
-    (textDocument s style).size = s.length := by simp [textDocument, String.length]
+theorem textDocument_size : Spec.textDocument_size := by
+  unfold Spec.textDocument_size
+  intro s style
+  simp [textDocument, String.length]
 
-theorem textDocument_plainText (s : String) (style : Style) :
-    plainText (textDocument s style) = s := by
+theorem textDocument_plainText : Spec.textDocument_plainText := by
+  unfold Spec.textDocument_plainText
+  intro s style
   simp [plainText, textDocument, List.map_map, Function.comp_def]
 
-theorem plainText_length (d : Document) : (plainText d).length = d.size := by
+theorem plainText_length : Spec.plainText_length := by
+  unfold Spec.plainText_length
+  intro d
   simp [plainText]
 
-theorem restyle_characters (d : Document) (f : Style → Style) :
-    plainText (d.map fun g => { g with style := f g.style }) = plainText d ∧
-    (d.map fun g => { g with style := f g.style }).size = d.size := by
+theorem restyle_characters : Spec.restyle_characters := by
+  unfold Spec.restyle_characters
+  intro d f
   simp [plainText, List.map_map, Function.comp_def]
 
-theorem copyParagraph_preserves_inline (target source : Style) :
-    let result := copyParagraph target source
-    result.bold = target.bold ∧ result.italic = target.italic ∧
-    result.underline = target.underline ∧ result.font = target.font ∧
-    result.size = target.size ∧ result.color = target.color ∧
-    result.colorSpace = target.colorSpace := by simp [copyParagraph]
+theorem copyParagraph_preserves_inline : Spec.copyParagraph_preserves_inline := by
+  unfold Spec.copyParagraph_preserves_inline
+  intro target source
+  simp [copyParagraph]
 
-theorem copyParagraph_idempotent (target source : Style) :
-    copyParagraph (copyParagraph target source) source = copyParagraph target source := rfl
+theorem copyParagraph_idempotent : Spec.copyParagraph_idempotent := by
+  unfold Spec.copyParagraph_idempotent
+  intro target source
+  exact rfl
 
-theorem setStyle_value (s : Style) (kind : String) (v : Bool) :
-    styleValue (setStyle s kind v) kind = v := by
+theorem setStyle_value : Spec.setStyle_value := by
+  unfold Spec.setStyle_value
+  intro s kind v
   simp only [styleValue, setStyle]; split <;> (try split) <;> simp_all
 
-theorem setStyle_idempotent (s : Style) (kind : String) (v : Bool) :
-    setStyle (setStyle s kind v) kind v = setStyle s kind v := by
+theorem setStyle_idempotent : Spec.setStyle_idempotent := by
+  unfold Spec.setStyle_idempotent
+  intro s kind v
   unfold setStyle; split <;> (try split) <;> simp_all
 
-theorem markSaved_preserves_state (e : Editor) :
-    e.markSaved.now = e.now ∧ e.markSaved.past = e.past ∧
-    e.markSaved.future = e.future ∧ e.markSaved.fontCatalog = e.fontCatalog := by
+theorem markSaved_preserves_state : Spec.markSaved_preserves_state := by
+  unfold Spec.markSaved_preserves_state
+  intro e
   exact ⟨rfl, rfl, rfl, rfl⟩
 
-theorem markSaved_idempotent (e : Editor) : e.markSaved.markSaved = e.markSaved := rfl
+theorem markSaved_idempotent : Spec.markSaved_idempotent := by
+  unfold Spec.markSaved_idempotent
+  intro e
+  exact rfl
 
 -- The helper is definitionally the body of the production normalization loop.
 private def paragraphStep (g : Glyph) (s : Document × Bool × Style) :
@@ -192,17 +219,20 @@ private theorem paragraph_loop_chars (gs : List Glyph) (s : Document × Bool × 
     cases hb : s.2.1 <;>
       simp [paragraphStep, hb, ih, List.append_assoc]
 
-theorem normalizeParagraphs_characters (d : Document) :
-    (normalizeParagraphs d).toList.map (·.char) = d.toList.map (·.char) := by
+theorem normalizeParagraphs_characters : Spec.normalizeParagraphs_characters := by
+  unfold Spec.normalizeParagraphs_characters
+  intro d
   rw [normalize_loop_eq, ← Array.forIn_toList]
   simpa using paragraph_loop_chars d.toList (#[], true, {})
 
-theorem normalizeParagraphs_plainText (d : Document) :
-    plainText (normalizeParagraphs d) = plainText d := by
-  simp only [plainText, normalizeParagraphs_characters]
+theorem normalizeParagraphs_plainText : Spec.normalizeParagraphs_plainText := by
+  unfold Spec.normalizeParagraphs_plainText
+  intro d
+  exact congrArg String.ofList (normalizeParagraphs_characters d)
 
-theorem normalizeParagraphs_size (d : Document) :
-    (normalizeParagraphs d).size = d.size := by
+theorem normalizeParagraphs_size : Spec.normalizeParagraphs_size := by
+  unfold Spec.normalizeParagraphs_size
+  intro d
   have := congrArg List.length (normalizeParagraphs_characters d)
   simpa using this
 
@@ -213,25 +243,26 @@ deriving instance LawfulBEq for Glyph
 
 -- Json.compress is partial/opaque in the pinned Lean library. Its nonempty
 -- output is an explicit hypothesis, not an invented serialization axiom.
-theorem markSaved_clean (e : Editor) (h : (snapshotExtras e.now).isEmpty = false) :
-    e.markSaved.dirty = false := by
+theorem markSaved_clean : Spec.markSaved_clean := by
+  unfold Spec.markSaved_clean
+  intro e h
   simp [Editor.dirty, Editor.markSaved, h]
 
-theorem checkText_iff (s : String) : checkText s = .ok () ↔
-    ∀ c ∈ s.toList, ¬ (c.toNat < 32 ∧ c ≠ '\n' ∧ c ≠ '\t' ∧ c.toNat ≠ 12) := by
+theorem checkText_iff : Spec.checkText_iff := by
+  unfold Spec.checkText_iff
+  intro s
   unfold checkText
   split <;> simp_all [and_assoc]
 
 
-theorem replaceRich_rejects_range (e : Editor) (a b : Nat) (added : Document)
-    (h : ¬ (a ≤ b ∧ b ≤ e.now.doc.size)) :
-    e.replaceRich a b added = .error "Selection is outside the document." := by
+theorem replaceRich_rejects_range : Spec.replaceRich_rejects_range := by
+  unfold Spec.replaceRich_rejects_range
+  intro e a b added h
   simp [Editor.replaceRich, checkRange_rejects _ _ _ h]
 
-theorem replaceRich_rejects_size (e : Editor) (a b : Nat) (added : Document)
-    (hr : a ≤ b ∧ b ≤ e.now.doc.size)
-    (hs : maxCharacters < e.now.doc.size - (b - a) + added.size) :
-    e.replaceRich a b added = .error "Documents are limited to 100,000 Unicode characters." := by
+theorem replaceRich_rejects_size : Spec.replaceRich_rejects_size := by
+  unfold Spec.replaceRich_rejects_size
+  intro e a b added hr hs
   simp [Editor.replaceRich, (checkRange_iff _ _ _).mpr hr, hs]
 
 -- Capture the exact successful replacement result before deriving its bounds.
@@ -259,14 +290,11 @@ private theorem replaceRich_result (e next : Editor) (a b : Nat) (added : Docume
         · split at h <;>
             simp only [except_pure, Except.ok.injEq] at h <;>
             subst next <;>
-            simp [commit_snapshot, bounds.1, bounds.2, Nat.le_of_not_gt hs]
+            simp [commit_snapshot_eq, bounds.1, bounds.2, Nat.le_of_not_gt hs]
 
-theorem replaceRich_size_and_caret (e next : Editor) (a b : Nat) (added : Document)
-    (h : e.replaceRich a b added = .ok next) :
-    next.now.doc.size = e.now.doc.size - (b - a) + added.size ∧
-    next.now.first = a + added.size ∧ next.now.last = a + added.size ∧
-    next.now.first ≤ next.now.last ∧ next.now.last ≤ next.now.doc.size ∧
-    next.now.doc.size ≤ maxCharacters := by
+theorem replaceRich_size_and_caret : Spec.replaceRich_size_and_caret := by
+  unfold Spec.replaceRich_size_and_caret
+  intro e next a b added h
   obtain ⟨hab, hb, cap, hd, hf, hl⟩ := replaceRich_result e next a b added h
   have hn : next.now.doc.size = e.now.doc.size - (b-a) + added.size := by
     rw [hd, normalizeParagraphs_size]
@@ -275,59 +303,32 @@ theorem replaceRich_size_and_caret (e next : Editor) (a b : Nat) (added : Docume
   exact ⟨hn, hf, hl, by omega, by omega, by omega⟩
 
 -- Exact character sequence; normalization may change styles outside the edit.
-theorem replaceRich_characters (e next : Editor) (a b : Nat) (added : Document)
-    (h : e.replaceRich a b added = .ok next) :
-    next.now.doc.toList.map (·.char) =
-      (e.now.doc.toList.take a).map (·.char) ++ added.toList.map (·.char) ++
-      (e.now.doc.toList.drop b).map (·.char) := by
+theorem replaceRich_characters : Spec.replaceRich_characters := by
+  unfold Spec.replaceRich_characters
+  intro e next a b added h
   obtain ⟨_, _, _, hd, _, _⟩ := replaceRich_result e next a b added h
   rw [hd, normalizeParagraphs_characters]
   simp [List.map_append]
   exact List.take_of_length_le (by simp)
 
--- The continuation form matches the actual compiled do-block in Main.lean.
--- main_uses_dispatch below connects it to the complete entry point by rfl.
-def dispatchReply {α : Type} (e : Editor) (result : Except String (Editor × Lean.Json))
-    (k : Lean.Json → Editor → IO α) : IO α :=
-  match result with
-  | .ok (next, reply) => do
-    let reply ← pure reply
-    k reply next
-  | .error message => do
-    let reply ← pure (obj [("ok", Lean.toJson false), ("error", Lean.toJson message)])
-    k reply e
+theorem main_uses_dispatch : Spec.main_uses_dispatch := by
+  unfold Spec.main_uses_dispatch
+  exact rfl
 
-theorem main_uses_dispatch : main = (do
-    let input ← IO.getStdin
-    let output ← IO.getStdout
-    let _ ← forIn ({} : Lean.Loop) ({} : Editor) fun _ editor => do
-      let line ← input.getLine
-      if line.isEmpty then pure (.done editor)
-      else
-        let result := do
-          if line.utf8ByteSize > 12000000 then throw "Request exceeds the protocol size limit."
-          handle editor (← Lean.Json.parse line)
-        dispatchReply editor result fun reply next => do
-          output.putStrLn reply.compress
-          output.flush
-          pure (.yield next)
-    pure ()) := rfl
-
-theorem rejected_command_preserves_state {α : Type} (e : Editor)
-    (result : Except String (Editor × Lean.Json)) (message : String)
-    (k : Lean.Json → Editor → IO α) (h : result = .error message) :
-    dispatchReply e result k =
-      k (obj [("ok", Lean.toJson false), ("error", Lean.toJson message)]) e := by
+theorem rejected_command_preserves_state : Spec.rejected_command_preserves_state := by
+  unfold Spec.rejected_command_preserves_state
+  intro α e result message k h
   subst result; rfl
 
-theorem accepted_command_uses_next {α : Type} (e next : Editor) (reply : Lean.Json)
-    (k : Lean.Json → Editor → IO α) :
-    dispatchReply e (.ok (next, reply)) k = k reply next := rfl
+theorem accepted_command_uses_next : Spec.accepted_command_uses_next := by
+  unfold Spec.accepted_command_uses_next
+  intro α e next reply k
+  exact rfl
 
 -- Formatting is permitted only after range checking; no ASCII restriction.
-theorem format_characters (e next : Editor) (kind : String)
-    (h : e.format kind = .ok next) :
-    next.now.doc.toList.map (·.char) = e.now.doc.toList.map (·.char) := by
+theorem format_characters : Spec.format_characters := by
+  unfold Spec.format_characters
+  intro e next kind h
   unfold Editor.format at h
   split at h
   · simp only [except_pure] at h
@@ -342,7 +343,7 @@ theorem format_characters (e next : Editor) (kind : String)
         subst next; rfl
       · simp only [Except.ok.injEq] at h
         subst next
-        simp only [commit_snapshot]
+        simp only [commit_snapshot_eq]
         simp [List.map_append, List.map_map, Function.comp_def]
         rw [List.take_of_length_le (show (List.drop e.now.last
           (e.now.doc.toList.map (·.char))).length ≤ e.now.doc.size - e.now.last by simp)]
@@ -351,17 +352,17 @@ theorem format_characters (e next : Editor) (kind : String)
         exact List.take_append_drop _ _
   · simp at h
 
-theorem format_plainText_and_size (e next : Editor) (kind : String)
-    (h : e.format kind = .ok next) :
-    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size := by
+theorem format_plainText_and_size : Spec.format_plainText_and_size := by
+  unfold Spec.format_plainText_and_size
+  intro e next kind h
   have hc := format_characters e next kind h
   constructor
   · exact congrArg String.ofList hc
   · have := congrArg List.length hc; simpa using this
 
-theorem validatePage_dimensions (p : PageSettings) (h : validatePage p = .ok ()) :
-    144 ≤ p.width ∧ p.width ≤ 2880 ∧ 144 ≤ p.height ∧ p.height ≤ 2880 ∧
-    p.left + p.right + 72 ≤ p.width ∧ p.top + p.bottom + 72 ≤ p.height := by
+theorem validatePage_dimensions : Spec.validatePage_dimensions := by
+  unfold Spec.validatePage_dimensions
+  intro p h
   unfold validatePage at h
   simp only [bind, Except.bind, except_throw] at h
   repeat first
@@ -399,9 +400,9 @@ private theorem patch_loop_chars (f : Style → Except String Style) (indices : 
       have hx := ih _ h
       exact hx.trans (set_style_chars d i st)
 
-theorem setInline_characters (e next : Editor) (patch : Lean.Json)
-    (h : e.setInline patch = .ok next) :
-    next.now.doc.map (·.char) = e.now.doc.map (·.char) := by
+theorem setInline_characters : Spec.setInline_characters := by
+  unfold Spec.setInline_characters
+  intro e next patch h
   unfold Editor.setInline at h
   cases ht : inlinePatch e.now.typing patch with
   | error msg => simp [ht] at h
@@ -417,20 +418,20 @@ theorem setInline_characters (e next : Editor) (patch : Lean.Json)
     | ok d =>
       simp only [except_bind_ok, except_pure, Except.ok.injEq] at h
       subst next
-      rw [commit_snapshot]
+      rw [commit_snapshot_eq]
       exact patch_loop_chars _ _ _ _ hl
 
-theorem setInline_plainText_and_size (e next : Editor) (patch : Lean.Json)
-    (h : e.setInline patch = .ok next) :
-    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size := by
+theorem setInline_plainText_and_size : Spec.setInline_plainText_and_size := by
+  unfold Spec.setInline_plainText_and_size
+  intro e next patch h
   have hc := setInline_characters e next patch h
   constructor
   · simpa [plainText] using congrArg (fun d => String.ofList d.toList) hc
   · simpa using congrArg Array.size hc
 
-theorem setParagraph_characters (e next : Editor) (patch : Lean.Json)
-    (h : e.setParagraph patch = .ok next) :
-    next.now.doc.map (·.char) = e.now.doc.map (·.char) := by
+theorem setParagraph_characters : Spec.setParagraph_characters := by
+  unfold Spec.setParagraph_characters
+  intro e next patch h
   unfold Editor.setParagraph at h
   cases hp : paragraphRange e.now.doc e.now.first e.now.last with
   | mk a b =>
@@ -449,24 +450,24 @@ theorem setParagraph_characters (e next : Editor) (patch : Lean.Json)
       | ok d =>
         simp only [except_bind_ok, except_pure, Except.ok.injEq] at h
         subst next
-        rw [commit_snapshot]
+        rw [commit_snapshot_eq]
         have hc := patch_loop_chars _ _ _ _ hl
         apply Array.toList_inj.mp
         have hh : d.toList.map (·.char) = e.now.doc.toList.map (·.char) := by
           simpa using congrArg (fun (arr : Array Char) => arr.toList) hc
         simpa using (normalizeParagraphs_characters d).trans hh
 
-theorem setParagraph_plainText_and_size (e next : Editor) (patch : Lean.Json)
-    (h : e.setParagraph patch = .ok next) :
-    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size := by
+theorem setParagraph_plainText_and_size : Spec.setParagraph_plainText_and_size := by
+  unfold Spec.setParagraph_plainText_and_size
+  intro e next patch h
   have hc := setParagraph_characters e next patch h
   constructor
   · simpa [plainText] using congrArg (fun d => String.ofList d.toList) hc
   · simpa using congrArg Array.size hc
 
-theorem applyNamedStyle_characters (e next : Editor) (name : String)
-    (h : e.applyNamedStyle name = .ok next) :
-    next.now.doc.map (·.char) = e.now.doc.map (·.char) := by
+theorem applyNamedStyle_characters : Spec.applyNamedStyle_characters := by
+  unfold Spec.applyNamedStyle_characters
+  intro e next name h
   unfold Editor.applyNamedStyle at h
   cases hs : e.now.styles.find? (·.name == name) with
   | none => simp [hs] at h
@@ -481,7 +482,7 @@ theorem applyNamedStyle_characters (e next : Editor) (name : String)
       | false =>
         simp only [hb, Bool.false_eq_true, ite_false, except_pure, except_bind_ok] at h
         split at h <;> simp only [Except.ok.injEq] at h <;>
-          subst next <;> simpa only [commit_snapshot] using hc
+          subst next <;> simpa only [commit_snapshot_eq] using hc
       | true =>
         simp only [hb, ite_true] at h
         cases hp : middle.setParagraph st.patch with
@@ -490,45 +491,47 @@ theorem applyNamedStyle_characters (e next : Editor) (name : String)
           have hpchars := setParagraph_characters middle last st.patch hp
           simp only [hp, except_bind_ok] at h
           split at h <;> simp only [except_pure, Except.ok.injEq] at h <;>
-            subst next <;> simpa only [commit_snapshot] using hpchars.trans hc
+            subst next <;> simpa only [commit_snapshot_eq] using hpchars.trans hc
 
-theorem applyNamedStyle_plainText_and_size (e next : Editor) (name : String)
-    (h : e.applyNamedStyle name = .ok next) :
-    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size := by
+theorem applyNamedStyle_plainText_and_size : Spec.applyNamedStyle_plainText_and_size := by
+  unfold Spec.applyNamedStyle_plainText_and_size
+  intro e next name h
   have hc := applyNamedStyle_characters e next name h
   constructor
   · simpa [plainText] using congrArg (fun d => String.ofList d.toList) hc
   · simpa using congrArg Array.size hc
 
-theorem validateAnnotation_range (d : Document) (m : Annotation)
-    (h : validateAnnotation d m = .ok ()) : m.first ≤ m.last ∧ m.last ≤ d.size := by
+theorem validateAnnotation_range : Spec.validateAnnotation_range := by
+  unfold Spec.validateAnnotation_range
+  intro d m h
   by_cases hr : m.first ≤ m.last ∧ m.last ≤ d.size
   · exact hr
   · simp [validateAnnotation, checkRange_rejects _ _ _ hr] at h
 
-theorem mergeFiles_record_limit (s : Snapshot) (records : Array Lean.Json)
-    (out : Lean.Json) (h : mergeFiles s records = .ok out) :
-    0 < records.size ∧ records.size ≤ 1000 := by
+theorem mergeFiles_record_limit : Spec.mergeFiles_record_limit := by
+  unfold Spec.mergeFiles_record_limit
+  intro s records out h
   by_cases hb : 0 < records.size ∧ records.size ≤ 1000
   · exact hb
   · have bad : (records.size > 0 && records.size ≤ 1000) = false := by simpa using hb
     simp [mergeFiles, bad] at h
 
-theorem mergeRecord_requires_resolved_tracking (s out : Snapshot) (record : Lean.Json)
-    (h : mergeRecord s record = .ok out) : s.revisions.isEmpty = true ∧ s.tracking = false := by
+theorem mergeRecord_requires_resolved_tracking : Spec.mergeRecord_requires_resolved_tracking := by
+  unfold Spec.mergeRecord_requires_resolved_tracking
+  intro s out record h
   by_cases hb : s.revisions.isEmpty = true ∧ s.tracking = false
   · exact hb
   · have bad : (s.revisions.isEmpty && !s.tracking) = false := by simpa using hb
     simp [mergeRecord, bad] at h
 
-theorem moveAnnotations_count (marks : Array Annotation) (a b n : Nat) :
-    (moveAnnotations marks a b n).size ≤ marks.size := by
+theorem moveAnnotations_count : Spec.moveAnnotations_count := by
+  unfold Spec.moveAnnotations_count
+  intro marks a b n
   exact Array.size_filterMap_le
 
-theorem moveAnnotations_preserves_identity (marks : Array Annotation) (a b n : Nat)
-    (out : Annotation) (h : out ∈ moveAnnotations marks a b n) :
-    ∃ original ∈ marks, out.id = original.id ∧ out.kind = original.kind ∧
-      out.text = original.text ∧ out.data = original.data ∧ out.level = original.level := by
+theorem moveAnnotations_preserves_identity : Spec.moveAnnotations_preserves_identity := by
+  unfold Spec.moveAnnotations_preserves_identity
+  intro marks a b n out h
   simp only [moveAnnotations, Array.mem_filterMap] at h
   obtain ⟨m, hm, heq⟩ := h
   by_cases hd : (a < b && a ≤ m.first &&
@@ -538,11 +541,9 @@ theorem moveAnnotations_preserves_identity (marks : Array Annotation) (a b n : N
     subst out
     exact ⟨m, hm, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem moveAnnotations_bounds (marks : Array Annotation) (a b n size : Nat)
-    (hab : a ≤ b) (hb : b ≤ size)
-    (valid : ∀ m ∈ marks, m.first ≤ m.last ∧ m.last ≤ size)
-    (out : Annotation) (h : out ∈ moveAnnotations marks a b n) :
-    out.first ≤ out.last ∧ out.last ≤ size - (b-a) + n := by
+theorem moveAnnotations_bounds : Spec.moveAnnotations_bounds := by
+  unfold Spec.moveAnnotations_bounds
+  intro marks a b n size hab hb valid out h
   simp only [moveAnnotations, Array.mem_filterMap] at h
   obtain ⟨m, hm, heq⟩ := h
   have hv := valid m hm
@@ -556,34 +557,39 @@ theorem moveAnnotations_bounds (marks : Array Annotation) (a b n size : Nat)
     simp only
     split <;> split <;> simp_all [moveBoundary] <;> omega
 
-theorem undo_history_total (e : Editor) :
-    e.undo.past.length + e.undo.future.length = e.past.length + e.future.length := by
+theorem undo_history_total : Spec.undo_history_total := by
+  unfold Spec.undo_history_total
+  intro e
   unfold Editor.undo
   split <;> simp_all <;> omega
 
-theorem redo_history_total (e : Editor) :
-    e.redo.past.length + e.redo.future.length = e.past.length + e.future.length := by
+theorem redo_history_total : Spec.redo_history_total := by
+  unfold Spec.redo_history_total
+  intro e
   unfold Editor.redo
   split <;> simp_all <;> omega
 
-theorem commit_total_history_bound (e : Editor) (s : Snapshot)
-    (h : e.past.length + e.future.length ≤ 100) :
-    (e.commit s).past.length + (e.commit s).future.length ≤ 100 := by
+theorem commit_total_history_bound : Spec.commit_total_history_bound := by
+  unfold Spec.commit_total_history_bound
+  intro e s h
   unfold Editor.commit
   split <;> simp_all <;> omega
 
 /-! Stronger-guarantee investigation: explicit limits and Unicode codec results. -/
 -- Any two choices of the current selection encode identically.
-theorem nativeFile_omits_selection (s : Snapshot) (a b : Nat) :
-    nativeFile {s with first := a, last := b} = nativeFile s := rfl
+theorem nativeFile_omits_selection : Spec.nativeFile_omits_selection := by
+  unfold Spec.nativeFile_omits_selection
+  intro s a b
+  exact rfl
 -- The same applies to the style to use for the next typed character.
-theorem nativeFile_omits_typing (s : Snapshot) (st : Style) :
-    nativeFile {s with typing := st} = nativeFile s := rfl
+theorem nativeFile_omits_typing : Spec.nativeFile_omits_typing := by
+  unfold Spec.nativeFile_omits_typing
+  intro s st
+  exact rfl
 
 -- Even valid selections on a one-character document cannot both be recovered.
-theorem no_full_snapshot_decoder : ¬ ∃ decode : Lean.Json → Except String Snapshot,
-    ∀ (s : Snapshot), (s.first ≤ s.last ∧ s.last ≤ s.doc.size) →
-      decode (nativeFile s) = .ok s := by
+theorem no_full_snapshot_decoder : Spec.no_full_snapshot_decoder := by
+  unfold Spec.no_full_snapshot_decoder
   rintro ⟨decode, h⟩
   let left : Snapshot := {doc := #[⟨'x', {}⟩], first := 0, last := 0}
   let right : Snapshot := {doc := #[⟨'x', {}⟩], first := 1, last := 1}
@@ -597,26 +603,24 @@ theorem no_full_snapshot_decoder : ¬ ∃ decode : Lean.Json → Except String S
   contradiction
 
 
-theorem utf16_high_unit (hi : Nat) (hlo : 0xd800 ≤ hi) (hhi : hi ≤ 0xdbff) :
-    Rtf.unicode {} ((hi : Int)) = .ok {highSurrogate := some hi, fallback := 1} := by
+theorem utf16_high_unit : Spec.utf16_high_unit := by
+  unfold Spec.utf16_high_unit
+  intro hi hlo hhi
   simp [Rtf.unicode, show ¬ ((hi : Int) < -32768 ∨ (hi : Int) > 65535) by omega,
     show ¬ (hi : Int) < 0 by omega, hlo, hhi]
 
-theorem utf16_signed_unit (p : Rtf.Parser) (n : Nat) (hlo : 32768 ≤ n) (hhi : n ≤ 65535) :
-    Rtf.unicode p ((n : Int) - 65536) = Rtf.unicode p ((n : Int)) := by
+theorem utf16_signed_unit : Spec.utf16_signed_unit := by
+  unfold Spec.utf16_signed_unit
+  intro p n hlo hhi
   unfold Rtf.unicode
   simp [show ¬ ((n : Int) - 65536 < -32768 ∨ (n : Int) - 65536 > 65535) by omega,
     show ¬ ((n : Int) < -32768 ∨ (n : Int) > 65535) by omega,
     show (n : Int) - 65536 < 0 by omega, show ¬ (n : Int) < 0 by omega]
 
 
-theorem utf16_pair_decodes (hi lo : Nat) (hh : 0xd800 ≤ hi ∧ hi ≤ 0xdbff) (hl : 0xdc00 ≤ lo ∧ lo ≤ 0xdfff)
-    (c : Char) (hc : 0x10000 + (hi - 0xd800) * 1024 + lo - 0xdc00 = c.toNat)
-    (large : 65536 ≤ c.toNat) :
-    (do
-      let high ← Rtf.unicode {} (hi : Int)
-      let done ← Rtf.unicode high (lo : Int)
-      pure done.doc) = (Except.ok #[⟨c, {}⟩] : Except String Document) := by
+theorem utf16_pair_decodes : Spec.utf16_pair_decodes := by
+  unfold Spec.utf16_pair_decodes
+  intro hi lo hh hl c hc large
   rw [utf16_high_unit hi hh.1 hh.2]
   simp only [except_bind_ok]
   have hn : c ≠ '\n' := by
@@ -627,11 +631,9 @@ theorem utf16_pair_decodes (hi lo : Nat) (hh : 0xd800 ≤ hi ∧ hi ≤ 0xdbff) 
     show ¬ (lo : Int) < 0 by omega, show ¬ lo ≤ 0xdbff by omega, hl.1, hl.2,
     hc, Rtf.emit, Rtf.fontName, maxCharacters, show ¬ c.toNat < 32 by omega, hn]
 
-theorem supplementary_unicode_roundtrip (c : Char) (h : 65536 ≤ c.toNat) :
-    (do
-      let high ← Rtf.unicode {} ((0xd800 + (c.toNat - 65536) / 1024 : Nat) - 65536 : Int)
-      let done ← Rtf.unicode high ((0xdc00 + (c.toNat - 65536) % 1024 : Nat) - 65536 : Int)
-      pure done.doc) = (Except.ok #[⟨c, {}⟩] : Except String Document) := by
+theorem supplementary_unicode_roundtrip : Spec.supplementary_unicode_roundtrip := by
+  unfold Spec.supplementary_unicode_roundtrip
+  intro c h
   have bound : c.toNat ≤ 1114111 := by
     have hv := c.valid
     change c.toNat < 0xd800 ∨ (0xdfff < c.toNat ∧ c.toNat < 0x110000) at hv
@@ -646,9 +648,9 @@ theorem supplementary_unicode_roundtrip (c : Char) (h : 65536 ≤ c.toNat) :
       (by omega : 0xdc00 + (c.toNat - 65536) % 1024 ≤ 65535)]
   exact utf16_pair_decodes _ _ hh hl c (by omega) h
 
-theorem escape_supplementary (c : Char) (h : 65536 ≤ c.toNat) :
-    Rtf.escape c = Rtf.unicodeEscape (0xd800 + (c.toNat - 65536) / 1024) ++
-      Rtf.unicodeEscape (0xdc00 + (c.toNat - 65536) % 1024) := by
+theorem escape_supplementary : Spec.escape_supplementary := by
+  unfold Spec.escape_supplementary
+  intro c h
   have neSmall (d : Char) (hd : d.toNat < 65536) : c ≠ d := by
     intro heq; have heqn := congrArg Char.toNat heq; omega
   simp [Rtf.escape, neSmall '\n' (by decide), neSmall '\t' (by decide),
@@ -656,8 +658,9 @@ theorem escape_supplementary (c : Char) (h : 65536 ≤ c.toNat) :
     show ¬ c.toNat < 127 by omega, show ¬ c.toNat ≤ 65535 by omega]
 
 -- Logical success and index safety for this operation, not whole-app safety.
-theorem select_succeeds_iff (e : Editor) (a b : Nat) :
-    (∃ next, e.select a b = .ok next) ↔ a ≤ b ∧ b ≤ e.now.doc.size := by
+theorem select_succeeds_iff : Spec.select_succeeds_iff := by
+  unfold Spec.select_succeeds_iff
+  intro e a b
   unfold Editor.select checkRange
   split <;> simp_all
 

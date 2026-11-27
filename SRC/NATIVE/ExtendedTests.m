@@ -50,15 +50,15 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     NSDictionary *original=lwSend(core,@{@"op":@"state"});NSDictionary *reopened=lwSend(core,@{@"op":@"openODT",@"xml":xml});
     if(![reopened[@"runs"] isEqual:original[@"runs"]]){fprintf(stderr,"Original: %s\nReopened: %s\n",[original[@"runs"] description].UTF8String,[reopened[@"runs"] description].UTF8String);}
     check([reopened[@"runs"] isEqual:original[@"runs"]],@"ODT text and inline styles round trip");
-    xml=LWReadODT([NSURL fileURLWithPath:@"tests/odt_fixtures/independent.odt"],&error);
+    xml=LWReadODT([NSURL fileURLWithPath:@"SRC/TEST/odt_fixtures/independent.odt"],&error);
     check(xml!=nil,@"independent deflated ODT with different namespace prefixes");
     state=lwSend(core,@{@"op":@"openODT",@"xml":xml});
     check([LWAttributedDocument(state).string isEqual:@"Independent  café\t世界\nSecond paragraph"],@"independent ODT text, repeated spaces and tabs");
-    xml=LWReadODT([NSURL fileURLWithPath:@"tests/odt_fixtures/unsupported.odt"],&error);
+    xml=LWReadODT([NSURL fileURLWithPath:@"SRC/TEST/odt_fixtures/unsupported.odt"],&error);
     error=nil;check(![core send:@{@"op":@"openODT",@"xml":xml} error:&error],@"unsupported ODT structure refused");
     check([LWAttributedDocument(lwSend(core,@{@"op":@"state"})).string isEqual:LWAttributedDocument(state).string],@"failed ODT open preserves current document");
-    error=nil;check(!LWReadODT([NSURL fileURLWithPath:@"tests/odt_fixtures/entities.odt"],&error),@"ODT external entity declarations refused");
-    xml=LWReadODT([NSURL fileURLWithPath:@"tests/odt_fixtures/wrong-namespace.odt"],&error);error=nil;
+    error=nil;check(!LWReadODT([NSURL fileURLWithPath:@"SRC/TEST/odt_fixtures/entities.odt"],&error),@"ODT external entity declarations refused");
+    xml=LWReadODT([NSURL fileURLWithPath:@"SRC/TEST/odt_fixtures/wrong-namespace.odt"],&error);error=nil;
     check(![core send:@{@"op":@"openODT",@"xml":xml} error:&error],@"wrong namespace cannot impersonate ODT text elements");
     lwSend(core,@{@"op":@"new"});
     NSData *image=[NSData dataWithContentsOfFile:@"assets/icons/option-c-writers-quill.png"];

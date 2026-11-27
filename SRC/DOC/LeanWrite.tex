@@ -30,10 +30,10 @@
 logic through Lean's C backend. A native macOS adapter supplies text layout,
 rendering, printing, dialogs, file access, and other desktop services.
 
-\textbf{Current delivery.} Version 0.4.1 completes the active project rename:
-LeanWrite modules, build targets, guide, icon, examples and new native files.
-The 0.4.0 interchange features remain available. All 405 automated checks and
-71 Lean proofs pass after the rename; Pages and GUI acceptance remain open.
+\textbf{Current delivery.} Version 0.4.1 now separates implementation,
+specifications and proofs into three Lean libraries under \path{SRC/LEAN}.
+All 71 documented specifications are proved, with their original statements
+preserved. All 405 automated checks pass; Pages and GUI acceptance remain open.
 
 \textbf{Completion status.} Work was attempted across every remaining phase.
 \emph{All remaining phases are not finished.} Section 4 lists only the remaining
@@ -298,9 +298,9 @@ was previously confirmed working by you. Linux/Windows desktop builds do not exi
 
 \textbf{Universal proofs (25 November 2026).} \texttt{make test-proofs} freshly
 checks 71 public Lean theorems and audits their axioms; \texttt{make test} now
-includes this check. All 71 passed again after the complete source rename; no
-theorem was removed or weakened. They are separate from the 405 finite checks.
-The three targeted file checks in \texttt{tests/guarantees.py} also passed again.
+includes this check. All 71 passed again after the source refactor; independent checks against
+the original theorem statements confirm none was removed or weakened. They are separate from the 405 finite checks.
+The three targeted file checks in \path{SRC/TEST/guarantees.py} also passed again.
 These results do not prove the new native converters, Pages automation or GUI.
 
 \texttt{make docs} compiles both PDFs. \texttt{make release} reruns docs/tests and
@@ -392,8 +392,8 @@ perfectly. The detailed results and remaining work follow below.
 This investigation adds nine kernel-checked theorems, bringing the inventory to
 71, and distinguishes proofs, finite experiments, and implementation limits.
 Those nine results came from the preceding proof investigation. The subsequent
-0.4.0 changes and the 0.4.1 source rename each passed a fresh audit of all 71
-theorems, now under the \texttt{LeanWrite.Proofs} namespace.
+0.4.0 changes, the 0.4.1 source rename, and the CODE/SPEC/PROOF refactor each
+passed a fresh audit of all 71 theorems under \texttt{LeanWrite.Proofs}.
 The new native file adapters are outside these theorem statements.
 
 \begin{itemize}[itemsep=8pt]
@@ -416,7 +416,7 @@ formula, high-unit handling, equivalent signed-unit interpretation, pair decodin
 and the combined character round trip. This does \emph{not} yet verify token
 parsing, complete files, styling, or native disk I/O.
 
-Three finite checks in \path{tests/guarantees.py} passed: styled multilingual RTF
+Three finite checks in \path{SRC/TEST/guarantees.py} passed: styled multilingual RTF
 survived a local file write/read; a native sample preserved text, styling, page
 settings, and a comment while resetting selection/history; and rewriting a simple
 RTF changed its bytes while preserving its text. These use the actual compiled
@@ -445,10 +445,10 @@ assumptions, and coverage of the native boundary.
 
 \item \textbf{``Data leaves only after saving on a network drive.''}
 This conflicts with supported workflows. Copy/Cut writes selected document text
-to the system clipboard (\path{native/App.m}, \path{native/Bridge.m}); Apple's
+to the system clipboard (\path{SRC/NATIVE/App.m}, \path{SRC/NATIVE/Bridge.m}); Apple's
 \href{https://support.apple.com/en-gb/102430}{Universal Clipboard} can transfer
 copied content between devices. Print hands the document to the system print
-operation (\path{native/Features.m}); macOS supports
+operation (\path{SRC/NATIVE/Features.m}); macOS supports
 \href{https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac}{network printers}.
 Neither workflow requires a network-drive save. These are identified permitted
 paths, not a claim that this session transmitted any document off the computer.
@@ -466,7 +466,8 @@ They import the production implementation and quantify over arbitrary inputs
 satisfying the hypotheses written in each theorem. They are not additional test
 fixtures. Nine new results assess the stronger requests in Section~\ref{sec:strong-guarantees},
 including a formal impossibility result about omitted editor state.
-The source is \path{LeanWrite/Proofs.lean}; the complete theorem inventory,
+The statements are in \path{SRC/LEAN/SPEC/LeanWriteSpec/}; proofs are in
+\path{SRC/LEAN/PROOF/LeanWriteProof/Verified.lean}. The complete inventory,
 axiom dependencies, toolchain version, and source hashes are in
 \path{verification.json}. Private supporting lemmas are not included in the count.
 
@@ -485,7 +486,7 @@ retains at most 100 past snapshots, and can undo to the previous snapshot.
 Undo/redo preserve saved state and the font catalogue. They conserve total past
 plus future length; commits preserve its 100-snapshot bound when initially valid.
 \item \textbf{Rejected commands.} \path{main_uses_dispatch} connects a
-continuation specification to the complete existing \path{Main.lean} by
+continuation specification to the complete existing \path{SRC/LEAN/CODE/LeanWrite/Main.lean} by
 definitional equality. \path{rejected_command_preserves_state} proves its error
 branch passes the original editor and error reply to the output continuation.
 The success branch uses the returned editor. This is an entry-point transition
@@ -523,13 +524,59 @@ proved. No serialization axiom was added to hide this remaining obligation.
 \end{itemize}
 
 \textbf{Reproduction and trust boundary.} Run \texttt{make test-proofs}, also
-included in \texttt{make test}. The checker freshly compiles all six production
-Lean modules and \texttt{Main}, then the proofs, using the pinned toolchain and
-warnings as errors. Every public theorem is audited with \texttt{\#print axioms};
+included in \texttt{make test}. The checker freshly compiles the production
+modules, specification library and proof library using the pinned toolchain
+and warnings as errors. It rejects reversed layer imports or a specification
+without its matching proof, and checks every proof against its named specification. Every public theorem is audited with \texttt{\#print axioms};
 only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} are allowed.
 No admitted proof or application axiom occurs in the audit. Source changes during
 the check reject the evidence. These are Lean-source results; they do not certify
 the C compiler/runtime, AppKit, filesystem, or whole-application safety.
+
+
+\subsection*{Source organization: implementation, specifications and proofs}
+All maintained sources are under \path{SRC}. Lean sources are divided into
+three independent library roots beneath \path{SRC/LEAN}:
+\begin{itemize}
+\item \textbf{CODE / LeanWrite:} the real editor implementation and Lean unit
+checks. The application imports only implementation modules.
+\item \textbf{SPEC / LeanWriteSpec:} 71 named propositions, English explanations,
+and the dispatch model needed to state three contracts. This library depends
+on CODE, never on PROOF.
+\item \textbf{PROOF / LeanWriteProof:} the proofs, supporting lemmas, auxiliary
+proof functions and proof-only equality instances. This library uses SPEC and CODE.
+\end{itemize}
+The separate source roots and libraries are configured in \path{lakefile.toml}.
+The native adapter and native tests are in \path{SRC/NATIVE}; Python tests are in
+\path{SRC/TEST}; tools are in \path{SRC/TOOLS}; both TeX sources are in
+\path{SRC/DOC}. Compiled PDFs remain at the repository root. Assets and example
+documents remain in their data directories.
+
+\textbf{How to read the specifications.} Begin with editing and recovery, then
+follow the supporting invariants and narrower boundary guarantees. Each group
+has an explanatory introduction; each proposition has its own English comment.
+The full index is \path{SRC/LEAN/SPEC/README.md}, with a machine-readable copy in
+\path{SRC/LEAN/SPEC/catalog.json}.
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Editing correctness (12):} selection validity, exact text replacement,
+character counts and unchanged surrounding text.
+\item \textbf{Undo and saved-state integrity (18):} recoverable edits, unchanged
+saved baselines and bounded history counts.
+\item \textbf{Formatting integrity (16):} appearance changes preserve the characters;
+helper laws explain paragraph and inline formatting.
+\item \textbf{Annotation anchoring (9):} valid positions stay valid; surviving
+annotations retain their identities and metadata.
+\item \textbf{Input validation (5):} precise supported constraints for text,
+page dimensions, annotation ranges and mail merge.
+\item \textbf{File representation and Unicode (8):} surrogate-unit round trips
+and proved limitations caused by intentionally omitted transient editor state.
+\item \textbf{Command dispatch (3):} the production Lean loop uses the accepted
+state or retains the old one after rejection.
+\end{enumerate}
+A clean \texttt{make app} compiled only the seven production Lean modules,
+without specification, proof or unit-test modules. All 71 original theorem
+statements also type-checked against the refactored proofs: their meaning was
+preserved. This does not add whole-file, whole-app stability, or privacy guarantees.
 \newpage
 \subsection*{(b) Remaining candidate properties, ranked by value and expected effort}
 The easiest original candidates are now proved above. The following list keeps
@@ -573,7 +620,7 @@ is not an RTF or native-file round trip.
 Extend the proved validation gates to all metadata limits, duplicate IDs,
 Unicode/UTF-16 conversion, RTF nesting, ODT depth, and subsequent array-access
 preconditions. Establish validity of every accepted command and file. Resource
-bounds must include allocations before rejection: \texttt{Main.lean} reads an
+bounds must include allocations before rejection: \path{SRC/LEAN/CODE/LeanWrite/Main.lean} reads an
 entire line before checking its byte limit. Neither that limit nor a total Lean
 function establishes bounded peak runtime memory.
 
@@ -622,7 +669,7 @@ failure-injection/desktop tests. A precise conditional guarantee is feasible;
 \textbf{``No information leaves this computer, except an explicit network/cloud
 save.'' Very high value; easy core lemmas, difficult whole-app enforcement.}
 The pure \texttt{handle} function maps an editor state and JSON command to
-either an error or a new-state/response pair. \texttt{Main.lean} sends the
+either an error or a new-state/response pair. \path{SRC/LEAN/CODE/LeanWrite/Main.lean} sends the
 response through stdout to the native process. This separation is a promising proof boundary. The inspected app has
 no explicit HTTP client/socket implementation, but that is a source observation,
 not a non-disclosure theorem.
@@ -972,8 +1019,8 @@ has not completed that validation. Operating-system dictation is not classified
 as missing without a desktop check.
 
 \textbf{Evidence and limits.} LeanWrite gaps were checked against its current
-\path{README.md}, \path{LeanWrite/Document.lean}, \path{LeanWrite/Structure.lean},
-\path{LeanWrite/Protocol.lean}, and native controller/layout/interchange source.
+\path{README.md}, \path{SRC/LEAN/CODE/LeanWrite/Document.lean}, \path{SRC/LEAN/CODE/LeanWrite/Structure.lean},
+\path{SRC/LEAN/CODE/LeanWrite/Protocol.lean}, and native controller/layout/interchange source.
 The paired links support the other products' functionality. The I/O subsection
 was updated for 0.4.0. All existing proofs were rechecked; no successful desktop
 or Pages acceptance test is claimed.
@@ -1002,7 +1049,7 @@ Blue enamel tile, ivory document, and fountain-pen nib.
 
 To switch later, ask to use Folded Page. The reproducible local commands are:
 \begin{quote}
-\texttt{bash scripts/make-icon.sh A}\\
+\texttt{bash SRC/TOOLS/make-icon.sh A}\\
 \texttt{make app}
 \end{quote}
 
