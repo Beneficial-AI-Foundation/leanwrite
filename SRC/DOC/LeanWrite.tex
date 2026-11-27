@@ -78,6 +78,12 @@ The app bundles Lean and targets Apple Silicon macOS 14 or later; older OS
 compatibility has not been tested. It is locally ad-hoc signed, not notarized.
 The guide is available from Help; earlier release artifacts are archived separately.
 
+\textbf{Download the Mac app.} Sign in to the private
+\href{https://github.com/metegmark/leanwrite/releases/tag/v0.4.1}{LeanWrite 0.4.1 release}.
+Under Assets, download the Apple Silicon ZIP and checksum. Unzip the app and drag
+it to Applications; Lean is included. The app is not Apple-notarized, so macOS
+may require explicit approval to open the downloaded copy.
+
 \textbf{Building from source.} Use \texttt{make app} in a fresh checkout of
 \href{https://github.com/metegmark/leanwrite}{github.com/metegmark/leanwrite},
 then open \path{dist/LeanWrite.app}. The README lists the pinned Lean toolchain
@@ -109,7 +115,6 @@ containing structure is refused by the current rich clipboard adapter. Native
 structured clipboard interchange and an explicit plain-copy command remain
 open work. Each window has 100 undo steps; typing is grouped by input event.
 
-\newpage
 \subsection*{Menus and common shortcuts}
 Cmd means Command; Opt means Option.
 

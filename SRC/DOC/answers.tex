@@ -5,32 +5,33 @@
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite: GitHub update}\par
+{\LARGE\bfseries LeanWrite: downloadable Mac app}\par
 27 November 2026
 
-The private repository is
-\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}, branch
-\texttt{main}.
+\textbf{Download location:}
+\href{https://github.com/metegmark/leanwrite/releases/tag/v0.4.1}{LeanWrite 0.4.1 on GitHub}.
+This release is in your private repository. Sign in with an account that has
+repository access.
 
-\textbf{The specification reorganization is already on GitHub.} All 88 published
-project files matched their local copies before this update. The repository
-contains 38 primary specifications in \path{SPECS_FOR_HUMANS/} and 33 supporting
-specifications in \path{SECONDARY_SPECS/}, under
-\path{SRC/LEAN/SPEC/LeanWriteSpec/}.
+Under \textbf{Assets}, download \path{LeanWrite-0.4.1-macOS-arm64.zip}.
+Unzip it, then open \path{LeanWrite.app} or drag it into Applications.
+The archive contains the complete Apple Silicon macOS app: the native interface,
+Lean engine, icon, example documents and updated Help guide. Lean is bundled;
+no compiler or development tools are needed to run it.
 
-The English descriptions use the exact markers \verb|/--PRIMARY SPEC| and
-\verb|/--SECONDARY SPEC|. Each collection has a readable index, and the proof
-audit checks the markers, directory placement and matching proofs.
+The companion \path{LeanWrite-0.4.1-macOS-arm64.zip.sha256} records the archive's
+SHA-256 checksum. From the directory containing both downloaded files, verify it
+with:
+\begin{quote}\small\ttfamily
+shasum -a 256 -c LeanWrite-0.4.1-macOS-arm64.zip.sha256
+\end{quote}
 
-\textbf{Verification evidence remains current.} All audited source hashes still
-match the recorded successful checks of all 71 specifications and their proofs.
-Statements and hypotheses remain unchanged. No application source changes were
-needed, and tests were not rerun for this documentation-only update.
+The application is locally ad-hoc signed, not Apple-notarized. macOS may require
+explicit approval before opening a downloaded copy. The existing GUI and Pages
+acceptance limitations remain; a successful packaging check is not a new desktop
+GUI test pass.
 
-\textbf{This update refreshes the status and compiled PDFs.} Both PDFs were
-rebuilt; the guide retains its clickable front-page table of contents. The TeX
-sources remain in \path{SRC/DOC}.
-
-Protected notes, credentials, local caches and application build artifacts remain
-excluded from the published project. The protected notes were not opened or read.
+The source repository retains the CODE/SPEC/PROOF organization, 38 primary and
+33 secondary specifications, and the proof-audit evidence. The README and guide
+now link to the downloadable app. Both required PDFs have been rebuilt.
 \end{document}
