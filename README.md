@@ -89,6 +89,15 @@ the app to use the new executable; About shows 0.4.1.
 
 ## Run
 
+Download the ready-to-run Apple Silicon app from the private
+[LeanWrite 0.4.1 release](https://github.com/metegmark/leanwrite/releases/tag/v0.4.1).
+Choose `LeanWrite-0.4.1-macOS-arm64.zip` under **Assets**, unzip it, and open
+`LeanWrite.app` (or drag it to Applications). Sign in with an account that can
+access this private repository. Lean is included; no development tools are needed.
+A companion SHA-256 checksum file is included with the release. The app is
+locally ad-hoc signed, not Apple-notarized. macOS may require explicit approval
+to open a downloaded copy.
+
 For a fresh source checkout, run `make app` first using the prerequisites in
 [Build and test](#build-and-test). Application bundles and build caches are
 generated locally and are not included in the source distribution. The source
