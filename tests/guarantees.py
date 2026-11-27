@@ -16,7 +16,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     core = Core()
     try:
-        with tempfile.TemporaryDirectory(prefix="leanword-roundtrip-", dir=root / "tmp") as folder:
+        with tempfile.TemporaryDirectory(prefix="leanwrite-roundtrip-", dir=root / "tmp") as folder:
             folder = Path(folder)
             core.call("replace", first=0, last=0, text="Hello café Ελληνικά 中文 😀 𝄞\nSecond paragraph\tend")
             core.call("select", first=0, last=5)
@@ -33,7 +33,7 @@ def main():
             core.call("select", first=1, last=4)
             before = core.call("annotate", kind="comment", text="Keep this note")
             original = core.call("exportNative")["file"]
-            native = folder / "structured.leanword"
+            native = folder / "structured.leanwrite"
             native.write_text(json.dumps(original, ensure_ascii=False), encoding="utf-8")
             core.call("new")
             reopened = core.call("openNative", file=json.loads(native.read_text(encoding="utf-8")))

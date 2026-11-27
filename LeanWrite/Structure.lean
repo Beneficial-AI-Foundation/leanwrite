@@ -1,7 +1,7 @@
-import LeanWord.Rtf
+import LeanWrite.Rtf
 
 open Lean
-namespace LeanWord
+namespace LeanWrite
 
 def validatePage (p : PageSettings) : Except String Unit := do
   unless 144 ≤ p.width && p.width ≤ 2880 && 144 ≤ p.height && p.height ≤ 2880 do
@@ -70,16 +70,18 @@ def Editor.review (e : Editor) (id : Nat) (accept : Bool) : Except String Editor
   return e.commit { restored.now with tracking := e.now.tracking }
 
 def nativeFile (s : Snapshot) : Json := Json.mkObj [
-  ("format", toJson "LeanWord"), ("version", toJson (1 : Nat)), ("rtf", toJson (Rtf.write s.doc)),
+  ("format", toJson "LeanWrite"), ("version", toJson (1 : Nat)), ("rtf", toJson (Rtf.write s.doc)),
   ("page", toJson s.page), ("annotations", toJson s.annotations), ("styles", toJson s.styles),
   ("tracking", toJson s.tracking), ("nextId", toJson s.nextId),
   ("revisions", .arr (s.revisions.map fun r => Json.mkObj [("id", toJson r.id),
     ("first", toJson r.first), ("last", toJson r.last), ("before", toJson (Rtf.write r.before))]))]
 
 def readNative (j : Json) : Except String Snapshot := do
-  unless (← j.getObjValAs? String "format") == "LeanWord" && (← j.getObjValAs? Nat "version") == 1 do
-    throw "Unsupported LeanWord file format or version."
-  if j.compress.utf8ByteSize > 10000000 then throw "LeanWord files are limited to 10 MB."
+  -- Accept the old persisted marker so existing user documents remain readable.
+  let format ← j.getObjValAs? String "format"
+  unless ["LeanWrite", "LeanWord"].contains format && (← j.getObjValAs? Nat "version") == 1 do
+    throw "Unsupported LeanWrite file format or version."
+  if j.compress.utf8ByteSize > 10000000 then throw "LeanWrite files are limited to 10 MB."
   let doc ← Rtf.read (← j.getObjValAs? String "rtf")
   let page ← j.getObjValAs? PageSettings "page"
   validatePage page
@@ -190,4 +192,4 @@ def outline (s : Snapshot) : Json := .arr (s.annotations.filterMap fun m =>
       ("text", toJson (if m.kind == "heading" then plainText (s.doc.extract m.first m.last) else m.text))])
   else none)
 
-end LeanWord
+end LeanWrite

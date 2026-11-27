@@ -69,7 +69,7 @@ static NSArray<UTType *> *LWSaveTypes(void) {
     self.application = application;
     application.nextUntitledNumber += 1;
     self.untitledName = application.nextUntitledNumber == 1 ? @"Untitled" : [NSString stringWithFormat:@"Untitled %lu",(unsigned long)application.nextUntitledNumber];
-    NSString *engine = [[NSBundle mainBundle] pathForAuxiliaryExecutable:@"leanwordCore"];
+    NSString *engine = [[NSBundle mainBundle] pathForAuxiliaryExecutable:@"leanwriteCore"];
     self.core = [[LWCore alloc] initWithExecutable:engine error:error];
     if (!self.core) return nil;
     self.state = [self.core send:@{@"op":@"state"} error:error];
@@ -77,9 +77,9 @@ static NSArray<UTType *> *LWSaveTypes(void) {
     [self buildWindow];
     [self applyState];
     if (!self.application.smokeMode) {
-        NSURL *directory=[[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"LeanWord/Recovery" isDirectory:YES];
+        NSURL *directory=[[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"LeanWrite/Recovery" isDirectory:YES];
         if ([[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:NULL]) {
-            self.recoveryURL=[directory URLByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"leanword"]];
+            self.recoveryURL=[directory URLByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"leanwrite"]];
             __weak LWController *weakSelf=self;
             self.recoveryTimer=[NSTimer scheduledTimerWithTimeInterval:10 repeats:YES block:^(NSTimer *timer){[weakSelf writeRecovery];}];
         }
@@ -699,7 +699,7 @@ static NSArray<UTType *> *LWSaveTypes(void) {
     [controller show];
 }
 - (void)newFromTemplate:(id)sender {
-    NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedContentTypes=@[[UTType typeWithIdentifier:@"local.leanword.document"]];
+    NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedContentTypes=@[[UTType typeWithIdentifier:@"local.leanwrite.document"]];
     if([panel runModal]!=NSModalResponseOK)return;
     NSError *error=nil;NSDictionary *file=LWReadNative(panel.URL,&error);
     if(!file){[self showError:error];return;}
@@ -844,9 +844,8 @@ static NSArray<UTType *> *LWSaveTypes(void) {
         [self.pendingURLs removeAllObjects];
     }
     if (!self.smokeMode) {
-        NSURL *directory=[[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"LeanWord/Recovery" isDirectory:YES];
-        NSArray *recoveries=[[NSFileManager defaultManager] contentsOfDirectoryAtURL:directory includingPropertiesForKeys:nil options:0 error:NULL];
-        for(NSURL *url in recoveries) if([url.pathExtension isEqual:@"leanword"]) {
+        NSURL *support=[NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+        for(NSURL *url in LWRecoveryFiles(support)) {
             NSAlert *alert=[NSAlert new]; alert.messageText=@"An unsaved LeanWrite recovery copy is available";
             alert.informativeText=@"Recover opens a separate unsaved document. Your original file is not overwritten.";
             [alert addButtonWithTitle:@"Recover"];[alert addButtonWithTitle:@"Keep for Later"];[alert addButtonWithTitle:@"Discard Recovery"];
@@ -884,12 +883,12 @@ static NSArray<UTType *> *LWSaveTypes(void) {
     return YES;
 }
 - (void)guide:(id)sender {
-    NSURL *url = [[NSBundle mainBundle] URLForResource:@"LeanWord" withExtension:@"pdf"];
+    NSURL *url = [[NSBundle mainBundle] URLForResource:@"LeanWrite" withExtension:@"pdf"];
     if (url) [[NSWorkspace sharedWorkspace] openURL:url];
 }
 - (void)about:(id)sender {
     [NSApp orderFrontStandardAboutPanelWithOptions:@{
-        NSAboutPanelOptionApplicationName:@"LeanWrite",NSAboutPanelOptionApplicationVersion:@"0.4.0 — File interchange",
+        NSAboutPanelOptionApplicationName:@"LeanWrite",NSAboutPanelOptionApplicationVersion:@"0.4.1 — File interchange",
         NSAboutPanelOptionVersion:@"Lean 4.35.0-rc3 → C",
         NSAboutPanelOptionCredits:[[NSAttributedString alloc] initWithString:@"An RTF word processor with a Lean core.\nEditing, formatting, search, history, and RTF are written in Lean.\nThe macOS interface uses AppKit."]
     }];

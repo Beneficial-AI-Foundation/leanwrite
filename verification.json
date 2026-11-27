@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "checked_at_utc": "2026-11-26T00:04:18.849085+00:00",
+  "checked_at_utc": "2026-11-27T19:34:03.963002+00:00",
   "lean_version": "Lean (version 4.35.0-rc3, arm64-apple-darwin24.6.0, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "fresh_production_dependencies": true,
@@ -12,341 +12,341 @@
     "propext"
   ],
   "source_sha256": {
-    "LeanWord/Document.lean": "a7aa48ae5c256b4234fb49dcbe594d5f2b75b97aa49b4cb2368a51c6dbe7b744",
-    "LeanWord/Rtf.lean": "05b262c828ecf9e91aa44c9d900c2c81ba15096c34c3cc2c9de8ddaef0926aa0",
-    "LeanWord/Structure.lean": "635b4d415d2c81345caab4c1027aca7fcbe2772fbdd1069a8ec47da305f6bcda",
-    "LeanWord/Odt.lean": "b9546fdd79dcbeb37f81d026eb1ab3b910e0cb6aa3aec3140eacd73c1155b028",
-    "LeanWord/Merge.lean": "d0baf3e8850201fda25e407e93bdd175ee4dcfe45c8ab2a13b8bb3d67c4ab266",
-    "LeanWord/Protocol.lean": "7bbae2c16f636f247d20daccaa9746d306fb71d000894a8c51a93cc5a6036783",
-    "Main.lean": "f4f54fb35335cc6ce5611af45745598f6384f92c910549abae6c230d223f0f72",
-    "LeanWord/Proofs.lean": "3f418da3f37d344566ee9fc3f473399454d018799e094627dd4ed6912e9e086d",
+    "LeanWrite/Document.lean": "d34e14a36d144a8a2c41d100556adb6ff32828403ad1901b12eca67c4d03cc14",
+    "LeanWrite/Rtf.lean": "c20ad4dffeeba21f926107f9bbb619d8e0d44ca8684533eecc8ac2f5be634e9b",
+    "LeanWrite/Structure.lean": "ee7701d9dc1f9e11a85d2830309931d357bf8bc4f4626d43e21995585e546605",
+    "LeanWrite/Odt.lean": "e5384054cf0caf658142627da3e4ca97532a0426e2c8d183a72ea03d6200e1d8",
+    "LeanWrite/Merge.lean": "29f27be73e81ab6ebc8963e474835c9aaaa97c7e897b57d56d0da21f305174e6",
+    "LeanWrite/Protocol.lean": "62d2604ee6f9b868371151d9d65edeab3695c4919c625876830605c5c8acf984",
+    "Main.lean": "c7a6e62a8f090773ba037db5a021b80e27d3408a8e487ac18cdc12abb127f524",
+    "LeanWrite/Proofs.lean": "0d7c74a3ea5ff67325a7e9f6522db28917c841c93f5fd897d545c1c98a0f3cae",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "scripts/check_proofs.py": "6b77b1f914d8cd02bdfb12637f19b258902e93d121b32083a6c9e409b2634ce0"
+    "scripts/check_proofs.py": "7f8e205792ef1bd5d66c23c3b2e01ed5670db8a81de24cc871ce0ee6e8843b27"
   },
   "theorems": {
-    "LeanWord.Proofs.checkRange_iff": [
+    "LeanWrite.Proofs.checkRange_iff": [
       "propext"
     ],
-    "LeanWord.Proofs.checkRange_rejects": [
+    "LeanWrite.Proofs.checkRange_rejects": [
       "propext"
     ],
-    "LeanWord.Proofs.select_spec": [
+    "LeanWrite.Proofs.select_spec": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.select_indices_safe": [
+    "LeanWrite.Proofs.select_indices_safe": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.undo_empty": [
+    "LeanWrite.Proofs.undo_empty": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.redo_empty": [
+    "LeanWrite.Proofs.redo_empty": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.undo_redo": [
+    "LeanWrite.Proofs.undo_redo": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.redo_undo": [
+    "LeanWrite.Proofs.redo_undo": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.commit_snapshot": [
+    "LeanWrite.Proofs.commit_snapshot": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.commit_preserves_saved": [
+    "LeanWrite.Proofs.commit_preserves_saved": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.changed_commit_history": [
+    "LeanWrite.Proofs.changed_commit_history": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.unchanged_commit_history": [
+    "LeanWrite.Proofs.unchanged_commit_history": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.commit_history_bound": [
+    "LeanWrite.Proofs.commit_history_bound": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.changed_commit_undo": [
+    "LeanWrite.Proofs.changed_commit_undo": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.undo_preserves_saved": [
+    "LeanWrite.Proofs.undo_preserves_saved": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.redo_preserves_saved": [
+    "LeanWrite.Proofs.redo_preserves_saved": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveBoundary_before": [
+    "LeanWrite.Proofs.moveBoundary_before": [
       "propext"
     ],
-    "LeanWord.Proofs.moveBoundary_after": [
+    "LeanWrite.Proofs.moveBoundary_after": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveBoundary_inside": [
+    "LeanWrite.Proofs.moveBoundary_inside": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveBoundary_bounded": [
+    "LeanWrite.Proofs.moveBoundary_bounded": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveBoundary_monotone": [
+    "LeanWrite.Proofs.moveBoundary_monotone": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveBoundary_empty_edit": [
+    "LeanWrite.Proofs.moveBoundary_empty_edit": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.textDocument_size": [
+    "LeanWrite.Proofs.textDocument_size": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.textDocument_plainText": [
+    "LeanWrite.Proofs.textDocument_plainText": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.plainText_length": [
+    "LeanWrite.Proofs.plainText_length": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.restyle_characters": [
+    "LeanWrite.Proofs.restyle_characters": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.copyParagraph_preserves_inline": [
+    "LeanWrite.Proofs.copyParagraph_preserves_inline": [
       "propext"
     ],
-    "LeanWord.Proofs.copyParagraph_idempotent": [],
-    "LeanWord.Proofs.setStyle_value": [
+    "LeanWrite.Proofs.copyParagraph_idempotent": [],
+    "LeanWrite.Proofs.setStyle_value": [
       "propext"
     ],
-    "LeanWord.Proofs.setStyle_idempotent": [
+    "LeanWrite.Proofs.setStyle_idempotent": [
       "propext"
     ],
-    "LeanWord.Proofs.markSaved_preserves_state": [
+    "LeanWrite.Proofs.markSaved_preserves_state": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.markSaved_idempotent": [
+    "LeanWrite.Proofs.markSaved_idempotent": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.normalizeParagraphs_characters": [
+    "LeanWrite.Proofs.normalizeParagraphs_characters": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.normalizeParagraphs_plainText": [
+    "LeanWrite.Proofs.normalizeParagraphs_plainText": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.normalizeParagraphs_size": [
+    "LeanWrite.Proofs.normalizeParagraphs_size": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.markSaved_clean": [
+    "LeanWrite.Proofs.markSaved_clean": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.checkText_iff": [
+    "LeanWrite.Proofs.checkText_iff": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.replaceRich_rejects_range": [
+    "LeanWrite.Proofs.replaceRich_rejects_range": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.replaceRich_rejects_size": [
+    "LeanWrite.Proofs.replaceRich_rejects_size": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.replaceRich_size_and_caret": [
+    "LeanWrite.Proofs.replaceRich_size_and_caret": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.replaceRich_characters": [
+    "LeanWrite.Proofs.replaceRich_characters": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.main_uses_dispatch": [
+    "LeanWrite.Proofs.main_uses_dispatch": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.rejected_command_preserves_state": [
+    "LeanWrite.Proofs.rejected_command_preserves_state": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.accepted_command_uses_next": [
+    "LeanWrite.Proofs.accepted_command_uses_next": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.format_characters": [
+    "LeanWrite.Proofs.format_characters": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.format_plainText_and_size": [
+    "LeanWrite.Proofs.format_plainText_and_size": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.validatePage_dimensions": [
+    "LeanWrite.Proofs.validatePage_dimensions": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.setInline_characters": [
+    "LeanWrite.Proofs.setInline_characters": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.setInline_plainText_and_size": [
+    "LeanWrite.Proofs.setInline_plainText_and_size": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.setParagraph_characters": [
+    "LeanWrite.Proofs.setParagraph_characters": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.setParagraph_plainText_and_size": [
+    "LeanWrite.Proofs.setParagraph_plainText_and_size": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.applyNamedStyle_characters": [
+    "LeanWrite.Proofs.applyNamedStyle_characters": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.applyNamedStyle_plainText_and_size": [
+    "LeanWrite.Proofs.applyNamedStyle_plainText_and_size": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.validateAnnotation_range": [
+    "LeanWrite.Proofs.validateAnnotation_range": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.mergeFiles_record_limit": [
+    "LeanWrite.Proofs.mergeFiles_record_limit": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.mergeRecord_requires_resolved_tracking": [
+    "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveAnnotations_count": [
+    "LeanWrite.Proofs.moveAnnotations_count": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveAnnotations_preserves_identity": [
+    "LeanWrite.Proofs.moveAnnotations_preserves_identity": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.moveAnnotations_bounds": [
+    "LeanWrite.Proofs.moveAnnotations_bounds": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.undo_history_total": [
+    "LeanWrite.Proofs.undo_history_total": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.redo_history_total": [
+    "LeanWrite.Proofs.redo_history_total": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.commit_total_history_bound": [
+    "LeanWrite.Proofs.commit_total_history_bound": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.nativeFile_omits_selection": [
+    "LeanWrite.Proofs.nativeFile_omits_selection": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.nativeFile_omits_typing": [
+    "LeanWrite.Proofs.nativeFile_omits_typing": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.no_full_snapshot_decoder": [
+    "LeanWrite.Proofs.no_full_snapshot_decoder": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.utf16_high_unit": [
+    "LeanWrite.Proofs.utf16_high_unit": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.utf16_signed_unit": [
+    "LeanWrite.Proofs.utf16_signed_unit": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.utf16_pair_decodes": [
+    "LeanWrite.Proofs.utf16_pair_decodes": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.supplementary_unicode_roundtrip": [
+    "LeanWrite.Proofs.supplementary_unicode_roundtrip": [
       "Classical.choice",
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.escape_supplementary": [
+    "LeanWrite.Proofs.escape_supplementary": [
       "Quot.sound",
       "propext"
     ],
-    "LeanWord.Proofs.select_succeeds_iff": [
+    "LeanWrite.Proofs.select_succeeds_iff": [
       "Classical.choice",
       "Quot.sound",
       "propext"

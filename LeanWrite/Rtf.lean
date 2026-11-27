@@ -1,6 +1,6 @@
-import LeanWord.Document
+import LeanWrite.Document
 
-namespace LeanWord.Rtf
+namespace LeanWrite.Rtf
 
 def maxBytes : Nat := 2000000
 
@@ -504,4 +504,4 @@ def write (doc : Document) : String := Id.run do
     paraStart := g.char == '\n'
   return out ++ "}"
 
-end LeanWord.Rtf
+end LeanWrite.Rtf

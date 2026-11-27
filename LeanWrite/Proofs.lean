@@ -4,12 +4,12 @@ import Init.Data.String.Lemmas
 import Init.Data.Char.Lemmas
 
 /-!
-Universal properties of the production LeanWord definitions. This module is
+Universal properties of the production LeanWrite definitions. This module is
 not imported by the application. No replacement implementation is used.
 Run `make test-proofs` to rebuild dependencies, check these proofs, and audit
 every public theorem's axioms. Native UI, filesystems, and C are out of scope.
 -/
-namespace LeanWord.Proofs
+namespace LeanWrite.Proofs
 
 @[simp] private theorem except_pure {α : Type} (a : α) :
     (pure a : Except String α) = .ok a := rfl
@@ -661,4 +661,4 @@ theorem select_succeeds_iff (e : Editor) (a b : Nat) :
   unfold Editor.select checkRange
   split <;> simp_all
 
-end LeanWord.Proofs
+end LeanWrite.Proofs

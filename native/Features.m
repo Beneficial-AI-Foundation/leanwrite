@@ -44,7 +44,7 @@
     NSURL *staging=[output.URL URLByAppendingPathComponent:[@"." stringByAppendingString:name] isDirectory:YES];
     if(![[NSFileManager defaultManager] createDirectoryAtURL:staging withIntermediateDirectories:NO attributes:nil error:&error]){[self showError:error];return;}
     NSUInteger i=0;BOOL success=YES;
-    for(NSDictionary *file in result[@"files"]){i++;NSURL *url=[staging URLByAppendingPathComponent:[NSString stringWithFormat:@"Document-%04lu.leanword",(unsigned long)i]];if(!LWWriteNative(url,file,&error)){success=NO;break;}}
+    for(NSDictionary *file in result[@"files"]){i++;NSURL *url=[staging URLByAppendingPathComponent:[NSString stringWithFormat:@"Document-%04lu.leanwrite",(unsigned long)i]];if(!LWWriteNative(url,file,&error)){success=NO;break;}}
     if(success)success=[[NSFileManager defaultManager] moveItemAtURL:staging toURL:destination error:&error];
     if(!success){[[NSFileManager defaultManager] removeItemAtURL:staging error:NULL];[self showError:error];return;}
     [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[destination]];

@@ -21,7 +21,7 @@
 			</array>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>local.leanword.document</string>
+				<string>local.leanwrite.document</string>
 			</array>
 		</dict>
 		<dict>
@@ -108,15 +108,15 @@
 	<key>CFBundleExecutable</key>
 	<string>LeanWrite</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.leanword.editor</string>
+	<string>local.leanwrite.editor</string>
 	<key>CFBundleName</key>
 	<string>LeanWrite</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.4.0</string>
+	<string>0.4.1</string>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSHighResolutionCapable</key>
@@ -133,7 +133,7 @@
 			<key>UTTypeDescription</key>
 			<string>LeanWrite document</string>
 			<key>UTTypeIdentifier</key>
-			<string>local.leanword.document</string>
+			<string>local.leanwrite.document</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

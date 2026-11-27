@@ -24,11 +24,11 @@ static void check(BOOL condition, NSString *name) {
         [self.textView scrollRangeToVisible:NSMakeRange(0,0)];
         check(self.textView.textContainerOrigin.x>=48 && clip.bounds.origin.x==0 && self.textView.textContainer.containerSize.width<=clip.bounds.size.width, @"resize and caret scrolling retain the margin and wrap width");
         [self.window setFrame:originalFrame display:YES];
-        [self.textView insertText:@"LeanWord\nA small word processor, written in Lean.\n\nEdit rich text. Save RTF. Keep it simple.\n\nUnicode works too: café, 世界, 😀.\n" replacementRange:NSMakeRange(NSNotFound, 0)];
+        [self.textView insertText:@"LeanWrite\nA small word processor, written in Lean.\n\nEdit rich text. Save RTF. Keep it simple.\n\nUnicode works too: café, 世界, 😀.\n" replacementRange:NSMakeRange(NSNotFound, 0)];
         NSString *original = self.textView.string;
-        check([original hasPrefix:@"LeanWord\n"], @"native typing reaches the Lean document");
+        check([original hasPrefix:@"LeanWrite\n"], @"native typing reaches the Lean document");
         check([self.state[@"dirty"] boolValue], @"typing marks the document modified");
-        [self.textView setSelectedRange:NSMakeRange(0, 8)];
+        [self.textView setSelectedRange:NSMakeRange(0, [@"LeanWrite" length])];
         // Drive the real font control action with a pending selection sync.
         NSUInteger scalarEnd=LWScalarIndex(self.textView.string,self.textView.string.length);
         [self command:@{@"op":@"select",@"first":@(scalarEnd),@"last":@(scalarEnd)} render:NO];
@@ -103,9 +103,9 @@ static void check(BOOL condition, NSString *name) {
         self.findField.stringValue = @"Cocoa";
         [self findNext:nil];
         check([self.state[@"found"] boolValue] && [[self.textView.string substringWithRange:self.textView.selectedRange] isEqualToString:@"Cocoa"], @"find panel selects match through Lean");
-        self.replaceField.stringValue = @"LeanWord";
+        self.replaceField.stringValue = @"LeanWrite";
         [self replaceMatch:nil];
-        check([self.textView.string isEqualToString:@"From LeanWord: café 世界"], @"replace panel updates selected match");
+        check([self.textView.string isEqualToString:@"From LeanWrite: café 世界"], @"replace panel updates selected match");
         [self undoEdit:nil];
         check([self.textView.string isEqualToString:@"From Cocoa: café 世界"], @"undo reverses replacement");
         [self.findPanel close];
@@ -129,14 +129,14 @@ static void check(BOOL condition, NSString *name) {
         [clipboard releaseGlobally];
         [self command:@{@"op":@"new"} render:YES];
         check([self command:@{@"op":@"insertTable",@"rows":@2,@"columns":@2} render:YES], @"native structured table insertion");
-        NSURL *structured=[dir URLByAppendingPathComponent:@"structured.leanword"];
+        NSURL *structured=[dir URLByAppendingPathComponent:@"structured.leanwrite"];
         check([self saveURL:structured error:&error] && [self openURL:structured error:&error], @"native structured save and reopen");
         check([self.state[@"annotations"] count]==1, @"native reopen retains table metadata");
         [self command:@{@"op":@"page",@"header":@"Smoke header"} render:YES];
         [self previewDocument:nil];
         check(self.window.childWindows.count>0, @"PDF print preview opens a child window");
         for(NSWindow *child in self.window.childWindows)[child close];
-        self.recoveryURL=[dir URLByAppendingPathComponent:@"recovery.leanword"];
+        self.recoveryURL=[dir URLByAppendingPathComponent:@"recovery.leanwrite"];
         [self writeRecovery];
         check([[NSFileManager defaultManager] fileExistsAtPath:self.recoveryURL.path], @"dirty document writes a recovery snapshot");
         [self toggleSpelling:nil];

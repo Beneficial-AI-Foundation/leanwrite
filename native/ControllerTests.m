@@ -166,7 +166,7 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     c.foreignDecision=0;[c saveDocument:nil];
     check(c.overwritePrompts==warnings+1 && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"externally modified own file warns before overwrite");
     c.foreignDecision=1;c.acceptLossy=YES;
-    for(NSString *ext in @[@"odt",@"txt",@"html",@"leanwrite",@"lword"]){
+    for(NSString *ext in @[@"odt",@"txt",@"html",@"leanwrite",@"lword",@"leanword"]){
         seed(c);NSURL *target=[officeDir URLByAppendingPathComponent:[@"Roundtrip." stringByAppendingString:ext]];error=nil;
         check([c saveURL:target error:&error],[NSString stringWithFormat:@"save %@ format",ext]);
         if(![ext isEqual:@"html"]){

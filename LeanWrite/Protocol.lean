@@ -1,8 +1,8 @@
-import LeanWord.Odt
-import LeanWord.Merge
+import LeanWrite.Odt
+import LeanWrite.Merge
 
 open Lean
-namespace LeanWord
+namespace LeanWrite
 
 def obj := Json.mkObj
 
@@ -169,7 +169,7 @@ def handle (e : Editor) (j : Json) : Except String (Editor × Json) := do
     next ← e.replaceRich (← j.getObjValAs? Nat "first") (← j.getObjValAs? Nat "last") doc
   | "exportSelection" =>
     if e.now.annotations.any (fun m => m.first < e.now.last && m.last > e.now.first) then
-      throw "This selection contains structure. Copy plain text explicitly or save the LeanWord document."
+      throw "This selection contains structure. Copy plain text explicitly or save the LeanWrite document."
     let doc := e.now.doc.extract e.now.first e.now.last
     extra := [("rtf", toJson (Rtf.write doc)), ("text", toJson (plainText doc))]
   | "undo" => next := e.undo
@@ -179,7 +179,7 @@ def handle (e : Editor) (j : Json) : Except String (Editor × Json) := do
     next := { now := { doc, typing := if doc.isEmpty then {} else doc[0]!.style }, saved := doc, fontCatalog := e.fontCatalog }
   | "export" =>
     unless e.now.page == ({} : PageSettings) && e.now.annotations.isEmpty && e.now.styles.isEmpty && e.now.revisions.isEmpty && !e.now.tracking do
-      throw "Use Save As with .leanword to preserve page settings, structure, styles, and review data. RTF cannot retain these features."
+      throw "Use Save As with .leanwrite to preserve page settings, structure, styles, and review data. RTF cannot retain these features."
     extra := [("rtf", toJson (Rtf.write e.now.doc))]
   | "saved" => next := e.markSaved
   | _ => throw s!"Unknown operation: {op}."
@@ -193,4 +193,4 @@ def handle (e : Editor) (j : Json) : Except String (Editor × Json) := do
   if (nativeFile next.now).compress.utf8ByteSize > 10000000 then throw "Document exceeds the 10 MB native format limit."
   return (next, response next extra)
 
-end LeanWord
+end LeanWrite

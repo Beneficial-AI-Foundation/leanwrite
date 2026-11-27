@@ -1,6 +1,6 @@
-import LeanWord.Structure
+import LeanWrite.Structure
 open Lean
-namespace LeanWord
+namespace LeanWrite
 
 -- Merge fields are discovered in the original template. Replacement strings
 -- are literal: a value containing another {{field}} is never expanded again.
@@ -39,4 +39,4 @@ def mergeFiles (s : Snapshot) (records : Array Json) : Except String Json := do
     if bytes > 10000000 then throw "Merged batch exceeds 10 MB. Split it into smaller batches."
     files := files.push file
   return .arr files
-end LeanWord
+end LeanWrite

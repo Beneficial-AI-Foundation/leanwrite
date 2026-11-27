@@ -1,4 +1,4 @@
-# LeanWrite — 0.4.0 file interchange preview
+# LeanWrite — 0.4.1 file interchange preview
 
 Private source repository: [metegmark/leanwrite](https://github.com/metegmark/leanwrite).
 
@@ -8,6 +8,25 @@ Lean owns text edits, formatting, search, history, document structure, review,
 fields, merge substitutions, and RTF/native/ODT document semantics. AppKit owns
 layout and rendering; native adapters provide DOCX/ODT/TXT/HTML conversion and a local Apple Pages bridge. Each document window has its own Lean engine and undo history.
 
+## Complete active-project rename (0.4.1)
+
+The guide is `LeanWrite.tex` / `LeanWrite.pdf`; the Lean library and source directory
+are `LeanWrite`; the package is `leanwrite`; executables are `leanwriteCore` and
+`leanwriteTests`. Icons, examples, build/release scripts, app/document identifiers,
+and new native format markers use the new name. New recovery snapshots use
+`~/Library/Application Support/LeanWrite/Recovery/`.
+
+Old native format markers/extensions and the former recovery directory remain
+recognized to preserve existing documents. Remaining old-name literals in active
+code are compatibility checks and protected-notes exclusions. Original release
+binaries are archived as history. The notes file was renamed to
+`leanwrite_notes.txt` without opening it; it stays excluded from GitHub.
+
+The enclosing workspace folder still has its old name because this session's
+sandbox denied renaming that parent directory entry. Rename it to `CODEX_LEANWRITE`
+in Finder and reopen the workspace. Scripts resolve their root from their own
+location, so that move does not require source edits.
+
 ## Beta fixes (0.3.1)
 
 Fixed the reproduced font-reset bug: selection synchronization refreshed the
@@ -16,11 +35,11 @@ family first; dropdown selection has an explicit notification handler. Also
 fixed stale-selection capture in Define Named Style and an out-of-bounds
 alignment-control action when no segment is selected.
 
-`make test` passes 396 checks, including 54 tests of production controller
+`make test` passes 405 checks, including 57 tests of production controller
 actions with simulated controls and the real engine/renderer. These tests
 reproduced the font failure before the fix. The GUI harness still aborts in
 this managed session; no mouse-driven desktop pass is claimed. Quit and reopen
-the app to use the new executable; About shows 0.4.0.
+the app to use the new executable; About shows 0.4.1.
 
 ## Run
 
@@ -37,17 +56,17 @@ open dist/LeanWrite.app
 
 Quit the older running version and reopen to use the extended preview. The app is for Apple
 Silicon, macOS 14 or later; Lean is bundled and need not be installed to run it.
-The application is locally ad-hoc signed. The working Stage 1 build is retained
-as `dist/LeanWord-Stage1.app`; Stage 2 is retained as `dist/LeanWord-Stage2.app`.
+The application is locally ad-hoc signed. Earlier release artifacts are kept in
+`archive/pre-rename-20261127/` as historical binaries, not rebuilt releases.
 
 **The full roadmap is not complete.** Pages/PDF and basic native structures are
 implemented, while broad ODT/Writer compatibility, advanced structures/review,
 other desktop platforms, accessibility/IME and desktop acceptance remain open.
-See Section 4 of `LeanWord.pdf` for the complete audit.
+See Section 4 of `LeanWrite.pdf` for the complete audit.
 
 ## Everyday editing
 
-- **Documents:** Cmd-N creates another window. Cmd-O opens RTF, native `.leanwrite`/`.leanword`/`.lword`, DOCX, ODT, UTF-8 TXT, or single-file Pages documents (requires Apple Pages).
+- **Documents:** Cmd-N creates another window. Cmd-O opens RTF, native `.leanwrite` (older native extensions also work), DOCX, ODT, UTF-8 TXT, or single-file Pages documents (requires Apple Pages).
   The Window menu switches documents. Opening a file already open brings that
   window forward. Save As cannot overwrite a file open in another window.
 - **Saving:** Cmd-S saves, Shift-Cmd-S chooses Save As, and File → Save All saves
@@ -93,7 +112,7 @@ at the start of each match. An empty query is rejected.
 
 ## Extended features
 
-- **Native files:** save as `.leanwrite` (legacy `.leanword` and `.lword` also work) to retain page settings, structures,
+- **Native files:** save as `.leanwrite` (older native extensions also work) to retain page settings, structures,
   named styles, annotations, generated fields and review state. Unsupported RTF saves are refused. Office formats are converted and may simplify features; native files retain the full app model. Save As chooses the format
   from the filename extension. Files are versioned JSON, bounded to 10 MB.
 - **Pages and PDF:** File → Page Layout, Print Preview, Export PDF, and Print
@@ -115,7 +134,7 @@ at the start of each match. An empty query is rejected.
   overlapping changes before editing their ranges; annotations cannot overlap
   tracked edits. Formatting changes are not tracked. Spelling uses macOS services.
 - **Recovery/backups:** dirty windows write atomic snapshots every ten seconds
-  under `~/Library/Application Support/LeanWord/Recovery/`. Relaunch offers
+  under `~/Library/Application Support/LeanWrite/Recovery/`. Relaunch offers
   Recover, Keep for Later, or Discard Recovery; recovered content opens unsaved.
   Saves create a sibling `.bak` of the previous file before atomic replacement.
   A failed backup prevents overwriting the original. Up to ten seconds of edits
@@ -126,7 +145,7 @@ at the start of each match. An empty query is rejected.
   expanded. A uniquely named output folder contains the personalized documents.
   Limits: input 1 MB, 1000 records, output batch 10 MB. No CSV integration yet.
 
-Try `examples/Extended.leanword`, `examples/LetterTemplate.leanword`, and
+Try `examples/Extended.leanwrite`, `examples/LetterTemplate.leanwrite`, and
 `examples/MergeRecords.json`.
 
 ## File interchange (0.4.0)
@@ -158,11 +177,11 @@ The editor fixes its 48-point writing inset and prevents horizontal scrolling fr
 hiding it during opening and resizing. The GUI smoke harness checks this geometry,
 but the managed session still aborts before the UI checks; visual acceptance is open.
 
-`make test` passes all 396 finite checks and rechecks all 71 existing Lean theorems
+`make test` passes all 405 finite checks and rechecks all 71 existing Lean theorems
 against fresh production dependencies. `tests/guarantees.py` also passes its three
 finite checks. New native converters and Pages automation are not formally verified;
 whole-file round trips, whole-app crash freedom and exclusive local privacy remain
-unproved. Logs: `tmp/leanwrite/test.log`, `gui.log`, `pages.log`, `guarantees.log`.
+unproved. Logs: `tmp/full-rename/test.log`, `gui-result.json`, and `guarantees.log`; the prior Pages result remains in `tmp/leanwrite/pages.log`.
 
 The older strict Lean ODT codec remains tested independently; the desktop now uses
 the broader Cocoa adapter. No OpenOffice/LibreOffice desktop exchange is claimed.
@@ -200,11 +219,11 @@ make app       # compile Lean through C, build AppKit adapter, package/sign app
 make test      # formal proofs plus Lean/protocol/native headless tests
 make test-proofs # fresh Lean proof build, axiom audit, source-hash evidence
 make test-gui  # actual multiwindow GUI smoke test; ordinary desktop Terminal
-make docs      # compile answers.pdf and LeanWord.pdf
+make docs      # compile answers.pdf and LeanWrite.pdf
 make release   # docs/tests, signed app ZIP, SHA-256 checksum
 ```
 
-`LeanWord/Proofs.lean` supplies 71 public kernel-checked theorems about the production
+`LeanWrite/Proofs.lean` supplies 71 public kernel-checked theorems about the production
 implementation: ranges, selection, history, rejection handling, replacement,
 annotation movement, Unicode text, formatting, and selected validation gates.
 The clean-saved-state theorem explicitly assumes nonempty serialized metadata.
@@ -222,9 +241,9 @@ round-trip proofs. The requested network-save-only privacy rule conflicts with
 the app's use of the system clipboard and printing.
 
 `scripts/build.sh` invokes the installed toolchain directly. Set
-`LEANWORD_TOOLCHAIN` if it is outside `~/.elan/toolchains`. Lake's C backend is
+`LEANWRITE_TOOLCHAIN` if it is outside `~/.elan/toolchains`. Lake's C backend is
 explicitly selected. Generated C is in `.lake/build/ir/`; the resulting engine is
-`.lake/build/bin/leanwordCore`. The script sets the macOS deployment target to
+`.lake/build/bin/leanwriteCore`. The script sets the macOS deployment target to
 14.0 and constructs/signs a staging bundle before replacing `dist/LeanWrite.app`.
 A failed build leaves the previous application in place.
 
@@ -247,7 +266,7 @@ are repeatable; bit-identical binaries and notarization are not claimed.
 ## Icons and project notes
 
 **Writer's Quill (C)** is the selected icon. The original **Folded Page (A)** is
-preserved in Section 6 of `LeanWord.pdf`, as requested. Original PNGs and exact
+preserved in Section 6 of `LeanWrite.pdf`, as requested. Original PNGs and updated
 built-in image-generation prompts remain under `assets/icons/`.
 
 ```sh
@@ -258,7 +277,7 @@ make app
 Use `C` to return to Writer's Quill. The packaging script preserves originals,
 resamples platform icon sizes with `sips`, and encodes a standard ICNS container.
 
-`answers.tex` is overwritten with each turn's status. `LeanWord.tex` maintains
+`answers.tex` is overwritten with each turn's status. `LeanWrite.tex` maintains
 the user guide, tests, staged roadmap, and icon archive, with a clickable
 front-page contents list. Section 3 distinguishes existing proof evidence from candidate properties; Section 5 compares shared Google Docs and Microsoft Word features, and 5.3 records the new I/O support and its limits. Notes text files
 are not read.

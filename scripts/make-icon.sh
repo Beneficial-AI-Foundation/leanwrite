@@ -10,9 +10,9 @@ case "$choice" in
   *) echo "Usage: bash scripts/make-icon.sh A|B|C" >&2; exit 2 ;;
 esac
 mkdir -p tmp
-icon_work="$(mktemp -d tmp/leanword-icon.XXXXXX)"
+icon_work="$(mktemp -d tmp/leanwrite-icon.XXXXXX)"
 trap 'rm -rf "$icon_work"' EXIT
-iconset="$icon_work/LeanWord.iconset"
+iconset="$icon_work/LeanWrite.iconset"
 mkdir "$iconset"
 for base in 16 32 128 256 512; do
   for scale in 1 2; do
@@ -26,8 +26,8 @@ done
 # Some managed macOS sessions cannot use iconutil's encoder. The fallback
 # packages the same sips-generated PNG representations in the documented ICNS
 # chunk format; it does not redraw or modify the original artwork.
-if ! iconutil -c icns "$iconset" -o assets/icons/LeanWord.icns 2>/dev/null; then
-  python3 scripts/pack-icon.py "$iconset" assets/icons/LeanWord.icns
+if ! iconutil -c icns "$iconset" -o assets/icons/LeanWrite.icns 2>/dev/null; then
+  python3 scripts/pack-icon.py "$iconset" assets/icons/LeanWrite.icns
 fi
 printf '%s\n' "$choice" > assets/icons/selected.txt
-echo "Packaged icon $choice as assets/icons/LeanWord.icns; original PNGs retained."
+echo "Packaged icon $choice as assets/icons/LeanWrite.icns; original PNGs retained."
