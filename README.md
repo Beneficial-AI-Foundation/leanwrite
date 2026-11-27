@@ -19,6 +19,9 @@ SRC/
   LEAN/
     CODE/    LeanWrite implementation library and Lean unit tests
     SPEC/    LeanWriteSpec library: documented statements and their vocabulary
+      LeanWriteSpec/
+        SPECS_FOR_HUMANS/  38 primary user-facing guarantees and documented limits
+        SECONDARY_SPECS/   33 internal supporting specifications
     PROOF/   LeanWriteProof library: proofs and proof-only helper definitions
   NATIVE/    Objective-C/AppKit adapter, native tests, packaging resources
   TEST/      Python integration tests and fixtures
@@ -39,9 +42,14 @@ compiled. To build a library directly, use `bash SRC/TOOLS/lake.sh build
 LeanWriteSpec` or `bash SRC/TOOLS/lake.sh build LeanWriteProof` on one shell line.
 
 The [specification index](SRC/LEAN/SPEC/README.md) explains the seven groups in
-priority order. Every one of the **71 named specifications** has an English
-comment and a corresponding proof; `catalog.json` records their names and
-meanings. `make test-proofs` rejects missing proofs or reversed layer imports,
+priority order. Its **38 primary specifications** live in `SPECS_FOR_HUMANS`,
+with descriptions beginning `/--PRIMARY SPEC`; **33 supporting specifications**
+live in `SECONDARY_SPECS`, marked `/--SECONDARY SPEC`. Every one of the 71
+statements retains its original meaning and corresponding proof. Primary
+statements include documented limitations, not just positive guarantees.
+`catalog.json` records the classification, source path and English description.
+`make test-proofs` checks comment markers and directory placement, rejects missing
+proofs or reversed layer imports,
 checks each proof against its specification, and audits its axioms after a fresh
 build. All 71 original theorem statements also type-checked against the refactored
 proofs, so the refactor did not weaken their hypotheses or conclusions.

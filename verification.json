@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "checked_at_utc": "2026-11-27T23:01:04.422415+00:00",
+  "checked_at_utc": "2026-11-27T23:13:37.227796+00:00",
   "lean_version": "Lean (version 4.35.0-rc3, arm64-apple-darwin24.6.0, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "fresh_production_dependencies": true,
@@ -9,6 +9,9 @@
   "specification_count": 71,
   "specifications_without_proofs": [],
   "layer_dependencies_checked": true,
+  "specification_audiences_checked": true,
+  "primary_specification_count": 38,
+  "secondary_specification_count": 33,
   "local_imports": {
     "LeanWrite.Document": [],
     "LeanWrite.Main": [
@@ -36,35 +39,59 @@
     "Tests": [
       "LeanWrite.Protocol"
     ],
-    "LeanWriteSpec.Anchors": [
+    "LeanWriteSpec.SECONDARY_SPECS.Anchors": [
       "LeanWrite"
     ],
-    "LeanWriteSpec.Editing": [
+    "LeanWriteSpec.SECONDARY_SPECS.Editing": [
       "LeanWrite"
     ],
-    "LeanWriteSpec.Formatting": [
+    "LeanWriteSpec.SECONDARY_SPECS.Formatting": [
       "LeanWrite"
     ],
-    "LeanWriteSpec.History": [
+    "LeanWriteSpec.SECONDARY_SPECS.History": [
       "LeanWrite"
     ],
-    "LeanWriteSpec.Protocol": [
+    "LeanWriteSpec.SECONDARY_SPECS.Protocol": [
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Protocol"
+    ],
+    "LeanWriteSpec.SECONDARY_SPECS.Serialization": [
       "LeanWrite"
     ],
-    "LeanWriteSpec.Serialization": [
+    "LeanWriteSpec.SPECS_FOR_HUMANS.Anchors": [
       "LeanWrite"
     ],
-    "LeanWriteSpec.Validation": [
+    "LeanWriteSpec.SPECS_FOR_HUMANS.Editing": [
+      "LeanWrite"
+    ],
+    "LeanWriteSpec.SPECS_FOR_HUMANS.Formatting": [
+      "LeanWrite"
+    ],
+    "LeanWriteSpec.SPECS_FOR_HUMANS.History": [
+      "LeanWrite"
+    ],
+    "LeanWriteSpec.SPECS_FOR_HUMANS.Protocol": [
+      "LeanWrite"
+    ],
+    "LeanWriteSpec.SPECS_FOR_HUMANS.Serialization": [
+      "LeanWrite"
+    ],
+    "LeanWriteSpec.SPECS_FOR_HUMANS.Validation": [
       "LeanWrite"
     ],
     "LeanWriteSpec": [
-      "LeanWriteSpec.Editing",
-      "LeanWriteSpec.History",
-      "LeanWriteSpec.Formatting",
-      "LeanWriteSpec.Anchors",
-      "LeanWriteSpec.Validation",
-      "LeanWriteSpec.Serialization",
-      "LeanWriteSpec.Protocol"
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Editing",
+      "LeanWriteSpec.SECONDARY_SPECS.Editing",
+      "LeanWriteSpec.SPECS_FOR_HUMANS.History",
+      "LeanWriteSpec.SECONDARY_SPECS.History",
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Formatting",
+      "LeanWriteSpec.SECONDARY_SPECS.Formatting",
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Anchors",
+      "LeanWriteSpec.SECONDARY_SPECS.Anchors",
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Validation",
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Serialization",
+      "LeanWriteSpec.SECONDARY_SPECS.Serialization",
+      "LeanWriteSpec.SPECS_FOR_HUMANS.Protocol",
+      "LeanWriteSpec.SECONDARY_SPECS.Protocol"
     ],
     "LeanWriteProof.Verified": [
       "LeanWriteSpec"
@@ -88,20 +115,26 @@
     "SRC/LEAN/CODE/LeanWrite/Structure.lean": "ee7701d9dc1f9e11a85d2830309931d357bf8bc4f4626d43e21995585e546605",
     "SRC/LEAN/CODE/LeanWrite.lean": "8abf806e9363222fbe49e1147f3162522451612c9d2fe1723c2dfa2c02150d41",
     "SRC/LEAN/CODE/Tests.lean": "bf279a710c13b00f7701caea7f17deabb296df3ce1629a6a412e045a05d97b3e",
-    "SRC/LEAN/SPEC/LeanWriteSpec/Anchors.lean": "bd0b00a716990b6df2ae88b6a95f13f829d6e100663378da07ce3d461db26237",
-    "SRC/LEAN/SPEC/LeanWriteSpec/Editing.lean": "d85c330bccc92bbb8a746565019b00f14e2a0d26985311a63b3c6d99f06464ee",
-    "SRC/LEAN/SPEC/LeanWriteSpec/Formatting.lean": "5f930430eedc9e7948cb89c52061f091d2f5c6ec0433fbea9f1cc0315e2d78d6",
-    "SRC/LEAN/SPEC/LeanWriteSpec/History.lean": "f0188305f8009b0acf6b55aa72315ae39219eace2906124f581e12307beecfb4",
-    "SRC/LEAN/SPEC/LeanWriteSpec/Protocol.lean": "5db9558334a6cfbac04cef8b3536d2d1a53bde8cea0255aece110fc87a7b2dff",
-    "SRC/LEAN/SPEC/LeanWriteSpec/Serialization.lean": "b694515eb7a7caec36939e9107940ebb76258c4b2971bbbc06004b5e9d23661f",
-    "SRC/LEAN/SPEC/LeanWriteSpec/Validation.lean": "28985d8874fcec776776d323665b00a487c1fcd5657bd68082373bd7cbf51bb5",
-    "SRC/LEAN/SPEC/LeanWriteSpec.lean": "b1385e8db3a81c8fc303fd130a81ae2096787bbebb7cbee370484b5c1c7b18ce",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean": "9f42bfc8362aed9fd1aab1ac6bfb64db08524465484f5581043be3af73d00b0b",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean": "973ee63793889067f690c0c1a976fba4fc2ec7c831ffe5c1cbc60bf7370bae63",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean": "721ce42b7c28e2a11e0355fe06b06a776f5b92ce3f5a4777bd6c8669298e1a4d",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean": "c5701a87ecd2ddb21ea96aed62a9dde4a35db91f22bfacf094a46dde1c0fef17",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Protocol.lean": "71183320a7d4926da9de3c8117861c41cb5d37f48938f26a3c09c42466c7dc04",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean": "67425d184358ac402a03592f9f6b64564f97f4326a1860d23f5524e2e59ceeb5",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean": "bfac82599848e86fa98f8cfacb0683eaa4613007a4f10aa5432eb9f8a102de7f",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean": "796461b62d1cbaba9fdc89bb56009cfdc779b0b7c5c806bcb96a5b4e3c94d5d5",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean": "6fa51a49a1029c1be69eee4eb12eef682f1e88ac863a453ae25bfce697e9d97d",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean": "8963103dd3e73eeae5ed0918a37d010ed74c53dfd357f4064f03f8f90f35536d",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Protocol.lean": "01ce4f442dfa2f30f5a05414669d2a7de37b30741da9ab985f4a999e824134cb",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean": "9aed1be83a8e5d1f326946782fef37e108b7306769d58a9adfe63a491a29060a",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean": "1d1f402b62e8ffc40108fe2cc8fdc63cd72c5e91c195a4d65f3f4c84ab66536e",
+    "SRC/LEAN/SPEC/LeanWriteSpec.lean": "59aca34edea59d820f1e6e9b928561612612370322e2d949357b4bbac1829fa2",
     "SRC/LEAN/PROOF/LeanWriteProof/Verified.lean": "e0b972d99672e9afa4c0dd63667382d7795677c82af5bbcea455fe1795716caa",
     "SRC/LEAN/PROOF/LeanWriteProof.lean": "341701eb3a520f80f585831c78905c2312ed3234718ff949a7d22c9e49177dab",
-    "SRC/LEAN/SPEC/catalog.json": "753aa001340d9489aefce128e23900b6a53dbfc6e1263e35bd43aab84eef4b61",
+    "SRC/LEAN/SPEC/catalog.json": "92826042c6a581819b3d4fa423fed063bff8d12e60203dfbce1eb66dcb2a17a9",
     "lakefile.toml": "c0c5af57bf54adfa89e600a274509ad01b30c94bff11576db84c20932e3627ea",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "SRC/TOOLS/check_proofs.py": "bc4b0b4db86589e0a2cdbd7e46b0a935485891f19b7eaf8149446a94160a16f8"
+    "SRC/TOOLS/check_proofs.py": "2dcd12832c0355daeed76d186ce7e04bfe236f9f55bee934a2027a5459078f7a"
   },
   "theorems": {
     "LeanWrite.Proofs.checkRange_iff": [
@@ -438,497 +471,639 @@
       "group": "Editing",
       "description": "The range checker succeeds exactly for ordered selection endpoints inside the document.",
       "spec": "LeanWrite.Spec.checkRange_iff",
-      "proof": "LeanWrite.Proofs.checkRange_iff"
+      "proof": "LeanWrite.Proofs.checkRange_iff",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
     },
     {
       "name": "checkRange_rejects",
       "group": "Editing",
       "description": "An unordered or out-of-document selection is rejected with the stated error.",
       "spec": "LeanWrite.Spec.checkRange_rejects",
-      "proof": "LeanWrite.Proofs.checkRange_rejects"
+      "proof": "LeanWrite.Proofs.checkRange_rejects",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
     },
     {
       "name": "select_spec",
       "group": "Editing",
       "description": "Successful selection changes only selection/typing context; it preserves document content, metadata, history, saved state and the font catalogue.",
       "spec": "LeanWrite.Spec.select_spec",
-      "proof": "LeanWrite.Proofs.select_spec"
+      "proof": "LeanWrite.Proofs.select_spec",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
     },
     {
       "name": "select_indices_safe",
       "group": "Editing",
       "description": "An accepted selection gives a valid neighboring character index, or the safe empty/start-of-document case.",
       "spec": "LeanWrite.Spec.select_indices_safe",
-      "proof": "LeanWrite.Proofs.select_indices_safe"
+      "proof": "LeanWrite.Proofs.select_indices_safe",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
     },
     {
       "name": "select_succeeds_iff",
       "group": "Editing",
       "description": "Selection has a successful logical result exactly when its endpoints are valid. This does not cover native crashes or allocation failure.",
       "spec": "LeanWrite.Spec.select_succeeds_iff",
-      "proof": "LeanWrite.Proofs.select_succeeds_iff"
+      "proof": "LeanWrite.Proofs.select_succeeds_iff",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
     },
     {
       "name": "textDocument_size",
       "group": "Editing",
       "description": "Building styled text creates one glyph for each Unicode scalar, not for each UTF-8 byte.",
       "spec": "LeanWrite.Spec.textDocument_size",
-      "proof": "LeanWrite.Proofs.textDocument_size"
+      "proof": "LeanWrite.Proofs.textDocument_size",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
     },
     {
       "name": "textDocument_plainText",
       "group": "Editing",
       "description": "Converting text to styled glyphs and extracting the characters recovers the original string.",
       "spec": "LeanWrite.Spec.textDocument_plainText",
-      "proof": "LeanWrite.Proofs.textDocument_plainText"
+      "proof": "LeanWrite.Proofs.textDocument_plainText",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
     },
     {
       "name": "plainText_length",
       "group": "Editing",
       "description": "The plain text and its glyph array always have the same Unicode-scalar count.",
       "spec": "LeanWrite.Spec.plainText_length",
-      "proof": "LeanWrite.Proofs.plainText_length"
+      "proof": "LeanWrite.Proofs.plainText_length",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
     },
     {
       "name": "replaceRich_rejects_range",
       "group": "Editing",
       "description": "Replacing an invalid selection is rejected before a replacement can succeed.",
       "spec": "LeanWrite.Spec.replaceRich_rejects_range",
-      "proof": "LeanWrite.Proofs.replaceRich_rejects_range"
+      "proof": "LeanWrite.Proofs.replaceRich_rejects_range",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
     },
     {
       "name": "replaceRich_rejects_size",
       "group": "Editing",
       "description": "With a valid selection, replacement that would exceed the character limit is rejected.",
       "spec": "LeanWrite.Spec.replaceRich_rejects_size",
-      "proof": "LeanWrite.Proofs.replaceRich_rejects_size"
+      "proof": "LeanWrite.Proofs.replaceRich_rejects_size",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
     },
     {
       "name": "replaceRich_size_and_caret",
       "group": "Editing",
       "description": "A successful replacement has the exact expected length, respects the size limit, and places a valid collapsed caret after inserted text.",
       "spec": "LeanWrite.Spec.replaceRich_size_and_caret",
-      "proof": "LeanWrite.Proofs.replaceRich_size_and_caret"
+      "proof": "LeanWrite.Proofs.replaceRich_size_and_caret",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
     },
     {
       "name": "replaceRich_characters",
       "group": "Editing",
       "description": "A successful replacement produces exactly the untouched prefix, inserted characters and untouched suffix, in that order.",
       "spec": "LeanWrite.Spec.replaceRich_characters",
-      "proof": "LeanWrite.Proofs.replaceRich_characters"
+      "proof": "LeanWrite.Proofs.replaceRich_characters",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
     },
     {
       "name": "undo_redo",
       "group": "History",
       "description": "When an undo step exists, undo followed by redo restores the entire editor, not just visible text.",
       "spec": "LeanWrite.Spec.undo_redo",
-      "proof": "LeanWrite.Proofs.undo_redo"
+      "proof": "LeanWrite.Proofs.undo_redo",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "redo_undo",
       "group": "History",
       "description": "When a redo step exists, redo followed by undo restores the entire editor.",
       "spec": "LeanWrite.Spec.redo_undo",
-      "proof": "LeanWrite.Proofs.redo_undo"
+      "proof": "LeanWrite.Proofs.redo_undo",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "undo_empty",
       "group": "History",
       "description": "Undo with no earlier snapshot leaves the editor unchanged.",
       "spec": "LeanWrite.Spec.undo_empty",
-      "proof": "LeanWrite.Proofs.undo_empty"
+      "proof": "LeanWrite.Proofs.undo_empty",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "redo_empty",
       "group": "History",
       "description": "Redo with no later snapshot leaves the editor unchanged.",
       "spec": "LeanWrite.Spec.redo_empty",
-      "proof": "LeanWrite.Proofs.redo_empty"
+      "proof": "LeanWrite.Proofs.redo_empty",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "commit_snapshot",
       "group": "History",
       "description": "Committing a snapshot makes precisely that snapshot the current document state.",
       "spec": "LeanWrite.Spec.commit_snapshot",
-      "proof": "LeanWrite.Proofs.commit_snapshot"
+      "proof": "LeanWrite.Proofs.commit_snapshot",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
     },
     {
       "name": "commit_preserves_saved",
       "group": "History",
       "description": "Committing an edit preserves the last-saved baseline and the configured font catalogue.",
       "spec": "LeanWrite.Spec.commit_preserves_saved",
-      "proof": "LeanWrite.Proofs.commit_preserves_saved"
+      "proof": "LeanWrite.Proofs.commit_preserves_saved",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "changed_commit_history",
       "group": "History",
       "description": "A content-changing commit clears redo, remembers the preceding snapshot, and retains at most 100 undo snapshots.",
       "spec": "LeanWrite.Spec.changed_commit_history",
-      "proof": "LeanWrite.Proofs.changed_commit_history"
+      "proof": "LeanWrite.Proofs.changed_commit_history",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "unchanged_commit_history",
       "group": "History",
       "description": "A commit that does not change persistent content leaves both history stacks unchanged.",
       "spec": "LeanWrite.Spec.unchanged_commit_history",
-      "proof": "LeanWrite.Proofs.unchanged_commit_history"
+      "proof": "LeanWrite.Proofs.unchanged_commit_history",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "commit_history_bound",
       "group": "History",
       "description": "If undo history is already within 100 entries, any commit preserves that bound.",
       "spec": "LeanWrite.Spec.commit_history_bound",
-      "proof": "LeanWrite.Proofs.commit_history_bound"
+      "proof": "LeanWrite.Proofs.commit_history_bound",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
     },
     {
       "name": "changed_commit_undo",
       "group": "History",
       "description": "Undoing a content-changing commit restores the previous current snapshot.",
       "spec": "LeanWrite.Spec.changed_commit_undo",
-      "proof": "LeanWrite.Proofs.changed_commit_undo"
+      "proof": "LeanWrite.Proofs.changed_commit_undo",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "undo_preserves_saved",
       "group": "History",
       "description": "Undo does not change the saved baseline or the font catalogue.",
       "spec": "LeanWrite.Spec.undo_preserves_saved",
-      "proof": "LeanWrite.Proofs.undo_preserves_saved"
+      "proof": "LeanWrite.Proofs.undo_preserves_saved",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "redo_preserves_saved",
       "group": "History",
       "description": "Redo does not change the saved baseline or the font catalogue.",
       "spec": "LeanWrite.Spec.redo_preserves_saved",
-      "proof": "LeanWrite.Proofs.redo_preserves_saved"
+      "proof": "LeanWrite.Proofs.redo_preserves_saved",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "undo_history_total",
       "group": "History",
       "description": "Undo moves a snapshot between the two history stacks without changing their combined count.",
       "spec": "LeanWrite.Spec.undo_history_total",
-      "proof": "LeanWrite.Proofs.undo_history_total"
+      "proof": "LeanWrite.Proofs.undo_history_total",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
     },
     {
       "name": "redo_history_total",
       "group": "History",
       "description": "Redo moves a snapshot between the history stacks without changing their combined count.",
       "spec": "LeanWrite.Spec.redo_history_total",
-      "proof": "LeanWrite.Proofs.redo_history_total"
+      "proof": "LeanWrite.Proofs.redo_history_total",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
     },
     {
       "name": "commit_total_history_bound",
       "group": "History",
       "description": "If combined undo/redo history starts within 100 entries, committing keeps it within 100.",
       "spec": "LeanWrite.Spec.commit_total_history_bound",
-      "proof": "LeanWrite.Proofs.commit_total_history_bound"
+      "proof": "LeanWrite.Proofs.commit_total_history_bound",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "markSaved_preserves_state",
       "group": "History",
       "description": "Marking content as saved preserves the current snapshot, both history stacks and the font catalogue.",
       "spec": "LeanWrite.Spec.markSaved_preserves_state",
-      "proof": "LeanWrite.Proofs.markSaved_preserves_state"
+      "proof": "LeanWrite.Proofs.markSaved_preserves_state",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "markSaved_idempotent",
       "group": "History",
       "description": "Marking an editor saved twice has exactly the same effect as doing it once.",
       "spec": "LeanWrite.Spec.markSaved_idempotent",
-      "proof": "LeanWrite.Proofs.markSaved_idempotent"
+      "proof": "LeanWrite.Proofs.markSaved_idempotent",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "markSaved_clean",
       "group": "History",
       "description": "If the metadata serialization is nonempty, marking saved clears the dirty flag. Nonemptiness is an explicit hypothesis because the library serializer is opaque.",
       "spec": "LeanWrite.Spec.markSaved_clean",
-      "proof": "LeanWrite.Proofs.markSaved_clean"
+      "proof": "LeanWrite.Proofs.markSaved_clean",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
     },
     {
       "name": "format_characters",
       "group": "Formatting",
       "description": "A successful built-in formatting action preserves the exact ordered character sequence.",
       "spec": "LeanWrite.Spec.format_characters",
-      "proof": "LeanWrite.Proofs.format_characters"
+      "proof": "LeanWrite.Proofs.format_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "format_plainText_and_size",
       "group": "Formatting",
       "description": "A successful formatting action preserves both the plain text and its character count.",
       "spec": "LeanWrite.Spec.format_plainText_and_size",
-      "proof": "LeanWrite.Proofs.format_plainText_and_size"
+      "proof": "LeanWrite.Proofs.format_plainText_and_size",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
     },
     {
       "name": "setInline_characters",
       "group": "Formatting",
       "description": "A successful inline-style patch changes no characters.",
       "spec": "LeanWrite.Spec.setInline_characters",
-      "proof": "LeanWrite.Proofs.setInline_characters"
+      "proof": "LeanWrite.Proofs.setInline_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "setInline_plainText_and_size",
       "group": "Formatting",
       "description": "A successful inline-style patch preserves plain text and document length.",
       "spec": "LeanWrite.Spec.setInline_plainText_and_size",
-      "proof": "LeanWrite.Proofs.setInline_plainText_and_size"
+      "proof": "LeanWrite.Proofs.setInline_plainText_and_size",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
     },
     {
       "name": "setParagraph_characters",
       "group": "Formatting",
       "description": "A successful paragraph-style patch, including its normalization step, changes no characters.",
       "spec": "LeanWrite.Spec.setParagraph_characters",
-      "proof": "LeanWrite.Proofs.setParagraph_characters"
+      "proof": "LeanWrite.Proofs.setParagraph_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "setParagraph_plainText_and_size",
       "group": "Formatting",
       "description": "A successful paragraph-style patch preserves plain text and character count.",
       "spec": "LeanWrite.Spec.setParagraph_plainText_and_size",
-      "proof": "LeanWrite.Proofs.setParagraph_plainText_and_size"
+      "proof": "LeanWrite.Proofs.setParagraph_plainText_and_size",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
     },
     {
       "name": "applyNamedStyle_characters",
       "group": "Formatting",
       "description": "Successfully applying a named style preserves the exact characters, including paragraph-style applications.",
       "spec": "LeanWrite.Spec.applyNamedStyle_characters",
-      "proof": "LeanWrite.Proofs.applyNamedStyle_characters"
+      "proof": "LeanWrite.Proofs.applyNamedStyle_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "applyNamedStyle_plainText_and_size",
       "group": "Formatting",
       "description": "Successfully applying a named style preserves plain text and length.",
       "spec": "LeanWrite.Spec.applyNamedStyle_plainText_and_size",
-      "proof": "LeanWrite.Proofs.applyNamedStyle_plainText_and_size"
+      "proof": "LeanWrite.Proofs.applyNamedStyle_plainText_and_size",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
     },
     {
       "name": "normalizeParagraphs_characters",
       "group": "Formatting",
       "description": "Normalizing paragraph formatting preserves every character in its original order.",
       "spec": "LeanWrite.Spec.normalizeParagraphs_characters",
-      "proof": "LeanWrite.Proofs.normalizeParagraphs_characters"
+      "proof": "LeanWrite.Proofs.normalizeParagraphs_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "normalizeParagraphs_plainText",
       "group": "Formatting",
       "description": "Paragraph normalization preserves the string visible as plain text.",
       "spec": "LeanWrite.Spec.normalizeParagraphs_plainText",
-      "proof": "LeanWrite.Proofs.normalizeParagraphs_plainText"
+      "proof": "LeanWrite.Proofs.normalizeParagraphs_plainText",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "normalizeParagraphs_size",
       "group": "Formatting",
       "description": "Paragraph normalization preserves the number of glyphs.",
       "spec": "LeanWrite.Spec.normalizeParagraphs_size",
-      "proof": "LeanWrite.Proofs.normalizeParagraphs_size"
+      "proof": "LeanWrite.Proofs.normalizeParagraphs_size",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "restyle_characters",
       "group": "Formatting",
       "description": "Changing only the style field of each glyph preserves its text and the document length.",
       "spec": "LeanWrite.Spec.restyle_characters",
-      "proof": "LeanWrite.Proofs.restyle_characters"
+      "proof": "LeanWrite.Proofs.restyle_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "copyParagraph_preserves_inline",
       "group": "Formatting",
       "description": "Copying paragraph settings leaves the target font, emphasis, size and color unchanged.",
       "spec": "LeanWrite.Spec.copyParagraph_preserves_inline",
-      "proof": "LeanWrite.Proofs.copyParagraph_preserves_inline"
+      "proof": "LeanWrite.Proofs.copyParagraph_preserves_inline",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "copyParagraph_idempotent",
       "group": "Formatting",
       "description": "Copying the same paragraph settings twice is equivalent to copying them once.",
       "spec": "LeanWrite.Spec.copyParagraph_idempotent",
-      "proof": "LeanWrite.Proofs.copyParagraph_idempotent"
+      "proof": "LeanWrite.Proofs.copyParagraph_idempotent",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "setStyle_value",
       "group": "Formatting",
       "description": "Setting an emphasis flag makes its corresponding getter return the requested Boolean value.",
       "spec": "LeanWrite.Spec.setStyle_value",
-      "proof": "LeanWrite.Proofs.setStyle_value"
+      "proof": "LeanWrite.Proofs.setStyle_value",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "setStyle_idempotent",
       "group": "Formatting",
       "description": "Setting the same emphasis flag to the same value twice has the same result as once.",
       "spec": "LeanWrite.Spec.setStyle_idempotent",
-      "proof": "LeanWrite.Proofs.setStyle_idempotent"
+      "proof": "LeanWrite.Proofs.setStyle_idempotent",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
     },
     {
       "name": "moveBoundary_before",
       "group": "Anchors",
       "description": "A boundary strictly before the edited range does not move.",
       "spec": "LeanWrite.Spec.moveBoundary_before",
-      "proof": "LeanWrite.Proofs.moveBoundary_before"
+      "proof": "LeanWrite.Proofs.moveBoundary_before",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
     },
     {
       "name": "moveBoundary_after",
       "group": "Anchors",
       "description": "A boundary at or after a valid edited range shifts by the replacement length difference.",
       "spec": "LeanWrite.Spec.moveBoundary_after",
-      "proof": "LeanWrite.Proofs.moveBoundary_after"
+      "proof": "LeanWrite.Proofs.moveBoundary_after",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
     },
     {
       "name": "moveBoundary_inside",
       "group": "Anchors",
       "description": "A boundary inside replaced text moves to the start of that replacement.",
       "spec": "LeanWrite.Spec.moveBoundary_inside",
-      "proof": "LeanWrite.Proofs.moveBoundary_inside"
+      "proof": "LeanWrite.Proofs.moveBoundary_inside",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
     },
     {
       "name": "moveBoundary_bounded",
       "group": "Anchors",
       "description": "A valid old boundary remains inside the new document after replacing a valid range.",
       "spec": "LeanWrite.Spec.moveBoundary_bounded",
-      "proof": "LeanWrite.Proofs.moveBoundary_bounded"
+      "proof": "LeanWrite.Proofs.moveBoundary_bounded",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
     },
     {
       "name": "moveBoundary_monotone",
       "group": "Anchors",
       "description": "Moving two boundaries never reverses their order.",
       "spec": "LeanWrite.Spec.moveBoundary_monotone",
-      "proof": "LeanWrite.Proofs.moveBoundary_monotone"
+      "proof": "LeanWrite.Proofs.moveBoundary_monotone",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
     },
     {
       "name": "moveBoundary_empty_edit",
       "group": "Anchors",
       "description": "An empty edit at a position leaves every boundary unchanged.",
       "spec": "LeanWrite.Spec.moveBoundary_empty_edit",
-      "proof": "LeanWrite.Proofs.moveBoundary_empty_edit"
+      "proof": "LeanWrite.Proofs.moveBoundary_empty_edit",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
     },
     {
       "name": "moveAnnotations_count",
       "group": "Anchors",
       "description": "Moving annotations cannot create additional annotations; it may remove ones covered by deletion.",
       "spec": "LeanWrite.Spec.moveAnnotations_count",
-      "proof": "LeanWrite.Proofs.moveAnnotations_count"
+      "proof": "LeanWrite.Proofs.moveAnnotations_count",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean"
     },
     {
       "name": "moveAnnotations_preserves_identity",
       "group": "Anchors",
       "description": "Every surviving annotation comes from an original annotation with the same identifier, kind, text, data and level.",
       "spec": "LeanWrite.Spec.moveAnnotations_preserves_identity",
-      "proof": "LeanWrite.Proofs.moveAnnotations_preserves_identity"
+      "proof": "LeanWrite.Proofs.moveAnnotations_preserves_identity",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean"
     },
     {
       "name": "moveAnnotations_bounds",
       "group": "Anchors",
       "description": "Given valid original annotations and a valid edit range, every surviving annotation has ordered endpoints within the new document.",
       "spec": "LeanWrite.Spec.moveAnnotations_bounds",
-      "proof": "LeanWrite.Proofs.moveAnnotations_bounds"
+      "proof": "LeanWrite.Proofs.moveAnnotations_bounds",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean"
     },
     {
       "name": "checkText_iff",
       "group": "Validation",
       "description": "Text validation accepts exactly text without forbidden control characters; newline, tab and form feed are allowed.",
       "spec": "LeanWrite.Spec.checkText_iff",
-      "proof": "LeanWrite.Proofs.checkText_iff"
+      "proof": "LeanWrite.Proofs.checkText_iff",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
     },
     {
       "name": "validatePage_dimensions",
       "group": "Validation",
       "description": "Accepted page settings satisfy the supported size limits and leave at least a 72-point body in both directions.",
       "spec": "LeanWrite.Spec.validatePage_dimensions",
-      "proof": "LeanWrite.Proofs.validatePage_dimensions"
+      "proof": "LeanWrite.Proofs.validatePage_dimensions",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
     },
     {
       "name": "validateAnnotation_range",
       "group": "Validation",
       "description": "An accepted annotation has ordered endpoints inside the document.",
       "spec": "LeanWrite.Spec.validateAnnotation_range",
-      "proof": "LeanWrite.Proofs.validateAnnotation_range"
+      "proof": "LeanWrite.Proofs.validateAnnotation_range",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
     },
     {
       "name": "mergeFiles_record_limit",
       "group": "Validation",
       "description": "Successful batch mail merge has between 1 and 1000 input records.",
       "spec": "LeanWrite.Spec.mergeFiles_record_limit",
-      "proof": "LeanWrite.Proofs.mergeFiles_record_limit"
+      "proof": "LeanWrite.Proofs.mergeFiles_record_limit",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
     },
     {
       "name": "mergeRecord_requires_resolved_tracking",
       "group": "Validation",
       "description": "Successful record merging requires no pending revisions and tracking to be disabled.",
       "spec": "LeanWrite.Spec.mergeRecord_requires_resolved_tracking",
-      "proof": "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking"
+      "proof": "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
     },
     {
       "name": "supplementary_unicode_roundtrip",
       "group": "Serialization",
       "description": "Every supplementary Unicode character is reconstructed from the signed surrogate pair used by the RTF encoder, starting with the default parser. This is not a complete-file round-trip theorem.",
       "spec": "LeanWrite.Spec.supplementary_unicode_roundtrip",
-      "proof": "LeanWrite.Proofs.supplementary_unicode_roundtrip"
+      "proof": "LeanWrite.Proofs.supplementary_unicode_roundtrip",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
     },
     {
       "name": "escape_supplementary",
       "group": "Serialization",
       "description": "The RTF writer encodes each supplementary character using the stated high-surrogate and low-surrogate escape formula.",
       "spec": "LeanWrite.Spec.escape_supplementary",
-      "proof": "LeanWrite.Proofs.escape_supplementary"
+      "proof": "LeanWrite.Proofs.escape_supplementary",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
     },
     {
       "name": "utf16_high_unit",
       "group": "Serialization",
       "description": "A valid high surrogate is stored as pending state with one fallback character in the default Unicode-unit decoder.",
       "spec": "LeanWrite.Spec.utf16_high_unit",
-      "proof": "LeanWrite.Proofs.utf16_high_unit"
+      "proof": "LeanWrite.Proofs.utf16_high_unit",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
     },
     {
       "name": "utf16_signed_unit",
       "group": "Serialization",
       "description": "For a 16-bit unit in the upper half, its signed RTF representation decodes exactly like the unsigned value.",
       "spec": "LeanWrite.Spec.utf16_signed_unit",
-      "proof": "LeanWrite.Proofs.utf16_signed_unit"
+      "proof": "LeanWrite.Proofs.utf16_signed_unit",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
     },
     {
       "name": "utf16_pair_decodes",
       "group": "Serialization",
       "description": "A valid surrogate pair denoting a supplementary character decodes to exactly that character with default style.",
       "spec": "LeanWrite.Spec.utf16_pair_decodes",
-      "proof": "LeanWrite.Proofs.utf16_pair_decodes"
+      "proof": "LeanWrite.Proofs.utf16_pair_decodes",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
     },
     {
       "name": "nativeFile_omits_selection",
       "group": "Serialization",
       "description": "Changing selection endpoints does not change the saved native representation: the format intentionally omits selection.",
       "spec": "LeanWrite.Spec.nativeFile_omits_selection",
-      "proof": "LeanWrite.Proofs.nativeFile_omits_selection"
+      "proof": "LeanWrite.Proofs.nativeFile_omits_selection",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
     },
     {
       "name": "nativeFile_omits_typing",
       "group": "Serialization",
       "description": "Changing the style for future typing does not change the native file: this transient state is not serialized.",
       "spec": "LeanWrite.Spec.nativeFile_omits_typing",
-      "proof": "LeanWrite.Proofs.nativeFile_omits_typing"
+      "proof": "LeanWrite.Proofs.nativeFile_omits_typing",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
     },
     {
       "name": "no_full_snapshot_decoder",
       "group": "Serialization",
       "description": "No decoder can recover every valid complete snapshot from the current native format, because distinct valid selections serialize identically. This is a proved limitation, not a lossless-content claim.",
       "spec": "LeanWrite.Spec.no_full_snapshot_decoder",
-      "proof": "LeanWrite.Proofs.no_full_snapshot_decoder"
+      "proof": "LeanWrite.Proofs.no_full_snapshot_decoder",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
     },
     {
       "name": "main_uses_dispatch",
       "group": "Protocol",
       "description": "The real executable entry point is definitionally the modeled command loop, so the dispatch results describe production control flow.",
       "spec": "LeanWrite.Spec.main_uses_dispatch",
-      "proof": "LeanWrite.Proofs.main_uses_dispatch"
+      "proof": "LeanWrite.Proofs.main_uses_dispatch",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Protocol.lean"
     },
     {
       "name": "rejected_command_preserves_state",
       "group": "Protocol",
       "description": "In the dispatch model, a rejected command sends an error reply and passes the original editor unchanged to the continuation.",
       "spec": "LeanWrite.Spec.rejected_command_preserves_state",
-      "proof": "LeanWrite.Proofs.rejected_command_preserves_state"
+      "proof": "LeanWrite.Proofs.rejected_command_preserves_state",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Protocol.lean"
     },
     {
       "name": "accepted_command_uses_next",
       "group": "Protocol",
       "description": "In the dispatch model, an accepted command passes its returned editor and reply to the continuation.",
       "spec": "LeanWrite.Spec.accepted_command_uses_next",
-      "proof": "LeanWrite.Proofs.accepted_command_uses_next"
+      "proof": "LeanWrite.Proofs.accepted_command_uses_next",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Protocol.lean"
     }
   ],
   "scope": "Lean source semantics; stated hypotheses apply. No C, AppKit, OS, filesystem or whole-app safety proof."
