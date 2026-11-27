@@ -90,17 +90,17 @@ the app to use the new executable; About shows 0.4.1.
 ## Run
 
 Download the ready-to-run Apple Silicon app from the private
-[LeanWrite 0.4.1 release](https://github.com/metegmark/leanwrite/releases/tag/v0.4.1).
-Choose `LeanWrite-0.4.1-macOS-arm64.zip` under **Assets**, unzip it, and open
+[RELEASES folder in the Code view](https://github.com/metegmark/leanwrite/tree/main/RELEASES).
+Download `LeanWrite-0.4.1-macOS-arm64.zip`, unzip it, and open
 `LeanWrite.app` (or drag it to Applications). Sign in with an account that can
 access this private repository. Lean is included; no development tools are needed.
-A companion SHA-256 checksum file is included with the release. The app is
+A companion SHA-256 checksum file is in the same folder. The app is
 locally ad-hoc signed, not Apple-notarized. macOS may require explicit approval
 to open a downloaded copy.
 
 For a fresh source checkout, run `make app` first using the prerequisites in
-[Build and test](#build-and-test). Application bundles and build caches are
-generated locally and are not included in the source distribution. The source
+[Build and test](#build-and-test). Unpacked application bundles and build caches are
+generated locally; the downloadable ZIP is tracked in `RELEASES/`. The source
 includes tests, examples, icon assets, and the PDF guides.
 
 Open `dist/LeanWrite.app` in Finder, or use:
@@ -276,7 +276,7 @@ make test      # formal proofs plus Lean/protocol/native headless tests
 make test-proofs # fresh Lean proof build, axiom audit, source-hash evidence
 make test-gui  # actual multiwindow GUI smoke test; ordinary desktop Terminal
 make docs      # compile answers.pdf and LeanWrite.pdf
-make release   # docs/tests, signed app ZIP, SHA-256 checksum
+make release   # docs/tests, signed app ZIP and checksum in RELEASES/
 ```
 
 `SRC/LEAN/PROOF/LeanWriteProof/Verified.lean` supplies 71 public kernel-checked theorems about the production
