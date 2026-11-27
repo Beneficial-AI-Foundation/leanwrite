@@ -3,51 +3,32 @@
 \usepackage{lmodern,microtype}
 \usepackage[margin=0.85in]{geometry}
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite: source and proof refactor}\par
+{\LARGE\bfseries LeanWrite: GitHub update}\par
 27 November 2026
 
-\textbf{All maintained sources now live under \texttt{SRC}.}
-Lean code is divided into the three requested directories and separate libraries:
-\begin{itemize}
-\item \path{SRC/LEAN/CODE}: implementation library \texttt{LeanWrite}, plus Lean
-unit tests. It imports neither specifications nor proofs.
-\item \path{SRC/LEAN/SPEC}: library \texttt{LeanWriteSpec}, containing 71 named
-specifications and definitions needed to understand them. It depends on CODE,
-never on PROOF.
-\item \path{SRC/LEAN/PROOF}: library \texttt{LeanWriteProof}, containing the
-proofs, supporting lemmas and proof-only definitions. It uses SPEC and CODE.
-\end{itemize}
-Native sources, Python tests, tools and TeX sources are in
-\path{SRC/NATIVE}, \path{SRC/TEST}, \path{SRC/TOOLS}, and \path{SRC/DOC}.
-Build configuration remains at the root, alongside the compiled PDFs.
-
-\textbf{The specifications are explained and ordered.} Each has a short English
-comment explaining what its proof establishes. Seven groups prioritize editing
-correctness (12), history and saved state (18), formatting (16), annotation
-positions (9), validation (5), file representation/Unicode (8), and command
-dispatch (3). Start with \path{SRC/LEAN/SPEC/README.md}; the guide's formal
-verification section also explains the layout and priorities.
-
-\textbf{Every specification is still proved.} A fresh Lean build checked all
-\textbf{71 specifications and 71 public proofs}, with warnings treated as errors
-and only the standard logical axioms allowed. All 71 original theorem statements
-also type-checked against the refactored proofs, confirming that no statement was
-weakened. \texttt{make test-proofs} now checks layer dependencies and complete
-specification/proof coverage as well as recording source hashes in
-\path{verification.json}.
-
-\textbf{The application builds independently.} A clean \texttt{make app} compiled
-only the seven production Lean modules, with no specification, proof or unit-test
-modules. Production Lean implementation files are byte-for-byte unchanged.
-All \textbf{405 automated application checks} and the three additional finite
-save/load checks passed after the refactor. No new desktop GUI pass is claimed.
-The existing proofs still do not establish whole-app crash freedom, whole-file
-lossless round trips, or whole-app privacy.
-
-Both PDFs have been rebuilt; the guide retains its clickable front-page contents.
-Sources are now \path{SRC/DOC/answers.tex} and \path{SRC/DOC/LeanWrite.tex}.
 The private repository is
-\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}.
+\href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite}, branch
+\texttt{main}.
+
+\textbf{The complete source refactor is already on GitHub.} Before this update,
+all 80 published project files matched their local copies. Implementation,
+specifications and proofs are in the separate libraries under
+\path{SRC/LEAN/CODE}, \path{SRC/LEAN/SPEC}, and \path{SRC/LEAN/PROOF}.
+The specifications have English descriptions and seven organized groups.
+
+\textbf{This update refreshes the status and compiled PDFs.} No application
+source changes were needed. Both PDFs were rebuilt, and the guide retains its
+clickable front-page table of contents. The TeX sources remain under
+\path{SRC/DOC}.
+
+\textbf{Verification remains current.} The recorded source hashes still match
+all audited files: 71 specifications and 71 public proofs. The previous refactor
+validation passed 405 automated application checks and three additional finite
+save/load checks. Those tests were not rerun for this documentation-only update.
+No new desktop GUI pass is claimed.
+
+Protected notes, credentials, local caches and application build artifacts are
+excluded from the published project. The protected notes were not opened or read.
 \end{document}
