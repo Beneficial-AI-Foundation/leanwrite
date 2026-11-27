@@ -8,7 +8,7 @@
 \usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={LeanWrite: Extended preview guide},pdfauthor={LeanWrite project}]{hyperref}
 \usepackage{fancyhdr}
 \pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\textsc{LeanWrite}}\fancyhead[R]{\small Extended preview / 25 November 2026}
+\fancyhead[L]{\small\textsc{LeanWrite}}\fancyhead[R]{\small Extended preview / 27 November 2026}
 \fancyfoot[C]{\thepage}
 \setlength{\headheight}{14pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
@@ -24,7 +24,7 @@
 {\Large An spreadsheet tool written in Lean\par}
 \vspace{0.15in}
 {\large Extended implementation and roadmap\par}
-25 November 2026
+27 November 2026
 
 \textbf{Purpose.} Build a word processor in Lean and compile its application
 logic through Lean's C backend. A native macOS adapter supplies text layout,
@@ -79,7 +79,7 @@ compatibility has not been tested. It is locally ad-hoc signed, not notarized.
 The guide is available from Help; earlier milestone bundles remain in \texttt{dist/}.
 
 \textbf{Building from source.} Use \texttt{make app} in a fresh checkout of
-\href{https://github.com/metegmark/leanword}{github.com/metegmark/leanword},
+\href{https://github.com/metegmark/leanwrite}{github.com/metegmark/leanwrite},
 then open \path{dist/LeanWrite.app}. The README lists the pinned Lean toolchain
 and Xcode tools. Bundles and build caches are generated locally.
 
@@ -701,9 +701,6 @@ section layouts.
 \newpage
 \phase{7}{Reliability, accessibility, and distribution}
 \begin{itemize}
-\item Publish the current source and rename the private GitHub repository from
-\texttt{leanword} to \texttt{leanwrite}. GitHub authentication and repository
-access were restored on 27 November; publication is in progress.
 \item Validate full-application crash/restart recovery through the UI, including
 crash timing and power-loss scenarios.
 \item Complete VoiceOver, keyboard navigation, and IME composition audits;
