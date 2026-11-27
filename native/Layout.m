@@ -12,7 +12,7 @@ BOOL LWBackupFile(NSURL *url, NSError **error) {
 BOOL LWWriteNative(NSURL *url, NSDictionary *file, NSError **error) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:file options:NSJSONWritingSortedKeys error:error];
     if (!data) return NO;
-    if (data.length > 10000000) { if(error)*error=LWError(@"LeanWord documents are limited to 10 MB."); return NO; }
+    if (data.length > 10000000) { if(error)*error=LWError(@"LeanWrite documents are limited to 10 MB."); return NO; }
     if (!LWBackupFile(url,error)) return NO;
     return [data writeToURL:url options:NSDataWritingAtomic error:error];
 }
@@ -22,16 +22,16 @@ NSDictionary *LWReadNative(NSURL *url, NSError **error) {
     NSData *data=[file readDataUpToLength:10000001 error:error];
     [file closeAndReturnError:NULL];
     if (!data) return nil;
-    if (data.length>10000000) { if(error)*error=LWError(@"LeanWord documents are limited to 10 MB."); return nil; }
+    if (data.length>10000000) { if(error)*error=LWError(@"LeanWrite documents are limited to 10 MB."); return nil; }
     id object=[NSJSONSerialization JSONObjectWithData:data options:0 error:error];
-    if (![object isKindOfClass:NSDictionary.class]) { if(error)*error=LWError(@"Invalid LeanWord document."); return nil; }
+    if (![object isKindOfClass:NSDictionary.class]) { if(error)*error=LWError(@"Invalid LeanWrite document."); return nil; }
     id marks=object[@"annotations"];
     if([marks isKindOfClass:NSArray.class])for(id m in marks){
         if(![m isKindOfClass:NSDictionary.class] || ![m[@"kind"] isEqual:@"image"])continue;
         if(![m[@"data"] isKindOfClass:NSString.class]){if(error)*error=LWError(@"Invalid image data.");return nil;}
         NSData *bytes=[[NSData alloc] initWithBase64EncodedString:m[@"data"] options:0];
         NSBitmapImageRep *image=bytes?[NSBitmapImageRep imageRepWithData:bytes]:nil;
-        if(!image || image.pixelsWide>12000 || image.pixelsHigh>12000){if(error)*error=LWError(@"Invalid or oversized image in LeanWord document.");return nil;}
+        if(!image || image.pixelsWide>12000 || image.pixelsHigh>12000){if(error)*error=LWError(@"Invalid or oversized image in LeanWrite document.");return nil;}
     }
     return object;
 }

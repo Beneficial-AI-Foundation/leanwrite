@@ -1,4 +1,5 @@
 #import "App.h"
+#import "Interchange.h"
 // These doubles replace WindowServer-dependent controls only. Tests execute
 // the production controller/actions, bridge, Lean engine and attributed renderer.
 @interface LWTestControl : NSObject
@@ -36,9 +37,16 @@
 @interface LWTestController : LWController
 @property NSError *lastError;
 @property NSArray *answers;
+@property NSInteger foreignDecision;
+@property NSUInteger overwritePrompts;
+@property NSUInteger saveAsCalls;
+@property BOOL acceptLossy;
 @end
 @implementation LWTestController
 - (void)showError:(NSError *)error {self.lastError=error;}
+- (NSInteger)confirmForeignOverwrite:(NSURL *)url {(void)url;self.overwritePrompts++;return self.foreignDecision;}
+- (BOOL)confirmLossyExport:(NSURL *)url {(void)url;return self.acceptLossy;}
+- (BOOL)chooseSaveAs {self.saveAsCalls++;return NO;}
 - (NSArray *)ask:(NSString *)title labels:(NSArray *)labels values:(NSArray *)values {(void)title;(void)labels;(void)values;return self.answers;}
 @end
 @interface LWController (TestActions)
@@ -129,5 +137,62 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     c.textView.selectedRange=[c.textView.string rangeOfString:@"Second"];c.answers=@[@"Current selection",@"0"];
     [c defineNamedStyle:nil];
     check([c.state[@"styles"][0][@"patch"][@"font"] isEqual:@"Helvetica"],@"Define Named Style captures current selection rather than stale toolbar style");
+    // Production file actions, with only user decisions replaced by test doubles.
+    NSURL *officeDir=[NSURL fileURLWithPath:[NSFileManager.defaultManager.currentDirectoryPath stringByAppendingPathComponent:@"tmp/beta/office"] isDirectory:YES];
+    [NSFileManager.defaultManager removeItemAtURL:officeDir error:NULL];
+    [NSFileManager.defaultManager createDirectoryAtURL:officeDir withIntermediateDirectories:YES attributes:nil error:NULL];
+    NSAttributedString *foreign=[[NSAttributedString alloc]initWithString:@"External café 😀" attributes:@{NSFontAttributeName:[NSFont fontWithName:@"Georgia-Bold" size:15]}];
+    NSData *foreignBytes=[foreign dataFromRange:NSMakeRange(0,foreign.length) documentAttributes:@{NSDocumentTypeDocumentAttribute:NSOfficeOpenXMLTextDocumentType} error:&error];
+    NSURL *docx=[officeDir URLByAppendingPathComponent:@"foreign.docx"];
+    [foreignBytes writeToURL:docx atomically:YES];c.foreignDecision=0;c.lastError=nil;
+    BOOL importedDOCX=[c openURL:docx error:&error]; if(!importedDOCX)fprintf(stderr,"DOCX IMPORT: %s\n",error.localizedDescription.UTF8String);
+    check(importedDOCX && [c.textView.string hasPrefix:@"External café 😀"],@"open external DOCX through native converter and Lean validation");
+    check([fontAt(c,0).familyName isEqual:@"Georgia"] && ([[NSFontManager sharedFontManager] traitsOfFont:fontAt(c,0)]&NSBoldFontMask),@"DOCX import preserves font family and bold");
+    NSUInteger warnings=c.overwritePrompts;
+    [c command:@{@"op":@"replace",@"first":@0,@"last":@0,@"text":@"Edited "} render:YES];
+    [c saveDocument:nil];
+    check(c.overwritePrompts==warnings+1 && c.lastError && [c.state[@"dirty"] boolValue] && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"cancel foreign overwrite preserves bytes and unsaved state");
+    c.foreignDecision=2;NSUInteger choices=c.saveAsCalls;[c saveDocument:nil];
+    check(c.saveAsCalls==choices+1 && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"choose-new-filename path leaves original untouched when chooser is cancelled");
+    c.foreignDecision=1;c.lastError=nil;choices=c.saveAsCalls;[c saveDocument:nil];
+    check(!c.lastError && ![c.state[@"dirty"] boolValue] && [c.fileURL isEqual:docx] && c.saveAsCalls==choices,@"Save overwrites opened DOCX after consent without invoking Save As");
+    check([[NSData dataWithContentsOfURL:[docx URLByAppendingPathExtension:@"bak"]] isEqual:foreignBytes],@"foreign DOCX backup contains original bytes");
+    check(LWIsUnchangedOwnFile(docx),@"successful save records matching LeanWrite provenance");
+    warnings=c.overwritePrompts;[c saveDocument:nil];
+    check(c.overwritePrompts==warnings,@"unchanged LeanWrite-created file does not repeat foreign-file warning");
+    // In-place write deliberately retains extended attributes: digest must still detect it.
+    [foreignBytes writeToURL:docx atomically:NO];
+    check(!LWIsUnchangedOwnFile(docx),@"external edit invalidates provenance even when the tag survives");
+    c.foreignDecision=0;[c saveDocument:nil];
+    check(c.overwritePrompts==warnings+1 && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"externally modified own file warns before overwrite");
+    c.foreignDecision=1;c.acceptLossy=YES;
+    for(NSString *ext in @[@"odt",@"txt",@"html",@"leanwrite",@"lword"]){
+        seed(c);NSURL *target=[officeDir URLByAppendingPathComponent:[@"Roundtrip." stringByAppendingString:ext]];error=nil;
+        check([c saveURL:target error:&error],[NSString stringWithFormat:@"save %@ format",ext]);
+        if(![ext isEqual:@"html"]){
+            NSString *expected=[c.textView.string copy];
+            BOOL importedTarget=[c openURL:target error:&error];if(!importedTarget)fprintf(stderr,"IMPORT %s: %s\n",ext.UTF8String,error.localizedDescription.UTF8String);
+            check(importedTarget && [c.textView.string stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet].length>0 && [c.textView.string hasPrefix:expected],[NSString stringWithFormat:@"open %@ preserves Unicode sample text",ext]);
+            choices=c.saveAsCalls;c.lastError=nil;[c saveDocument:nil];
+            check(!c.lastError && c.saveAsCalls==choices && [c.fileURL isEqual:target],[NSString stringWithFormat:@"Save retains %@ filename",ext]);
+        }else {
+            NSString *html=[NSString stringWithContentsOfURL:target encoding:NSUTF8StringEncoding error:NULL];
+            check([html rangeOfString:@"<html" options:NSCaseInsensitiveSearch].location!=NSNotFound,@"HTML export contains a real HTML document");
+        }
+    }
+    // Failed conversion must leave the current in-memory document and path intact.
+    NSDictionary *officeUnchanged=c.state;NSURL *unchangedURL=c.fileURL;
+    NSURL *bad=[officeDir URLByAppendingPathComponent:@"bad.docx"];[@"not a ZIP" writeToURL:bad atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+    check(![c openURL:bad error:&error] && [c.state isEqual:officeUnchanged] && [c.fileURL isEqual:unchangedURL],@"malformed DOCX preserves editor state and current filename");
+    NSURL *blocked=[officeDir URLByAppendingPathComponent:@"blocked.docx"];[foreignBytes writeToURL:blocked atomically:YES];
+    [NSFileManager.defaultManager createDirectoryAtURL:[blocked URLByAppendingPathExtension:@"bak"] withIntermediateDirectories:NO attributes:nil error:NULL];
+    c.foreignDecision=1;
+    check(![c saveURL:blocked error:&error] && [[NSData dataWithContentsOfURL:blocked] isEqual:foreignBytes],@"failed interchange backup prevents destination overwrite");
+    if(getenv("LEANWRITE_TEST_PAGES")){
+        seed(c);NSURL *pages=[officeDir URLByAppendingPathComponent:@"Roundtrip.pages"];error=nil;
+        BOOL pagesOK=[c saveURL:pages error:&error];
+        if(pagesOK){NSString *expected=[c.textView.string copy];check([c openURL:pages error:&error] && [c.textView.string hasPrefix:expected],@"real Pages conversion round trip");}
+        else fprintf(stderr,"PAGES NOT VERIFIED: %s\n",error.localizedDescription.UTF8String);
+    }
     printf("%lu controller checks; %lu failures.\n",(unsigned long)checks,(unsigned long)failures);return failures?1:0;
 }}

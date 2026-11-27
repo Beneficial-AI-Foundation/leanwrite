@@ -3,7 +3,7 @@
 #include <unistd.h>
 
 NSError *LWError(NSString *message) {
-    return [NSError errorWithDomain:@"LeanWord" code:1
+    return [NSError errorWithDomain:@"LeanWrite" code:1
                           userInfo:@{NSLocalizedDescriptionKey: message ?: @"Unknown error"}];
 }
 
@@ -226,7 +226,7 @@ BOOL LWReadRTF(NSURL *url, NSString **result, NSError **error) {
     NSNumber *size = nil;
     if (![url getResourceValue:&size forKey:NSURLFileSizeKey error:error]) return NO;
     if (size.unsignedLongLongValue > 2000000) {
-        if (error) *error = LWError(@"LeanWord opens RTF files up to 2 MB.");
+        if (error) *error = LWError(@"LeanWrite opens RTF files up to 2 MB.");
         return NO;
     }
     // Bound the read even if the file changes after checking its metadata.
@@ -236,7 +236,7 @@ BOOL LWReadRTF(NSURL *url, NSString **result, NSError **error) {
     [file closeAndReturnError:NULL];
     if (!data) return NO;
     if (data.length > 2000000) {
-        if (error) *error = LWError(@"LeanWord opens RTF files up to 2 MB.");
+        if (error) *error = LWError(@"LeanWrite opens RTF files up to 2 MB.");
         return NO;
     }
     *result = [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];

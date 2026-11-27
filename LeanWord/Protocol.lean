@@ -62,12 +62,31 @@ def normalizeFontStyle (catalog : Json) (style : Style) : Style :=
 def normalizeFontAliases (catalog : Json) (doc : Document) : Document :=
   doc.map fun g => { g with style := normalizeFontStyle catalog g.style }
 
+-- Native format adapters provide data only; Lean validates and owns the snapshot.
+def readInterchange (j : Json) : Except String Snapshot := do
+  let entries ← j.getObjValAs? (Array Json) "runs"
+  if entries.size > maxCharacters then throw "Too many imported text runs."
+  let mut doc : Document := #[]
+  for entry in entries do
+    let text := normalizeNewlines (← entry.getObjValAs? String "text")
+    checkText text
+    if doc.size + text.length > maxCharacters then throw "Imported document exceeds 100,000 characters."
+    let patch ← entry.getObjVal? "style"
+    let style ← inlinePatch {} patch
+    let style ← paragraphPatch style patch
+    doc := doc ++ textDocument text style
+  return { doc := normalizeParagraphs doc }
+
 def handle (e : Editor) (j : Json) : Except String (Editor × Json) := do
   let op ← j.getObjValAs? String "op"
   let mut next := e
   let mut extra := []
   match op with
   | "state" => pure ()
+  | "openInterchange" =>
+    let snapshot ← readInterchange j
+    let snapshot := { snapshot with doc := normalizeFontAliases e.fontCatalog snapshot.doc }
+    next := ({ now := snapshot, fontCatalog := e.fontCatalog } : Editor).markSaved
   | "mailMerge" => extra := [("files", ← mergeFiles e.now (← j.getObjValAs? (Array Json) "records"))]
   | "exportODT" => extra := [("content", toJson (← Odt.write e.now))]
   | "openODT" =>

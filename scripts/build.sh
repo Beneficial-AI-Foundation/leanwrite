@@ -17,13 +17,14 @@ lake build leanwordCore leanwordTests
 mkdir -p dist tmp
 app_stage="$(mktemp -d tmp/leanword-app.XXXXXX)"
 trap 'rm -rf "$app_stage"' EXIT
-bundle="$app_stage/LeanWord.app/Contents"
+bundle="$app_stage/LeanWrite.app/Contents"
 mkdir -p "$bundle/MacOS" "$bundle/Resources"
 xcrun clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter \
   -framework Cocoa -framework UniformTypeIdentifiers -framework PDFKit -lz \
-  native/App.m native/Bridge.m native/Layout.m native/Features.m native/Interchange.m native/Smoke.m -o "$bundle/MacOS/LeanWord"
+  native/App.m native/Bridge.m native/Layout.m native/Features.m native/Interchange.m native/Office.m native/Smoke.m -o "$bundle/MacOS/LeanWrite"
 cp .lake/build/bin/leanwordCore "$bundle/MacOS/leanwordCore"
 cp native/Info.plist "$bundle/Info.plist"
+cp native/PagesConvert.applescript "$bundle/Resources/PagesConvert.applescript"
 if [[ -f LeanWord.pdf ]]; then cp LeanWord.pdf "$bundle/Resources/LeanWord.pdf"; fi
 if [[ -f assets/icons/LeanWord.icns ]]; then
   cp assets/icons/LeanWord.icns "$bundle/Resources/LeanWord.icns"
@@ -33,13 +34,14 @@ fi
 for sample in examples/*.rtf examples/*.leanword examples/*.json; do
   if [[ -f "$sample" ]]; then cp "$sample" "$bundle/Resources/"; fi
 done
-codesign --force --deep --sign - "$app_stage/LeanWord.app"
-codesign --verify --deep --strict "$app_stage/LeanWord.app"
+codesign --force --deep --sign - "$app_stage/LeanWrite.app"
+codesign --verify --deep --strict "$app_stage/LeanWrite.app"
 # Replace the bundle only after a successful build/sign, without overwriting
 # executable files that a running copy may still have mapped.
-if [[ -e dist/LeanWord.app ]]; then mv dist/LeanWord.app "$app_stage/previous.app"; fi
-if ! mv "$app_stage/LeanWord.app" dist/LeanWord.app; then
-  if [[ -e "$app_stage/previous.app" ]]; then mv "$app_stage/previous.app" dist/LeanWord.app; fi
+if [[ -e dist/LeanWrite.app ]]; then mv dist/LeanWrite.app "$app_stage/previous.app"; fi
+if ! mv "$app_stage/LeanWrite.app" dist/LeanWrite.app; then
+  if [[ -e "$app_stage/previous.app" ]]; then mv "$app_stage/previous.app" dist/LeanWrite.app; fi
   exit 1
 fi
-echo "Built dist/LeanWord.app (Lean core compiled through C)."
+if [[ -d dist/LeanWord.app ]]; then mv dist/LeanWord.app "$app_stage/renamed-from-LeanWord.app"; fi
+echo "Built dist/LeanWrite.app (Lean core compiled through C)."

@@ -5,80 +5,83 @@
 \usepackage{microtype,booktabs,tabularx,array,enumitem,xcolor,titlesec,graphicx}
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \definecolor{ink}{HTML}{203B53}
-\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={LeanWord: Extended preview guide},pdfauthor={LeanWord project}]{hyperref}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={LeanWrite: Extended preview guide},pdfauthor={LeanWrite project}]{hyperref}
 \usepackage{fancyhdr}
 \pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\textsc{LeanWord}}\fancyhead[R]{\small Extended preview / 20 November 2026}
+\fancyhead[L]{\small\textsc{LeanWrite}}\fancyhead[R]{\small Extended preview / 25 November 2026}
 \fancyfoot[C]{\thepage}
 \setlength{\headheight}{14pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
 \setlength{\emergencystretch}{1em}
 \setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
-\setcounter{tocdepth}{1}
+\setcounter{tocdepth}{2}
 \newcommand{\phase}[2]{\subsection*{Phase #1 --- #2}}
+\newcommand{\compareSources}[2]{\ {\small(\href{#1}{Google Docs}; \href{#2}{Microsoft Word}.)}}
 \begin{document}
 \thispagestyle{empty}
-{\color{ink}\Huge\bfseries LeanWord\par}
+{\color{ink}\Huge\bfseries LeanWrite\par}
 \vspace{0.15in}
 {\Large An spreadsheet tool written in Lean\par}
 \vspace{0.15in}
 {\large Extended implementation and roadmap\par}
-20 November 2026
+25 November 2026
 
 \textbf{Purpose.} Build a word processor in Lean and compile its application
 logic through Lean's C backend. A native macOS adapter supplies text layout,
 rendering, printing, dialogs, file access, and other desktop services.
 
-\textbf{Current delivery.} Version 0.3.1 is an extended preview with beta-testing fixes. It adds pages
-and PDF output; structured native documents; linked named styles, tables,
-images, contents and references; notes and review; a strict initial ODT profile;
-recovery, backups, templates, and JSON mail merge.
+\textbf{Current delivery.} Version 0.4.0 renames the app to LeanWrite, fixes the
+writing inset, and adds DOCX/ODT/TXT interchange and HTML export. A local Apple
+Pages bridge is implemented but awaits a successful desktop test. Existing
+structured editing, PDF output, recovery, and mail merge remain available.
 
 \textbf{Completion status.} Work was attempted across every remaining phase.
-\emph{All remaining phases are not finished.} Section 4 records implementations,
-acceptance evidence, and the remaining gaps. Broad Writer/ODT compatibility,
+\emph{All remaining phases are not finished.} Section 4 lists only the remaining
+implementation and acceptance work. Broad Writer/ODT compatibility,
 additional desktop platforms, IME and accessibility validation remain open.
 The GUI harness aborts in this managed session; no desktop pass is claimed.
 
 \textbf{Naming note.} The subtitle is preserved exactly as requested. This
 project is a word processor, not a spreadsheet. Writer's Quill remains selected;
-Folded Page remains archived in Section 5.
+Folded Page remains archived in Section 6.
 
 \tableofcontents
 \vfill
 \textbf{Start here}\par
-Quit the older app, open \path{dist/LeanWord.app}, then open
+Quit the older app, open \path{dist/LeanWrite.app}, then open
 \path{examples/Extended.leanword}. Use the native format for structured work.
 The Stage 2 app is retained separately at \path{dist/LeanWord-Stage2.app}.
 \newpage
 
 \section{User guide}
 \subsection*{Files, windows, and safe saving}
-Cmd+N creates an independent document window. Cmd+O opens RTF, LeanWord, or
-supported ODT files. Window switches documents. Cmd+S saves; Shift+Cmd+S opens
+Cmd+N creates an independent document window. Cmd+O opens native LeanWrite,
+RTF, DOCX, ODT, UTF-8 TXT, or supported single-file Pages documents. Window switches documents. Cmd+S saves; Shift+Cmd+S opens
 Save As. Save All processes changed documents. Opening the same file again
 reuses its window; Save As cannot overwrite another window's open document.
 Close (Cmd+W) and Quit (Cmd+Q) offer Save, Discard, and Cancel for changes.
 
-Choose \texttt{.leanword} for page settings, styles, tables, images, annotations,
+Choose \texttt{.leanwrite} (legacy \texttt{.leanword}/\texttt{.lword} also work) for page settings, styles, tables, images, annotations,
 fields, or review. It is a versioned JSON file containing Lean-generated RTF
-and validated metadata. RTF and ODT saves refuse unsupported content; they do
-not silently flatten it. Change the extension in Save As to choose the format.
+and validated metadata. RTF refuses unsupported content. DOCX/ODT/Pages are
+converted formats: complex structure and layout may be simplified. Change the
+extension in Save As to choose the format; ordinary Save retains the opened
+filename and format, including DOCX/ODT/Pages/TXT.
 Existing files receive a sibling \texttt{.bak} before atomic replacement. A
 failed backup prevents the save; a failed save leaves the document modified.
+Before replacing a foreign or externally changed converted file, choose
+\emph{Choose New Filename}, \emph{Overwrite}, or \emph{Cancel}. The first is
+the default. A saved-byte fingerprint detects later external edits; missing
+fingerprints conservatively trigger the same warning.
 
-The app bundles Lean and targets Apple Silicon macOS. Its deployment target is
-14.0; older OS installation compatibility has not been independently tested.
-The bundle is locally ad-hoc signed, not notarized. Stage 1 and Stage 2 backups
-remain in \texttt{dist/}. The guide is also available from Help.
+The app bundles Lean and targets Apple Silicon macOS 14 or later; older OS
+compatibility has not been tested. It is locally ad-hoc signed, not notarized.
+The guide is available from Help; earlier milestone bundles remain in \texttt{dist/}.
 
-\textbf{Building from source.} The private repository is
-\href{https://github.com/metegmark/leanword}{github.com/metegmark/leanword}.
-A fresh source checkout needs \texttt{make app}
-before opening \path{dist/LeanWord.app}. See the README for the pinned Lean
-toolchain and Xcode Command Line Tools requirements. Source distributions
-include tests, examples, icon assets, and these guides; application bundles
-and build caches are generated locally.
+\textbf{Building from source.} Use \texttt{make app} in a fresh checkout of
+\href{https://github.com/metegmark/leanword}{github.com/metegmark/leanword},
+then open \path{dist/LeanWrite.app}. The README lists the pinned Lean toolchain
+and Xcode tools. Bundles and build caches are generated locally.
 
 \subsection*{Everyday editing}
 Use the toolbar for fonts, half-point sizes from 1 to 200 points, RGB colors,
@@ -218,23 +221,34 @@ remain explicitly unsupported. Native files retain supported structure and are
 limited to 10 MB, 1000 annotations, 1000 pending revisions, and 100 named styles.
 All documents retain the 100,000-scalar and 256-font/color-table limits.
 
-ODT is an initial strict profile: paragraphs, spans, Unicode text, explicit
-spaces/tabs, fonts, half-point sizes, bold/italic/underline, sRGB colors, and
-alignment with default spacing/indents. Packages use stored or deflated ZIP entries;
-XML must be UTF-8 without DTDs/entities. Separate style files, inherited styles,
-images, tables, fields, page settings and review metadata are refused. Many ordinary
-Writer-created ODT files therefore remain unsupported. This is not broad Writer
-interoperability. Native files are the recommended working format.
+DOCX and ODT (OpenOffice/LibreOffice Writer's format) use macOS text converters,
+then Lean validates the imported runs. Text, common fonts, sizes, emphasis,
+colors, alignment and basic paragraph indents/spacing are mapped. Complex
+layout, tables, fields, images, links, notes and review metadata are not promised
+to survive. Imported attachments become ``[Image]'' text; exported note bodies
+become readable trailing text. Keep a native working copy for full app features.
+TXT uses UTF-8; HTML is export-only. Converted archives are bounded to 10 MB,
+128 entries and 10 MB expanded data. Encrypted files and unsupported packages
+fail without replacing the current document. Legacy strict Lean ODT commands
+remain available to the regression suite; desktop ODT uses the broader adapter.
+
+Pages conversion requires Apple Pages in /Applications and macOS Automation
+permission. A private local working copy is converted through DOCX; no service
+upload is implemented. Only single-file Pages documents are accepted; convert
+package documents to Single File in Pages first. The bridge is implemented, but
+this managed session returns macOS error -10822 when it tries to open Pages.
+Successful Pages import/export therefore remains unverified. Failed conversion
+leaves the target unchanged. Numbers spreadsheets are outside this scope.
 
 \newpage
 \section{Unit tests}
 {\small
 \textbf{Automated suite.} Run \texttt{make test}: Lean checks, executable protocol
 checks, the original native tests, extended native layout/interchange tests, and
-an independent ZIP/XML reader. All 359 checks pass: 164 Lean, 40 original protocol, 39 extended protocol,
-55 original native, 32 extended native, 28 controller-action checks, and one
-independent package check.
-The latest run is in \path{tmp/beta/all-tests.log}.
+an independent ZIP/XML reader. All 396 checks pass: 164 Lean, 40 original protocol, 39 extended protocol,
+11 new interchange protocol, 55 original native, 32 extended native,
+54 controller-action checks, and one independent package check.
+The latest run is in \path{tmp/leanwrite/test.log}.
 
 \begin{description}[style=nextline,leftmargin=0pt,labelwidth=0pt,labelsep=0pt,font=\bfseries,itemsep=3pt]
 \item[Existing regression coverage]
@@ -261,158 +275,705 @@ Production handlers run with simulated controls and the real Lean engine/rendere
 Coverage includes the reproduced font reset, dropdown event ordering, font undo
 and save/reopen, sizes, colors, alignment, Unicode selection, search/replace,
 window isolation, spelling toggling, and stale named-style capture. These checks
-are not mouse-driven desktop tests.
+are not mouse-driven desktop tests. New cases cover DOCX/ODT/TXT import and
+save, HTML export, native aliases, Unicode/font preservation, overwrite decisions,
+backup failures, and fingerprint invalidation after external edits. Eleven
+protocol cases exercise imported styling and transactional validation failures.
 \item[Independent interchange reader]
 Python's ZIP/XML libraries verify the exported ODT package and its text, bold,
 font size, and color. An additional odfpy reader loads the sample successfully.
 No OpenOffice/LibreOffice exchange pass is claimed: neither is installed here.
-\item[Performance and static analysis]
-A 90,000-character insert plus missing-text search takes about 0.04 seconds here
-(\path{tmp/phase-work/benchmark.json}); this is not a general latency guarantee.
-Clang's native analyzer reports no diagnostics.
 \end{description}
 
 \subsection*{Checks that still need a desktop or another platform}
 \texttt{make test-gui} now exercises the real font-control action, structured
 save/reopen, PDF preview, recovery,
-and spelling checks in addition to Stage 2. It aborts in this managed session
+spelling, and opening/resizing with a visible left margin in addition to Stage 2. It aborts in this managed session
 before reporting passing GUI checks. Run it in an ordinary macOS Terminal.
 Real print-panel behavior, keyboard/clipboard workflows, crash recovery UI,
 VoiceOver, IME composition, and installation remain unverified. Stage 1 alone
 was previously confirmed working by you. Linux/Windows desktop builds do not exist.
+
+\textbf{Universal proofs (25 November 2026).} \texttt{make test-proofs} freshly
+checks 71 public Lean theorems and audits their axioms; \texttt{make test} now
+includes this check. All 71 passed again after the interchange changes; no
+theorem was removed or weakened. They are separate from the 396 finite checks.
+The three targeted file checks in \texttt{tests/guarantees.py} also passed again.
+These results do not prove the new native converters, Pages automation or GUI.
 
 \texttt{make docs} compiles both PDFs. \texttt{make release} reruns docs/tests and
 packages a signed app ZIP plus SHA-256 checksum. Binary reproducibility and notarization are not claimed.
 
 \par
 }
-\section{Formal verification}
 \newpage
+\section{Formal verification}
+\begingroup\small
+\label{sec:verification}
+\subsection{What has been proved, in plain language}
+\label{sec:proofs-plain-language}
+A formal proof is a mathematical argument checked by Lean. It covers
+\emph{every input meeting its stated conditions}, rather than a few test examples.
+The checked theorems establish these guarantees about LeanWrite's editing code;
+several theorems support each bullet. The current audit includes 71 public
+theorems, including the limitation result explained in Section~\ref{sec:strong-guarantees}.
 
+\begin{itemize}[itemsep=3pt]
+\item \textbf{Selecting text does not rewrite your document.}
+The selection checker accepts exactly the ranges whose beginning and end are in
+the right order and inside the document. A successful selection leaves the text,
+formatting, notes, page settings, and undo/redo history unchanged.
+
+\item \textbf{Undo and redo fit together correctly.}
+When there is an action available to undo, undo followed immediately by redo
+restores the entire original editor state in memory. The reverse also holds
+when redo is available. Asking to undo or redo an empty history changes nothing.
+
+\item \textbf{The history bookkeeping follows its limits.}
+Recording a change to the document or its stored details clears the old redo
+list and keeps at most 100 earlier states. Undo and redo move states between
+the two lists without changing their combined number. If that total starts
+within 100, these operations and recording edits keep it within 100.
+
+\item \textbf{A rejected command keeps the previous editor state.}
+When the editing engine returns an error, the program's command-handling branch
+retains the state it had before the request and prepares an error reply.
+This proof is connected to the actual program entry point.
+
+\item \textbf{Replacing text preserves the surrounding characters.}
+Whenever the core replacement operation succeeds, the result contains exactly
+the old text before the selection, the inserted text, and the old text after it.
+For example, replacing three characters with five increases the length by two.
+The cursor ends just after the inserted text, inside the document, and the result
+stays within the 100,000-character limit. Paragraph formatting may also adjust.
+
+\item \textbf{Formatting does not change what you wrote.}
+Successful bold, italic, underline, font/size/color, paragraph-formatting, and
+named-style commands preserve every character, its order, and the text length.
+The proofs include Unicode text, such as accented letters and non-Latin writing.
+List conversion is excluded because it deliberately inserts or removes markers.
+
+\item \textbf{Making paragraph formatting consistent preserves the text.}
+The paragraph-normalization routine leaves all characters and their count alone.
+Its paragraph-copying helper also preserves inline choices such as bold, font,
+size, and color. Separate proofs show that building internal text from a string
+and extracting its plain text returns exactly the original string.
+
+\item \textbf{Moving notes and other attached markers keeps valid positions valid.}
+If the original marker ranges and the edit range are valid, the movement routine
+keeps surviving ranges ordered and inside the resized document. It preserves
+surviving markers' identities, types, text, and other stored details, and cannot
+create extra markers. This does not yet prove all rules for tracked revisions.
+
+\item \textbf{Several input checks enforce their stated restrictions.}
+The text checker's rule for hidden control characters is proved exactly.
+Accepted page settings have supported dimensions and leave at least one inch
+of body space in both directions; accepted markers point inside the document.
+Successful mail-merge batches have 1--1000 records, and successful record merges
+require tracked changes to be resolved and tracking turned off.
+
+\item \textbf{Marking a document saved preserves its contents and history.}
+Repeating that bookkeeping step has no further effect. It also clears the
+``unsaved changes'' flag \emph{assuming the encoded document details are nonempty}.
+That encoding assumption remains unproved. This is about the editor's saved-state
+record, not a proof that writing a file to disk always succeeds.
+\end{itemize}
+
+\textbf{What this means for you.} These are specific guarantees about the Lean
+editing code. They do not yet prove that the entire desktop app can never crash,
+that no information can leave the computer, or that every file saves and reopens
+perfectly. The detailed results and remaining work follow below.
+\newpage
+\subsection{Assessment of the three stronger guarantees}
+\label{sec:strong-guarantees}
+\textbf{Result: none of the three absolute claims is established.}
+This investigation adds nine kernel-checked theorems, bringing the inventory to
+71, and distinguishes proofs, finite experiments, and implementation limits.
+Those nine results came from the preceding proof investigation. The subsequent
+0.4.0 app changes were followed by a fresh successful audit of all 71 theorems.
+The new native file adapters are outside these theorem statements.
+
+\begin{itemize}[itemsep=8pt]
+\item \textbf{``Saving and loading always recovers the original.''}
+For \emph{document content}, a general RTF/native round-trip proof remains open.
+For \emph{every editor-state detail}, the claim is false: the native file omits
+selection and the style for newly typed text; reopening also starts a new history.
+\path{nativeFile_omits_selection}, \path{nativeFile_omits_typing}, and
+\path{no_full_snapshot_decoder} prove the selection/style omissions and the
+impossibility of recovering all snapshots from those files. The impossibility
+proof uses two valid selections on the same one-character document, both of which
+produce identical saved data. A decoder cannot know which one was original.
+This is intentional loss of editor state, not evidence of lost document text.
+
+A narrower positive result is now proved: every supplementary Unicode character
+(including emoji and many historic-script characters) is recovered exactly by
+the production RTF Unicode-unit decoder from its encoded high/low pair, starting
+with the default parser state. Five codec theorems establish the writer's escape
+formula, high-unit handling, equivalent signed-unit interpretation, pair decoding,
+and the combined character round trip. This does \emph{not} yet verify token
+parsing, complete files, styling, or native disk I/O.
+
+Three finite checks in \path{tests/guarantees.py} passed: styled multilingual RTF
+survived a local file write/read; a native sample preserved text, styling, page
+settings, and a comment while resetting selection/history; and rewriting a simple
+RTF changed its bytes while preserving its text. These use the actual compiled
+core and Python file I/O, not the native save dialog. They are tests, not proofs.
+
+The useful next theorem is: for every supported document, successful writing and
+reading of unchanged bytes with the same format/version preserves a defined
+projection of its text, formatting, and supported document metadata. It must
+state filesystem assumptions and the format's intentional omissions. Neither
+arbitrary external file changes nor storage failures can be excluded by a codec
+proof.
+
+\item \textbf{``The app never crashes.''}
+This is not proved. The new \path{select_succeeds_iff} establishes that a successful
+logical selection result exists exactly when its indices are valid. Existing
+proofs establish specific bounds, text preservation, and error-state retention.
+They do not establish safe execution of every parser, native callback, allocation,
+image decoder, framework, or generated C/runtime operation.
+
+Five isolated compiled-core probes, using nested JSON depths from 256 to 262,144,
+all exited normally. No desktop app was stress-tested, and no crash was reproduced
+by these probes. The results are recorded in \path{tmp/guarantees/nesting-probe.json};
+a passing finite stress test is not a universal crash-freedom proof. A defensible
+future claim needs bounded inputs, valid initial states, runtime/resource
+assumptions, and coverage of the native boundary.
+
+\item \textbf{``Data leaves only after saving on a network drive.''}
+This conflicts with supported workflows. Copy/Cut writes selected document text
+to the system clipboard (\path{native/App.m}, \path{native/Bridge.m}); Apple's
+\href{https://support.apple.com/en-gb/102430}{Universal Clipboard} can transfer
+copied content between devices. Print hands the document to the system print
+operation (\path{native/Features.m}); macOS supports
+\href{https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac}{network printers}.
+Neither workflow requires a network-drive save. These are identified permitted
+paths, not a claim that this session transmitted any document off the computer.
+
+To establish the requested rule, a local-only mode would need to enforce it across
+clipboard transfer, network printing, external links, OS services, and synchronized
+storage, with an explicit model of the native and OS boundaries. The new Pages bridge additionally hands a working copy to Apple Pages.
+No whole-app information-flow proof was added. Pure Lean editing functions alone
+do not constrain the operating system's behavior.
+\end{itemize}
+\newpage
+\subsection*{(a) Things already formally verified}
+\textbf{71 public theorems now pass Lean's kernel checker.}
+They import the production implementation and quantify over arbitrary inputs
+satisfying the hypotheses written in each theorem. They are not additional test
+fixtures. Nine new results assess the stronger requests in Section~\ref{sec:strong-guarantees},
+including a formal impossibility result about omitted editor state.
+The source is \path{LeanWord/Proofs.lean}; the complete theorem inventory,
+axiom dependencies, toolchain version, and source hashes are in
+\path{verification.json}. Private supporting lemmas are not included in the count.
+
+\begin{itemize}[itemsep=5pt]
+\item \textbf{Ranges and selection.} \path{checkRange_iff} proves that checking
+$[a,b)$ succeeds exactly when $a\leq b\leq |d|$. Invalid ranges reject.
+\path{select_spec} proves successful selection preserves the document, page,
+annotations, revisions, styles, tracking, IDs, history, saved state, and font
+catalogue, while setting the requested bounds. A separate lemma justifies the
+selection operation's typing-style index choices.
+\item \textbf{Undo, redo, and history.} With a nonempty relevant stack,
+\path{undo_redo} and \path{redo_undo} restore the \emph{entire editor}, stronger
+than the proposed snapshot-only claim. Empty-stack operations are identities.
+A changed commit uses the actual document/metadata change predicate, clears redo,
+retains at most 100 past snapshots, and can undo to the previous snapshot.
+Undo/redo preserve saved state and the font catalogue. They conserve total past
+plus future length; commits preserve its 100-snapshot bound when initially valid.
+\item \textbf{Rejected commands.} \path{main_uses_dispatch} connects a
+continuation specification to the complete existing \path{Main.lean} by
+definitional equality. \path{rejected_command_preserves_state} proves its error
+branch passes the original editor and error reply to the output continuation.
+The success branch uses the returned editor. This is an entry-point transition
+result, not a guarantee that stdout or the operating system cannot fail.
+\item \textbf{Replacement text and bounds.} For every successful
+\texttt{replaceRich}, the new length is $|d|-(b-a)+n$, both selection bounds are
+$a+n$, and the selection and 100,000-character cap hold. The exact output
+character sequence is the old prefix, inserted characters, then old suffix.
+Invalid ranges and oversized results reject. Paragraph normalization preserves
+all characters and length; paragraph attributes may intentionally change.
+\item \textbf{Annotation movement.} Boundary movement is monotone and stays
+within the new document length under valid edit bounds. Surviving annotations
+retain their IDs, kinds, text, data, and levels; their number cannot increase.
+\path{moveAnnotations_bounds} proves ordered, bounded output ranges when every
+original annotation range and the edit range are valid. It includes insertion
+at table anchors and the special treatment of paragraph-ending anchors.
+\item \textbf{Formatting and Unicode.} Successful bold/italic/underline,
+inline-patch, paragraph-patch, and named-style \emph{commands} preserve the entire
+character sequence, plain text, and length, including arbitrary Unicode.
+The loop proofs import the real operations. List conversion is excluded.
+Other lemmas establish plain-text construction round trips, character counts,
+paragraph-copy preservation of inline attributes, and style-setting idempotence.
+\item \textbf{Validation gates.} Text validation has an exact accepted-character
+specification. Accepted pages have the supported dimensions and leave the
+required 72-point body space. Accepted annotations have in-bounds ranges.
+Successful merge batches have 1--1000 records; successful record merges require
+resolved revisions and disabled tracking. These are selected gates, not complete
+parser, annotation, or merge-correctness proofs.
+\item \textbf{Saved state, with one explicit assumption.} Marking saved preserves
+the current snapshot, history, and font catalogue and is idempotent.
+\path{markSaved_clean} proves a clean dirty flag \emph{provided the current
+serialized metadata is nonempty}. The pinned library's \texttt{Json.compress}
+is partial/opaque to the kernel, so its nonempty-output property has not been
+proved. No serialization axiom was added to hide this remaining obligation.
+\end{itemize}
+
+\textbf{Reproduction and trust boundary.} Run \texttt{make test-proofs}, also
+included in \texttt{make test}. The checker freshly compiles all six production
+Lean modules and \texttt{Main}, then the proofs, using the pinned toolchain and
+warnings as errors. Every public theorem is audited with \texttt{\#print axioms};
+only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} are allowed.
+No admitted proof or application axiom occurs in the audit. Source changes during
+the check reject the evidence. These are Lean-source results; they do not certify
+the C compiler/runtime, AppKit, filesystem, or whole-application safety.
+\newpage
+\subsection*{(b) Remaining candidate properties, ranked by value and expected effort}
+The easiest original candidates are now proved above. The following list keeps
+unfinished obligations and makes partial coverage explicit. Further work should
+use production definitions and preserve the same fresh-build/axiom audit.
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=8pt]
+\item \textbf{Precise formatting effects and access safety. High value; medium.}
+Character preservation is proved for all four formatting command families.
+Next prove that only permitted formatting fields change, outside-range styles
+are preserved where appropriate, and every array access is in bounds from valid
+entry states. Paragraph normalization deliberately affects a whole paragraph.
+Logical preservation results alone do not rule out a runtime panic on malformed
+states. Earlier direct field-preservation proof attempts were not completed;
+no unfinished theorem is included in the checked module.
+
+\item \textbf{Complete editing invariants. High value; medium.}
+Replacement lengths, characters, carets, size limits, boundary movement, and
+annotation bounds are proved. Extend these to revision ranges, nonoverlap,
+stable/unique IDs, supported styles, and the consistency of tracking metadata.
+Prove these properties through undo/redo and arbitrary finite accepted command
+sequences. Distinguish valid states from arbitrary deserialized records.
+
+\item \textbf{Unconditional clean saved state. High value; medium to hard.}
+Discharge the nonempty-metadata hypothesis of \path{markSaved_clean}.
+The present JSON compressor is an opaque partial library function: a normal
+unfold-and-induct argument cannot inspect its implementation. A verified total
+serializer with a justified implementation connection, or a small saved-state
+representation change, would provide a better proof boundary. Neither change
+was made during this proof pass.
+
+\item \textbf{Semantic save/reopen round trips. Very high value; hard.}
+On a precisely defined supported/canonical subset, prove RTF/native reading after
+writing preserves intended persistent content. State the semantic projection:
+native reading resets selection; RTF normalizes bytes and lacks native metadata.
+Cover styles, notes, revisions, and IDs, and refine the subset with counterexamples
+before claiming a full round trip. The text-construction round trip proved above
+is not an RTF or native-file round trip.
+
+\item \textbf{Complete parser and protocol invariants. Very high value; hard.}
+Extend the proved validation gates to all metadata limits, duplicate IDs,
+Unicode/UTF-16 conversion, RTF nesting, ODT depth, and subsequent array-access
+preconditions. Establish validity of every accepted command and file. Resource
+bounds must include allocations before rejection: \texttt{Main.lean} reads an
+entire line before checking its byte limit. Neither that limit nor a total Lean
+function establishes bounded peak runtime memory.
+
+\item \textbf{Search, replace-all, and literal merge. High value; medium to hard.}
+Prove search results exactly implement the chosen case-sensitive or one-to-one
+lowercase comparison, with ordered in-bounds matches. Prove replace-all processes
+nonoverlapping original matches, preserves other characters, and is one undoable
+edit. Prove merge values are literal, never recursively expanded. Record-count
+and tracking gates are already proved; literal substitution and failure-before-
+publication are not. The publication claim also needs the native staging code.
+
+\item \textbf{Save/recovery failure policy. Very high value; hard across the boundary.}
+Model backup, write, acknowledgment, and recovery effects. A failed backup must
+prevent replacement; an unsuccessful save must not mark the document saved.
+Under explicit filesystem atomicity assumptions, recovery should provide an
+intact old or new snapshot. The entry-point rejection theorem does not establish
+this native filesystem policy, or recover edits after the last recovery snapshot.
+\end{enumerate}
+
+\textbf{Sibling examples.} LeanEdit's save-conflict and byte-preservation proofs,
+and LeanCalc's navigation/history and restricted evaluation proofs, remain useful
+patterns. The earlier sibling review is background evidence, not a LeanWrite
+guarantee. This pass adds independent proofs tied directly to LeanWrite and does
+not modify either sibling project.
+\newpage
+\subsection*{The two proposed whole-application guarantees}
+\textbf{``The app will never crash.'' Very high value; not an unconditional claim.}
+A useful first target is: for every valid state and allowed request, a modeled
+transition either returns a valid next state or a handled error, with no
+out-of-bounds access or unhandled failure. Establish this per operation and
+compose it over arbitrary finite command sequences. Where termination or
+resource bounds matter, include explicit input sizes, fuel, and memory
+assumptions. Proofs of logical return values alone do not rule out runtime
+panics from bang-indexing (\texttt{[i]!}).
+
+The complete program also includes Objective-C/C, the Lean runtime/compiler,
+AppKit/PDFKit, XML/ZIP and image decoding, subprocess pipes, and filesystem APIs.
+Native exceptions, allocation failure, framework defects, process termination,
+and hardware/OS failures fall outside an ordinary Lean document-model proof.
+The prior GUI harness abort is additional reason not to claim whole-app
+crash-freedom. End-to-end assurance would need a modeled native boundary,
+justified implementation correspondence, resource limits, and continuing
+failure-injection/desktop tests. A precise conditional guarantee is feasible;
+``never crashes under any circumstances'' is not established.
+
+\textbf{``No information leaves this computer, except an explicit network/cloud
+save.'' Very high value; easy core lemmas, difficult whole-app enforcement.}
+The pure \texttt{handle} function maps an editor state and JSON command to
+either an error or a new-state/response pair. \texttt{Main.lean} sends the
+response through stdout to the native process. This separation is a promising proof boundary. The inspected app has
+no explicit HTTP client/socket implementation, but that is a source observation,
+not a non-disclosure theorem.
+
+The proposed exception for saves is too narrow for the current app:
+\begin{itemize}
+\item Copy/Cut writes document content to \texttt{NSPasteboard.generalPasteboard}.
+Apple's \href{https://support.apple.com/en-ug/102430}{Universal Clipboard}
+can transfer copied content to another device when enabled, without a file save.
+\item Printing delegates to the system print operation, which can target a
+network printer. External links are passed back to AppKit's default link
+handling; following one can open a browser and disclose its URL.
+\item Spelling, input methods, accessibility services, and other OS integrations
+must be audited as information-flow boundaries. Their use is not evidence that
+LeanWrite actually transmitted document text during this review.
+\item Saved files, backups, and recovery copies may be exposed through synced
+folders, redirected paths, external backup software, or other local processes.
+A local-looking filename does not prove the underlying volume is local.
+\end{itemize}
+
+\textbf{A precise candidate policy:} in a defined local-only mode, no app-initiated
+off-machine communication or delegation to an uncontrolled exporter is allowed
+without a matching, explicit export authorization naming the destination and
+data. Protected data includes document text, filenames, metadata, and diagnostics. If only network/cloud \emph{saves} are allowed, remote printing, external
+link dispatch, clipboard synchronization, and transmitting OS services must be
+blocked or placed behind additional permissions. No such mode was added here.
+
+Model an event trace for file writes, IPC, clipboard, printing, and URL/service
+calls. Prove each transition respects the authorization rule, then prove it for
+all reachable traces. Add a noninterference property: changing private document
+content cannot change the unauthorized external observations. Pure-core proofs
+are a tractable start, inspired by LeanCalc's restricted no-effects theorem.
+The complete result still depends on the native adapter, enforced OS controls,
+volume resolution, and an explicit threat model; packet monitoring alone would
+be evidence, not a universal proof.
+\endgroup
+\newpage
 \section{Staged road map}
-The original sequence and acceptance criteria remain below. Your request
-expanded this work across Phases 3--8. A working feature and an unperformed
-acceptance check are distinguished here; \textbf{the whole roadmap is not complete}.
+Only unfinished implementation and acceptance work is listed below. Original
+phase numbers are retained so earlier references remain useful. Complete each
+phase's remaining checks before proceeding to the next.
 
-\phase{1}{Minimal RTF word processor}
-\textbf{Status: delivered; user-confirmed working.} Native text editing,
-clipboard, undo/redo, basic formatting, safe RTF open/save, Lean-to-C build, and
-initial tests. \textbf{Exit check:} supported text/styles survive editing and
-save/reopen; unsupported input and failed saves preserve existing data.
+\phase{2}{Everyday editing: desktop acceptance}
+Validate search/replace, font and paragraph controls, lists, rich clipboard,
+keyboard shortcuts, and independent document windows in an ordinary macOS GUI
+session. Exercise real selection and focus changes and fix any workflow defects.
 
-\phase{2}{Everyday editing and broader RTF support}
-\textbf{Status: implemented; automated regressions pass.} Search/replace,
-fonts, sizes, colors, paragraphs, basic lists, rich clipboard, independent windows,
-and independent Cocoa RTF checks. \textbf{Exit check:} round trips, replacements,
-history and window isolation pass. Desktop validation beyond Stage 1 remains open.
-
-\phase{3}{Pages, printing, and PDF export}
-\textbf{Status: implemented; automated layout checks pass; desktop acceptance open.}
-Page dimensions/margins, pagination, explicit breaks, running headers/footers,
-page numbers, PDFKit preview, printing, and PDF export are implemented. Layout is
-separate from the Lean snapshot; preview/export/print share the generated PDF.
-\textbf{Exit check:} tested PDFs have expected pages, geometry, and text; rendered
-samples are inspected. Print-panel/printer behavior and preview UI need the desktop.
-Font availability is a documented layout dependency. The editing canvas is continuous.
+\phase{3}{Pages, printing, and PDF: desktop acceptance}
+Validate PDF preview controls, the native print panel, and output to a real
+printer. Check pagination with the fonts installed on the target Mac.
 
 \phase{4}{Structured documents}
-\textbf{Status: basic implementation delivered; broader structural behavior open.}
-Versioned native persistence stores linked named paragraph/character styles,
-headings, fixed-grid tables, inline images with caption/alt text, links, bookmarks,
-generated contents, and text references. Structured edits are undoable; field updates
-are explicit and tested; supported metadata survives native save/reopen.
-\textbf{Exit check remaining:} desktop workflows, automatic/page-number fields,
-advanced table editing, floating image placement/captions, and structured clipboard.
-Simple captions currently print in an appendix. Native saves are lossless for the
-supported model; RTF/ODT refuse unsupported structure.
+\begin{itemize}
+\item Validate structured editing, field updates, undo/redo, and save/reopen
+through the desktop UI.
+\item Add automatic field updates and page-number fields.
+\item Expand table editing and floating image placement/captions.
+\item Implement structured clipboard interchange.
+\end{itemize}
 
 \phase{5}{OpenDocument interoperability}
-\textbf{Status: partial.} A strict initial text/formatting profile is implemented,
-with Lean XML interpretation/serialization and bounded native ZIP/XML transport.
-The corpus includes independent compressed input and an independent reader of output.
-\textbf{Exit check remaining:} exchange against OpenOffice Writer and another
-full document application; mappings for external/inherited styles, page structure,
-tables, images/assets, and review content. The current importer deliberately refuses
-many ordinary Writer files instead of discarding unimplemented content.
-The package and XML profile follows the
-\href{https://docs.oasis-open.org/office/OpenDocument/v1.3/OpenDocument-v1.3-part2-packages.html}{OASIS package specification}
-and \href{https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html}{ODF schema}.
-\newpage
+\begin{itemize}
+\item Expand mappings for external/inherited styles, page structure, tables,
+images/assets, and review content.
+\item Build a Writer-generated compatibility corpus and test exchanges with
+OpenOffice Writer and another full document application.
+\item Check that supported content survives import, editing, and export,
+and that unsupported content is reported without silent loss.
+\end{itemize}
 
 \phase{6}{Long documents and review}
-\textbf{Status: initial implementation; full acceptance remains open.}
-Stable IDs support footnotes/endnotes, navigation sections, bookmarks/references,
-comments, tracked text replacements, and undoable acceptance/rejection. Footnotes
-print on the reference page; endnotes print in an appendix. System spelling is exposed.
-\textbf{Exit check remaining:} broader long-document corpus, real spelling/IME
-workflows, tracked formatting, overlapping revisions, revision authors/dates,
-bibliographies, page references, automatic numbering, and independent section layouts.
-Current tests verify unrelated text survives review and anchors move across edits.
+\begin{itemize}
+\item Exercise a broader long-document corpus and real spelling/IME workflows.
+\item Add tracked formatting, overlapping revisions, and revision authors/dates.
+\item Add bibliographies, page references, automatic numbering, and independent
+section layouts.
+\end{itemize}
 
-\phase{7}{Reliability, accessibility, and distribution}
-\textbf{Status: partial.} Atomic saves, previous-version backups, ten-second
-recovery copies, separate recovery opening, bounded files/history, a large-text
-benchmark, native accessibility labels, an expanded GUI harness, and a release
-ZIP/checksum recipe are implemented. Automated tests cover failed writes/backups
-and restoring a persisted snapshot after forced engine termination.
-\textbf{Exit check remaining:} full application crash/restart UI, crash timing and
-power-loss scenarios, VoiceOver, keyboard audits, complete IME composition,
-installation/notarization, and additional operating-system frontends. The Lean
-engine is platform-oriented portable code; no untested Linux/Windows build is
-reported as working. The present app is macOS-only.
-
-\phase{8}{Writer parity against a defined checklist}
-\textbf{Status: inventory and initial candidates implemented; no parity claim.}
-Everyday writing is the working priority while the optional scope preference
-remains unspecified. Templates and literal JSON mail merge now work. This checklist
-uses the \href{https://www.openoffice.org/product/writer.html}{official Writer feature overview}
-as a reference; it is not a claim to reproduce the complete office suite.
-
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.65in}X@{}}
-\toprule Capability & Current evidence / remaining work \\
-\midrule
-Text, formatting, history & Implemented; automated checks pass. Desktop acceptance remains open. \\
-Pages, printing, PDF & Shared PDF layout tested; printer and preview UI remain unverified. \\
-Styles, tables, images & Basic native structures tested; advanced layout/editing/interchange open. \\
-Contents and references & Explicit update is undoable; automatic page fields and indexes open. \\
-Footnotes, review & Basic native semantics tested; richer revision and long-document behavior open. \\
-Templates and mail merge & Native templates and JSON batches implemented/tested; CSV/data-source integrations open. \\
-ODT compatibility & Narrow profile tested; broad Writer exchange open. \\
-Equations and indexes & Not implemented. No math layout engine or generated term index. \\
-Advanced fields/formats & Not implemented: DOCX, bibliography fields, conditional/numbered fields, PDF/A and advanced PDF options. \\
-Cross-platform/accessibility & macOS adapter only; full accessibility/IME and other OS acceptance open. \\
-\bottomrule
-\end{tabularx}
-
-\textbf{Exit check:} define the agreed parity subset, associate each capability
-with an acceptance test and compatibility result, and close all gaps in that
-subset. That exit check has not been met. A useful editor preview is delivered;
-the remaining work above has not been relabeled as complete.
 \newpage
+\phase{7}{Reliability, accessibility, and distribution}
+\begin{itemize}
+\item Publish the current source and rename the private GitHub repository from
+\texttt{leanword} to \texttt{leanwrite}. GitHub authentication and repository
+access were restored on 27 November; publication is in progress.
+\item Validate full-application crash/restart recovery through the UI, including
+crash timing and power-loss scenarios.
+\item Complete VoiceOver, keyboard navigation, and IME composition audits;
+fix any issues found.
+\item Validate installation and complete notarization.
+\item Implement and validate additional operating-system frontends.
+\end{itemize}
 
-\subsection*{Build strategy and implementation boundary}
-Lean owns the document model, transformations, validation, search, history,
-native-file schema, RTF, ODT document semantics, fields, revision rules, and merge
-substitutions. Lake's C backend compiles the engine; generated C is build output.
-AppKit supplies attributed rendering, text layout, pagination, PDF drawing,
-printing, dialogs, spelling, accessibility integration, clipboard, and file I/O.
-The native ZIP/XML adapter performs container decoding; Lean decides which ODT
-constructs have supported document semantics. The two processes exchange local JSON.
+\phase{8}{Remaining Writer capabilities and parity acceptance}
+Define the intended Writer parity subset, then implement and validate the
+remaining capabilities in that subset:
+\begin{itemize}
+\item CSV and other data-source integrations for mail merge.
+\item Equation layout and generated term indexes.
+\item Validate complex DOCX/ODT compatibility and successful Pages automation
+in an ordinary macOS session; extend fidelity beyond basic text/formatting.
+\item Bibliography, conditional, and numbered fields.
+\item PDF/A and advanced PDF export options.
+\end{itemize}
+Associate every capability in the agreed subset with an acceptance test and
+compatibility result. Close the relevant gaps from Phases 2--7 before declaring
+that subset complete.
 
-The pinned toolchain is Lean 4.35.0-rc3. The
-\href{https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/}{Lake documentation}
-describes the C backend and build process. Compiling through C is not itself a
-proof of correctness. Formal specifications and proof searches remain deferred;
-Section 3 is intentionally blank.
+\newpage
+\section{Comparison with Google Docs and Microsoft Word}
+\begingroup\small
+\label{sec:comparison}
+\textbf{Scope: 25 November 2026; LeanWrite 0.4.0.} ``Missing from Word'' in the
+request is interpreted as \emph{missing from LeanWrite}. The remaining-gap bullets describe
+capabilities offered by both comparison products and absent from LeanWrite.
+Section 5.3 now records the implemented I/O work and its remaining limitations. Where LeanWrite has a simpler base
+feature, the bullet identifies only the missing extension.
 
-\textbf{Next acceptance priorities.} First exercise the extended app on the
-desktop and fix any workflow defects. Then expand ODT using a Writer-generated
-corpus and another full reader. Follow with structured clipboard/table editing,
-long-document/review stress tests, and accessibility/IME checks. Additional desktop
-platforms and the remaining Writer candidates need separate implementation and
-validation. This is the remaining work, not a permission request or a declaration
-that the full project is finished.
+Google Docs means its desktop web editor and documented Google Workspace
+integrations. Microsoft Word means the Microsoft 365 product family, including
+its full desktop editor; several features are desktop-only, and the web/mobile
+editions are not interchangeable. Cloud collaboration requires the relevant
+account/storage service. AI and some integrations require an eligible plan and
+may depend on rollout, language, or administrator settings. The links are
+vendor documentation, not results of hands-on testing of those products.
 
+\textbf{Already shared, so not counted as missing:} ordinary text editing,
+basic font/paragraph formatting, literal find/replace, undo/redo, hyperlinks,
+bookmarks, basic tables/images, headings, simple contents, footnotes, comments,
+tracked text edits, printing/PDF export, and templates. LeanWrite supports these
+to differing degrees. Its interchange fidelity remains limited;
+matching a file extension does not imply matching content fidelity. Features
+below are a comparison inventory, not an instruction to add cloud services.
+
+\setcounter{subsection}{2}
+\subsection{Input/output and file support}
+\textbf{Implemented in 0.4.0; no longer wholly missing.}
+\begin{itemize}
+\item \textbf{DOCX and OpenDocument text (.odt): open and save.}
+Basic text and formatting pass the new controller tests. Common complex
+structures and layout remain conversion gaps; native files preserve the app's
+full document model. This is not a claim of lossless Word/Writer interchange.
+\compareSources{https://support.google.com/docs/answer/9406611?hl=en}{https://support.microsoft.com/en-us/office/collab-files/learn-about-file-formats}
+\item \textbf{TXT and HTML export.} Save As accepts UTF-8 TXT and HTML;
+TXT can also be opened. HTML is export-only. Both exports passed automated
+checks. Notes are rendered as trailing text; TXT removes formatting.
+\compareSources{https://developers.google.com/workspace/drive/api/guides/ref-export-formats}{https://support.microsoft.com/en-au/word/file-formats-for-saving-documents}
+\item \textbf{Apple Pages: additional requested format.} The local bridge
+uses installed Apple Pages and a private DOCX working copy. It requires macOS
+Automation permission and a single-file Pages document. The integration could
+not complete here (macOS error -10822); successful desktop exchange is still
+an acceptance task. This is not listed as a feature shared by Docs and Word.
+\item \textbf{Save and overwrite protection.} Save retains an opened file's
+name and format. Foreign or externally changed converted files trigger a
+warning that information may be lost, with Choose New Filename as the default,
+plus Overwrite and Cancel. Backups precede replacement. A SHA-256 fingerprint
+in a file attribute detects changed saved bytes; it is a conservative warning
+mechanism, not proof of authorship. Failed conversion/backup preserves the target.
+\end{itemize}
+The request's ``LeanCalc'' was interpreted as LeanWrite, and ``numbers'' as an
+example of a nonnative format, not a request to edit spreadsheets. Legacy native
+extensions remain readable. Broad round-trip fidelity remains unproved.
+
+\newpage
+\subsection*{Collaboration, sharing, and review}
+\begin{itemize}
+\item \textbf{Simultaneous coauthoring.} Docs supports shared editing; Word
+supports coauthoring through its cloud document services. Both show other
+participants' work. LeanWrite's separate windows are independent local editors,
+not a shared multi-user session.
+\compareSources{https://support.google.com/docs/answer/49114?hl=en}{https://support.microsoft.com/en-us/word/training/share-and-collaborate-with-word-for-the-web}
+\item \textbf{Share links and access roles.} Both provide invitation/link-based
+sharing with viewing and editing permissions through their storage services.
+LeanWrite has no account, sharing-link, or collaborator-permissions interface;
+sending a saved file elsewhere is an external workflow.
+\compareSources{https://support.google.com/docs/answer/9310150?hl=en}{https://support.microsoft.com/en-us/word/training/share-and-collaborate-with-word-for-the-web}
+\item \textbf{Browsable cloud version history.} Docs and cloud-stored Word
+files offer earlier versions that can be inspected and restored. LeanWrite has
+undo history, one previous-file backup, and recovery snapshots, but no persistent
+version-history browser or author-attributed revision timeline.
+\compareSources{https://support.google.com/docs/answer/190843?hl=en}{https://support.microsoft.com/en-us/word/word-features-comparison-word-for-the-web-vs-desktop.}
+\item \textbf{Comment conversations and mentions.} Both support replies and
+addressing collaborators in comments. LeanWrite's comments are local annotations;
+there are no conversation threads, collaborator mentions, or notifications.
+\compareSources{https://support.google.com/docs/answer/9310150?hl=en}{https://support.microsoft.com/en-us/word/training/share-and-collaborate-with-word-for-the-web}
+\item \textbf{Compare two document versions.} Docs creates a comparison with
+suggested edits; desktop Word creates a marked comparison. LeanWrite can track
+edits as they occur but cannot compare two independently edited files and
+construct a change set.
+\compareSources{https://support.google.com/docs/answer/18512262?hl=en}{https://support.microsoft.com/en-gb/word/compare-document-differences-using-the-legal-blackline-option}
+\end{itemize}
+\newpage
+\subsection*{Tables and structured data}
+\begin{itemize}
+\item \textbf{Interactive row/column sizing.} Both provide controls for
+individual table dimensions. LeanWrite uses a fixed grid with equal-width columns;
+there is no per-column resize UI or stored set of individual column widths.
+\compareSources{https://support.google.com/docs/answer/1696711?hl=en}{https://support.microsoft.com/en-us/word/resize-a-table-column-or-row}
+\item \textbf{Merge and split cells.} Both can create spanning cells and split
+cells. LeanWrite's table annotation stores a rectangular row/column count and
+newline-delimited cell contents; merged-cell topology is not represented.
+\compareSources{https://support.google.com/docs/answer/1696711?hl=en}{https://support.microsoft.com/en-gb/word/merge-or-split-cells-in-a-table}
+\item \textbf{Cell backgrounds and configurable borders.} Both support table
+cell styling beyond the text itself. LeanWrite renders its basic table grid but
+has no per-cell fill/border-style model or corresponding editing controls.
+\compareSources{https://support.google.com/docs/answer/1696711?hl=en}{https://support.microsoft.com/en-gb/office/security-privacy/set-or-change-table-properties}
+\item \textbf{Repeating header rows.} Both can repeat a table's heading rows
+on subsequent pages. LeanWrite paginates table rows but has no header-row marker
+or repeat-header behavior in its table model/layout.
+\compareSources{https://support.google.com/docs/answer/1696711?hl=en}{https://support.microsoft.com/en-gb/word/repeat-table-header-on-subsequent-pages}
+\end{itemize}
+
+\subsection*{Charts, diagrams, and images}
+\begin{itemize}
+\item \textbf{Data-backed charts.} Docs inserts charts from Sheets; desktop
+Word provides charts using its Excel integration. Labels, series, and values
+remain editable through the associated data tools. LeanWrite can insert a chart
+as a PNG/JPEG, but that is a static picture, not an editable chart object.
+\compareSources{https://support.google.com/docs/answer/7009814?hl=en}{https://support.microsoft.com/en-us/word/present-data-in-a-chart}
+\item \textbf{Spreadsheet-linked content.} Docs supports linked Sheets charts
+and tables with an update command; Word supports linked Excel content.
+LeanWrite has no spreadsheet connection, source-data link, or refreshable
+spreadsheet object. Its JSON mail merge produces separate documents.
+\compareSources{https://support.google.com/docs/answer/7009814?hl=en}{https://support.microsoft.com/en-us/excel/insert-a-chart-from-an-excel-spreadsheet-into-word}
+\item \textbf{Editable drawings, shapes, and text boxes.} Docs provides a
+Drawing editor; Word supplies shape/text-box tools. LeanWrite has no drawing
+canvas or editable vector/text-box objects; importing a rasterized drawing
+cannot preserve those editing capabilities.
+\compareSources{https://support.google.com/docs/answer/179740?hl=en}{https://support.microsoft.com/en-us/word/set-text-direction-and-position-in-a-shape-or-text-box-in-word}
+\item \textbf{Image cropping and rotation.} Both offer image-editing controls.
+LeanWrite accepts embedded PNG/JPEG and a display width, but has no crop rectangle
+or rotation controls stored in the document. Images must be prepared elsewhere.
+\compareSources{https://support.google.com/docs/answer/4600160?hl=en}{https://support.microsoft.com/en-us/office/graphics-visuals/crop-a-picture-in-office}
+Rotation: \href{https://support.google.com/docs/answer/97447?hl=en}{Docs image options};
+\href{https://support.microsoft.com/en-us/word/rotate-or-flip-a-text-box-shape-wordart-or-picture-in-word}{Word rotation controls}.
+\item \textbf{Floating pictures with text wrapping.} Both place images beside,
+behind, or in front of flowing text. LeanWrite's image model is inline; arbitrary
+anchored placement and wrap contours are absent.
+\compareSources{https://support.google.com/docs/answer/97447?hl=en}{https://support.microsoft.com/en-gb/word/wrap-text-and-move-pictures-in-word}
+\end{itemize}
+\newpage
+\subsection*{Typography, lists, and page layout}
+\begin{itemize}
+\item \textbf{Multiple text columns.} Both can flow document text through
+columns and use column breaks. LeanWrite has one text flow; a table containing
+text is not equivalent to column layout.
+\compareSources{https://support.google.com/docs/answer/7029052?hl=en}{https://support.microsoft.com/en-us/word/word-features-comparison-word-for-the-web-vs-desktop.}
+\item \textbf{Independent section layouts.} Both support section breaks and
+section-specific page formatting. LeanWrite's navigation-section annotations
+name ranges but do not provide independent margins, orientation, or
+headers/footers for those ranges.
+\compareSources{https://support.google.com/docs/answer/11526892?hl=en}{https://support.microsoft.com/en-us/word/insert-a-section-break}
+\item \textbf{Structured multilevel numbering.} Both have nested lists with
+numbering controls. LeanWrite inserts literal markers and hanging indents, with
+basic Return continuation. It has no persistent multilevel list structure or
+automatic renumbering of existing items after arbitrary edits.
+\compareSources{https://support.google.com/docs/answer/3300615?hl=en}{https://support.microsoft.com/en-gb/word/define-new-bullets-numbers-and-multilevel-lists}
+\item \textbf{Superscript, subscript, strikethrough, and text highlighting.}
+Both offer these text-formatting choices. LeanWrite's stored inline style has
+bold/italic/underline, font, size, and foreground color, but lacks these additional
+attributes. Review highlighting is not user-defined persistent text highlighting.
+\compareSources{https://support.google.com/docs/answer/179738?hl=en}{https://support.microsoft.com/en-us/word/format-your-word-document}
+See also \href{https://support.google.com/docs/answer/1663349?hl=en}{Docs highlighting}.
+\item \textbf{Paragraph pagination controls.} Both support keeping a heading
+with its next paragraph, keeping paragraph lines together, and avoiding isolated
+first/last lines. LeanWrite exposes paragraph spacing and explicit page breaks,
+but has no stored keep-with-next, keep-together, or widow/orphan settings.
+\compareSources{https://support.google.com/docs/answer/1663349?hl=en}{https://support.microsoft.com/en-us/word/keep-text-together-in-word}
+\end{itemize}
+
+\subsection*{Equations, citations, and long-document references}
+\begin{itemize}
+\item \textbf{Editable mathematical equations.} Both have equation-entry tools
+for structured mathematical notation. LeanWrite can display ordinary Unicode
+symbols or an equation image, but has no editable equation object or math layout
+engine.
+\compareSources{https://support.google.com/docs/answer/160749?hl=en}{https://support.microsoft.com/en-gb/word/training/write-an-equation-or-formula}
+\item \textbf{Citation sources and generated bibliographies.} Both maintain
+source records and generate citations/bibliographies in supported styles such
+as APA or MLA. LeanWrite's footnotes and bookmarks do not provide source records,
+citation styles, or bibliography generation.
+\compareSources{https://support.google.com/a/users/answer/10993081?hl=en}{https://support.microsoft.com/en-us/word/add-citations-in-a-word-document}
+\item \textbf{Page-numbered tables of contents.} Both can generate a contents
+list with page references and refresh it after layout changes. LeanWrite can
+regenerate heading text, but its contents fields have no layout-derived page
+numbers. The clickable contents in this PDF are generated by LaTeX, not LeanWrite.
+\compareSources{https://support.google.com/docs/answer/1632201?hl=en-GB}{https://support.microsoft.com/en-us/word/format-or-customize-a-table-of-contents-in-word}
+\item \textbf{Numbered captions and tables of figures.} Both now document
+numbered object captions, references, and generated lists of captioned objects.
+LeanWrite stores simple image captions displayed as tooltips and in a PDF
+appendix; it has no caption-number fields or generated table of figures.
+\compareSources{https://support.google.com/docs/answer/18882431?hl=en-CA}{https://support.microsoft.com/en-gb/word/add-format-or-delete-captions-in-word}
+\end{itemize}
+\newpage
+\subsection*{Language tools and advanced editing}
+\begin{itemize}
+\item \textbf{Integrated grammar suggestions.} Docs offers grammar corrections;
+Word's Editor offers grammar assistance. LeanWrite exposes a macOS spelling
+switch but has no app-defined grammar review workflow. This does not assert
+that every operating-system text service is unavailable.
+\compareSources{https://support.google.com/docs/answer/57859?hl=en}{https://support.microsoft.com/en-us/word/how-to-check-grammar-in-word}
+\item \textbf{Whole-document translation.} Both can create a translated
+version through their translation services. LeanWrite has no document-translation
+command or translation-service integration.
+\compareSources{https://support.google.com/docs/answer/187189?hl=en}{https://support.microsoft.com/en-us/office/languages/translate-text-into-a-different-language}
+\item \textbf{Pattern-based search.} Docs supports regular-expression matching;
+desktop Word offers wildcard search. These are different pattern languages, not
+identical regex engines. LeanWrite's search is literal only. Google Docs' replace
+field does not provide Sheets-style regex capture-group substitution.
+\compareSources{https://support.google.com/docs/answer/62754?hl=en-GB}{https://support.microsoft.com/en-gb/word/training/find-and-replace-text-in-word}
+\end{itemize}
+
+\subsection*{AI, extensions, and access from other devices}
+\begin{itemize}
+\item \textbf{Product-integrated AI drafting, rewriting, and summarizing.}
+Docs offers Gemini and Word offers Copilot, subject to eligible accounts/plans
+and rollout. LeanWrite has neither an integrated AI assistant nor a configured
+model-service connection. Adding one would require an explicit privacy decision
+rather than being a prerequisite for local writing.
+\compareSources{https://support.google.com/docs/answer/13447609?hl=en}{https://support.microsoft.com/en-us/word/welcome-to-copilot-in-word}
+\item \textbf{Installable document add-ons.} Docs supports Apps Script editor
+add-ons; Word supports Office Add-ins. Both extend document workflows and UI.
+LeanWrite has an internal JSON command protocol, but no installable extension
+system, add-on catalog, or supported third-party UI integration API.
+\compareSources{https://developers.google.com/workspace/add-ons/editors/docs}{https://learn.microsoft.com/en-us/office/dev/add-ins/word/word-add-ins-programming-overview}
+\item \textbf{Browser and mobile document editors.} Both product families
+provide browser editing and mobile clients. LeanWrite currently supplies only
+its macOS application; there is no browser, iOS, Android, or Windows frontend.
+This compares availability, not identical features on every platform.
+\compareSources{https://support.google.com/docs/answer/9310150?hl=en}{https://support.microsoft.com/en-us/word/format-your-word-document}
+See also \href{https://support.microsoft.com/en-us/word/training/share-and-collaborate-with-word-for-the-web}{Word browser editing}.
+\end{itemize}
+
+\subsection*{How to use this comparison}
+DOCX is now available for basic interchange; complex-format fidelity still
+needs work. Other substantial local editing gaps are table controls, image wrapping, richer lists, equations, and
+bibliographies. Collaboration and AI require a separate product/privacy choice;
+matching those services is not automatically desirable for a local-only editor.
+These priorities are an assessment of the inventory, not measured user demand.
+
+The intersection rule deliberately excludes capabilities that are not established
+as shared, such as Word's VBA macros, its particular mail-merge system, or Google
+Docs-specific smart-chip workflows. EPUB/Markdown export and PDF/A are not
+claimed as common native features here. Full screen-reader/IME conformance is
+also not listed as simply ``absent'': LeanWrite has some native integration but
+has not completed that validation. Operating-system dictation is not classified
+as missing without a desktop check.
+
+\textbf{Evidence and limits.} LeanWrite gaps were checked against its current
+\path{README.md}, \path{LeanWord/Document.lean}, \path{LeanWord/Structure.lean},
+\path{LeanWord/Protocol.lean}, and native controller/layout/interchange source.
+The paired links support the other products' functionality. The I/O subsection
+was updated for 0.4.0. All existing proofs were rechecked; no successful desktop
+or Pages acceptance test is claimed.
+\endgroup
 \newpage
 \section{Icon alternatives}
 

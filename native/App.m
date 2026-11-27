@@ -5,7 +5,28 @@
 #include <math.h>
 static __weak LWController *LWColorPanelOwner;
 
+static NSArray<UTType *> *LWOpenTypes(void) {
+    NSMutableArray *types=[NSMutableArray arrayWithObject:UTTypeRTF];
+    for(NSString *ext in @[@"leanwrite",@"leanword",@"lword",@"docx",@"odt",@"pages",@"txt"]){
+        UTType *type=[UTType typeWithFilenameExtension:ext];if(type)[types addObject:type];
+    }return types;
+}
+static NSArray<UTType *> *LWSaveTypes(void) {
+    return [LWOpenTypes() arrayByAddingObject:UTTypeHTML];
+}
+
+
+// This editor wraps to its viewport. Horizontal scrolling must not consume the
+// writing inset when AppKit reveals the insertion point during initial layout.
+@interface LWEditorClipView : NSClipView @end
+@implementation LWEditorClipView
+- (NSRect)constrainBoundsRect:(NSRect)rect {
+    rect=[super constrainBoundsRect:rect];rect.origin.x=0;return rect;
+}
+@end
+
 @implementation LWTextView
+- (NSPoint)textContainerOrigin { return NSMakePoint(48,30); }
 - (LWController *)editor { return (LWController *)self.delegate; }
 - (void)copy:(id)sender { [[self editor] copySelection:sender]; }
 - (void)cut:(id)sender { [[self editor] cutSelection:sender]; }
@@ -66,9 +87,9 @@ static __weak LWController *LWColorPanelOwner;
     return self;
 }
 - (void)showError:(NSError *)error {
-    if (self.smokeMode) { fprintf(stderr,"LeanWord: %s\n",error.localizedDescription.UTF8String); return; }
+    if (self.smokeMode) { fprintf(stderr,"LeanWrite: %s\n",error.localizedDescription.UTF8String); return; }
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"LeanWord could not complete that action";
+    alert.messageText = @"LeanWrite could not complete that action";
     alert.informativeText = error.localizedDescription ?: @"Unknown error";
     [alert runModal];
 }
@@ -146,6 +167,8 @@ static __weak LWController *LWColorPanelOwner;
     NSScrollView *scroll = [NSScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     scroll.hasVerticalScroller = YES;
+    scroll.hasHorizontalScroller = NO;
+    scroll.contentView = [[LWEditorClipView alloc] initWithFrame:NSZeroRect];
     scroll.borderType = NSBezelBorder;
     self.textView = [[LWTextView alloc] initWithFrame:NSMakeRect(0,0,1000,640)];
     self.textView.delegate = self;
@@ -163,7 +186,8 @@ static __weak LWController *LWColorPanelOwner;
     self.textView.autoresizingMask = NSViewWidthSizable;
     self.textView.textContainer.containerSize = NSMakeSize(1000,CGFLOAT_MAX);
     self.textView.textContainer.widthTracksTextView = YES;
-    self.textView.textContainerInset = NSMakeSize(40,30);
+    self.textView.textContainerInset = NSMakeSize(48,30);
+    self.textView.textContainer.lineFragmentPadding = 5;
     self.textView.automaticQuoteSubstitutionEnabled = NO;
     self.textView.automaticDashSubstitutionEnabled = NO;
     self.textView.automaticTextReplacementEnabled = NO;
@@ -192,6 +216,8 @@ static __weak LWController *LWColorPanelOwner;
         [self.status.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:22],
         [self.status.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-10]
     ]];
+    [content layoutSubtreeIfNeeded];
+    [self.textView setFrameSize:NSMakeSize(MAX(120,scroll.contentSize.width),MAX(640,scroll.contentSize.height))];
 }
 - (BOOL)command:(NSDictionary *)command render:(BOOL)render {
     NSError *error = nil;
@@ -204,12 +230,13 @@ static __weak LWController *LWColorPanelOwner;
 - (void)updateStatus {
     BOOL dirty = [self.state[@"dirty"] boolValue];
     NSString *name = self.fileURL ? self.fileURL.lastPathComponent : self.untitledName;
-    self.window.title = [NSString stringWithFormat:@"%@ — LeanWord",name];
+    self.window.title = [NSString stringWithFormat:@"%@ — LeanWrite",name];
     self.window.documentEdited = dirty;
     self.window.representedURL = self.fileURL;
     [NSApp changeWindowsItem:self.window title:self.window.title filename:NO];
-    self.status.stringValue = [NSString stringWithFormat:@"%@ characters   ·   %@   ·   LeanWord",
+    self.status.stringValue = [NSString stringWithFormat:@"%@ characters   ·   %@   ·   LeanWrite",
         self.state[@"characters"],dirty ? @"Unsaved changes" : (self.fileURL ? @"Saved" : @"New document")];
+    if(self.importedInterchange)self.status.stringValue=[self.status.stringValue stringByAppendingString:@" · Imported format; complex features may be simplified"];
     self.updatingControls = YES;
     NSDictionary *style = self.state[@"typing"];
     NSArray *keys = @[@"bold",@"italic",@"underline"];
@@ -487,34 +514,72 @@ static __weak LWController *LWColorPanelOwner;
     if (action == @selector(redoEdit:)) return [self.state[@"canRedo"] boolValue];
     return YES;
 }
+- (NSInteger)confirmForeignOverwrite:(NSURL *)url {
+    if(self.smokeMode)return 0;
+    NSAlert *alert=[NSAlert new];
+    alert.messageText=[NSString stringWithFormat:@"Overwrite “%@”?",url.lastPathComponent];
+    alert.informativeText=@"This file was not created by LeanWrite, or it has changed outside LeanWrite. If it was edited in another app, unsupported information may be lost when it is saved here. Choosing a new filename is safer.";
+    [alert addButtonWithTitle:@"Choose New Filename…"];
+    [alert addButtonWithTitle:@"Overwrite"];
+    [alert addButtonWithTitle:@"Cancel"];
+    NSModalResponse result=[alert runModal];
+    return result==NSAlertFirstButtonReturn?2:result==NSAlertSecondButtonReturn?1:0;
+}
+- (BOOL)confirmLossyExport:(NSURL *)url {
+    if(self.smokeMode)return NO;
+    NSAlert *alert=[NSAlert new];alert.messageText=@"Save a converted copy?";
+    alert.informativeText=@"This format may simplify document structure, review information, page settings, or formatting. Notes are exported as readable text. Use the native .leanwrite format to retain all LeanWrite features.";
+    [alert addButtonWithTitle:@"Save Converted Document"];
+    [alert addButtonWithTitle:@"Cancel"];
+    return [alert runModal]==NSAlertFirstButtonReturn;
+}
 - (BOOL)saveURL:(NSURL *)url error:(NSError **)error {
     NSURL *canonical = url.URLByStandardizingPath.URLByResolvingSymlinksInPath;
     for (LWController *other in self.application.documents) {
         if (other != self && [other.fileURL.URLByStandardizingPath.URLByResolvingSymlinksInPath isEqual:canonical]) {
-            if (error) *error = LWError(@"That file is already open in another LeanWord window. Choose a different filename.");
+            if (error) *error = LWError(@"That file is already open in another LeanWrite window. Choose a different filename.");
             return NO;
         }
     }
-    BOOL native=[url.pathExtension.lowercaseString isEqual:@"leanword"];
-    BOOL odt=[url.pathExtension.lowercaseString isEqual:@"odt"];
-    if (!native && !odt && ![url.pathExtension.lowercaseString isEqual:@"rtf"]) { if(error)*error=LWError(@"Choose .leanword, .odt, or .rtf as the filename extension."); return NO; }
-    NSDictionary *exported = [self.core send:@{@"op":native?@"exportNative":(odt?@"exportODT":@"export")} error:error];
-    if (!exported) return NO;
-    if(native) { if(!LWWriteNative(url,exported[@"file"],error))return NO; }
-    else if(odt) { if(!LWWriteODT(url,exported[@"content"],error))return NO; }
-    else if(!LWBackupFile(url,error) || !LWWriteRTF(url,exported[@"rtf"],error))return NO;
+    NSString *ext=url.pathExtension.lowercaseString;
+    BOOL native=LWIsNativeExtension(ext),office=LWIsOfficeExtension(ext);
+    if (!native && !office && ![ext isEqual:@"rtf"]) { if(error)*error=LWError(@"Choose .leanwrite, .docx, .pages, .odt, .rtf, .txt, or .html."); return NO; }
+    NSString *observed=LWFileDigest(url);
+    if(office && [NSFileManager.defaultManager fileExistsAtPath:url.path] && !LWIsUnchangedOwnFile(url)){
+        NSInteger decision=[self confirmForeignOverwrite:url];
+        if(decision==2)return [self chooseSaveAs];
+        if(decision!=1){if(error)*error=LWError(@"Save cancelled; the existing file was not changed.");return NO;}
+    }
+    NSDictionary *page=self.state[@"page"];
+    BOOL hasStructure=[self.state[@"annotations"] count] || [self.state[@"styles"] count] || [self.state[@"revisions"] count] || [self.state[@"tracking"] boolValue] || [page[@"header"] length] || [page[@"footer"] length];
+    BOOL customPage=[page[@"width"] integerValue]!=612 || [page[@"height"] integerValue]!=792 || [page[@"left"] integerValue]!=72 || [page[@"right"] integerValue]!=72 || [page[@"top"] integerValue]!=72 || [page[@"bottom"] integerValue]!=72;
+    BOOL richText=NO;
+    for(NSDictionary *run in self.state[@"runs"]){NSDictionary *style=run[@"style"];if([style[@"bold"] boolValue] || [style[@"italic"] boolValue] || [style[@"underline"] boolValue] || ![style[@"font"] isEqual:@"Helvetica"] || [style[@"size"] integerValue]!=24 || ![style[@"color"] isEqual:@"auto"] || ![style[@"alignment"] isEqual:@"left"] || [style[@"indent"] integerValue] || [style[@"firstIndent"] integerValue] || [style[@"rightIndent"] integerValue] || [style[@"spaceBefore"] integerValue] || [style[@"spaceAfter"] integerValue] || [style[@"lineSpacing"] integerValue]!=240)richText=YES;}
+    if(office && (hasStructure || customPage || ([ext isEqual:@"txt"] && richText)) && ![self confirmLossyExport:url]){
+        if(error)*error=LWError(@"Conversion cancelled; use .leanwrite to preserve the complete document.");return NO;
+    }
+    NSString *current=LWFileDigest(url);
+    if((observed || current) && ![observed isEqual:current]){if(error)*error=LWError(@"The destination changed while confirming the save. Review it and try again.");return NO;}
+    if(office) { if(!LWWriteOffice(url,self.state,error))return NO; }
+    else {
+        NSDictionary *exported=[self.core send:@{@"op":native?@"exportNative":@"export"} error:error];if(!exported)return NO;
+        if(native) { if(!LWWriteNative(url,exported[@"file"],error))return NO; }
+        else if(!LWBackupFile(url,error) || !LWWriteRTF(url,exported[@"rtf"],error))return NO;
+        LWMarkOwnFile(url);
+    }
     if(self.recoveryURL)[[NSFileManager defaultManager] removeItemAtURL:self.recoveryURL error:NULL];
     NSDictionary *saved = [self.core send:@{@"op":@"saved"} error:error];
     if (!saved) return NO;
     self.state = saved;
     self.fileURL = url;
+    self.importedInterchange=office;
     [self updateStatus];
     return YES;
 }
 - (BOOL)chooseSaveAs {
     NSSavePanel *panel = [NSSavePanel savePanel];
-    panel.allowedContentTypes = @[UTTypeRTF, [UTType typeWithIdentifier:@"local.leanword.document"], [UTType typeWithFilenameExtension:@"odt"]];
-    panel.nameFieldStringValue = self.fileURL.lastPathComponent ?: [self.untitledName stringByAppendingPathExtension:@"leanword"];
+    panel.allowedContentTypes = LWSaveTypes();
+    panel.nameFieldStringValue = self.fileURL.lastPathComponent ?: [self.untitledName stringByAppendingPathExtension:@"leanwrite"];
     if ([panel runModal] != NSModalResponseOK) return NO;
     NSError *error = nil;
     BOOL success = [self saveURL:panel.URL error:&error];
@@ -544,23 +609,22 @@ static __weak LWController *LWColorPanelOwner;
     return choice == NSAlertThirdButtonReturn;
 }
 - (BOOL)openURL:(NSURL *)url error:(NSError **)error {
-    NSDictionary *opened;
-    if([url.pathExtension.lowercaseString isEqual:@"leanword"]) {
+    NSDictionary *opened=nil;
+    NSString *ext=url.pathExtension.lowercaseString;
+    BOOL converted=LWIsOfficeExtension(ext);
+    if(LWIsNativeExtension(ext)) {
         NSDictionary *file=LWReadNative(url,error); if(!file)return NO;
         opened=[self.core send:@{@"op":@"openNative",@"file":file} error:error];
-    } else if([url.pathExtension.lowercaseString isEqual:@"odt"]) {
-        NSDictionary *xml=LWReadODT(url,error); if(!xml)return NO;
-        opened=[self.core send:@{@"op":@"openODT",@"xml":xml} error:error];
-    } else {
-        NSString *rtf = nil;
-        if (!LWReadRTF(url,&rtf,error)) return NO;
-        opened = [self.core send:@{@"op":@"open",@"rtf":rtf} error:error];
-    }
-    if (!opened) return NO;
-    self.fileURL = url;
-    self.state = opened;
-    [self applyState];
-    return YES;
+    } else if(converted) {
+        NSDictionary *command=LWReadOffice(url,error);if(!command)return NO;
+        opened=[self.core send:command error:error];
+    } else if([ext isEqual:@"rtf"]) {
+        NSString *rtf=nil;if(!LWReadRTF(url,&rtf,error))return NO;
+        opened=[self.core send:@{@"op":@"open",@"rtf":rtf} error:error];
+    } else { if(error)*error=LWError(@"Unsupported document format. Numbers is a spreadsheet format; use Pages, DOCX, ODT, RTF, TXT, or LeanWrite.");return NO; }
+    if(!opened)return NO;
+    self.fileURL=url;self.state=opened;self.importedInterchange=converted;
+    [self applyState];return YES;
 }
 - (BOOL)windowShouldClose:(NSWindow *)sender {
     if (sender != self.window) return YES;
@@ -602,9 +666,9 @@ static __weak LWController *LWColorPanelOwner;
     return self.documents.lastObject;
 }
 - (void)showError:(NSError *)error {
-    if (self.smokeMode) { fprintf(stderr,"LeanWord: %s\n",error.localizedDescription.UTF8String); return; }
+    if (self.smokeMode) { fprintf(stderr,"LeanWrite: %s\n",error.localizedDescription.UTF8String); return; }
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"LeanWord could not open the document";
+    alert.messageText = @"LeanWrite could not open the document";
     alert.informativeText = error.localizedDescription ?: @"Unknown error";
     [alert runModal];
 }
@@ -644,7 +708,7 @@ static __weak LWController *LWColorPanelOwner;
 }
 - (void)openDocument:(id)sender {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.allowedContentTypes = @[UTTypeRTF, [UTType typeWithIdentifier:@"local.leanword.document"], [UTType typeWithFilenameExtension:@"odt"]];
+    panel.allowedContentTypes = LWOpenTypes();
     panel.allowsMultipleSelection = YES;
     if ([panel runModal] != NSModalResponseOK) return;
     for (NSURL *url in panel.URLs) [self openURL:url];
@@ -704,11 +768,11 @@ static __weak LWController *LWColorPanelOwner;
 }
 - (void)buildMenus {
     NSMenu *bar = [NSMenu new];
-    NSMenu *app = [self submenu:@"LeanWord" bar:bar];
-    [self item:@"About LeanWord" action:@selector(about:) key:@"" menu:app];
+    NSMenu *app = [self submenu:@"LeanWrite" bar:bar];
+    [self item:@"About LeanWrite" action:@selector(about:) key:@"" menu:app];
     [app addItem:[NSMenuItem separatorItem]];
-    NSMenuItem *hide = [self item:@"Hide LeanWord" action:@selector(hide:) key:@"h" menu:app]; hide.target = NSApp;
-    NSMenuItem *quit = [self item:@"Quit LeanWord" action:@selector(terminate:) key:@"q" menu:app]; quit.target = NSApp;
+    NSMenuItem *hide = [self item:@"Hide LeanWrite" action:@selector(hide:) key:@"h" menu:app]; hide.target = NSApp;
+    NSMenuItem *quit = [self item:@"Quit LeanWrite" action:@selector(terminate:) key:@"q" menu:app]; quit.target = NSApp;
     NSMenu *file = [self submenu:@"File" bar:bar];
     [self item:@"New" action:@selector(newDocument:) key:@"n" menu:file];
     [self item:@"New from Template…" action:@selector(newFromTemplate:) key:@"" menu:file];
@@ -769,8 +833,8 @@ static __weak LWController *LWColorPanelOwner;
     NSMenuItem *front = [self item:@"Bring All to Front" action:@selector(arrangeInFront:) key:@"" menu:window]; front.target = NSApp;
     NSApp.windowsMenu = window;
     NSMenu *help = [self submenu:@"Help" bar:bar];
-    [self item:@"LeanWord User Guide" action:@selector(guide:) key:@"" menu:help];
-    [self item:@"About LeanWord" action:@selector(about:) key:@"" menu:help];
+    [self item:@"LeanWrite User Guide" action:@selector(guide:) key:@"" menu:help];
+    [self item:@"About LeanWrite" action:@selector(about:) key:@"" menu:help];
     NSApp.mainMenu = bar; NSApp.helpMenu = help;
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -783,7 +847,7 @@ static __weak LWController *LWColorPanelOwner;
         NSURL *directory=[[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"LeanWord/Recovery" isDirectory:YES];
         NSArray *recoveries=[[NSFileManager defaultManager] contentsOfDirectoryAtURL:directory includingPropertiesForKeys:nil options:0 error:NULL];
         for(NSURL *url in recoveries) if([url.pathExtension isEqual:@"leanword"]) {
-            NSAlert *alert=[NSAlert new]; alert.messageText=@"An unsaved LeanWord recovery copy is available";
+            NSAlert *alert=[NSAlert new]; alert.messageText=@"An unsaved LeanWrite recovery copy is available";
             alert.informativeText=@"Recover opens a separate unsaved document. Your original file is not overwritten.";
             [alert addButtonWithTitle:@"Recover"];[alert addButtonWithTitle:@"Keep for Later"];[alert addButtonWithTitle:@"Discard Recovery"];
             NSModalResponse answer=[alert runModal];
@@ -825,7 +889,7 @@ static __weak LWController *LWColorPanelOwner;
 }
 - (void)about:(id)sender {
     [NSApp orderFrontStandardAboutPanelWithOptions:@{
-        NSAboutPanelOptionApplicationName:@"LeanWord",NSAboutPanelOptionApplicationVersion:@"0.3.1 — Beta fixes",
+        NSAboutPanelOptionApplicationName:@"LeanWrite",NSAboutPanelOptionApplicationVersion:@"0.4.0 — File interchange",
         NSAboutPanelOptionVersion:@"Lean 4.35.0-rc3 → C",
         NSAboutPanelOptionCredits:[[NSAttributedString alloc] initWithString:@"An RTF word processor with a Lean core.\nEditing, formatting, search, history, and RTF are written in Lean.\nThe macOS interface uses AppKit."]
     }];
