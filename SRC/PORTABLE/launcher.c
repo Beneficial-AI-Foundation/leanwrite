@@ -297,6 +297,19 @@ static void fail(const char *message) {
     fprintf(stderr, "LeanWrite: %s\n", message);
 }
 
+static void set_variable(const char *name, const char *value) {
+#ifdef _WIN32
+    /* Both the C runtime's copy and the process environment block (UTF-8 paths). */
+    wchar_t wname[64], wvalue[4200];
+    MultiByteToWideChar(CP_UTF8, 0, name, -1, wname, 64);
+    MultiByteToWideChar(CP_UTF8, 0, value, -1, wvalue, 4200);
+    SetEnvironmentVariableW(wname, wvalue);
+    _wputenv_s(wname, wvalue);
+#else
+    setenv(name, value, 1);
+#endif
+}
+
 static int run(int argc, char **argv, const char *exe) {
     char directory[4096], path[4200];
     if (strlen(exe) >= sizeof directory) { fail("Executable path too long."); return 1; }
@@ -310,17 +323,9 @@ static int run(int argc, char **argv, const char *exe) {
     *slash = 0;
     /* Bundled Tcl/Tk script libraries, never a system installation. */
     snprintf(path, sizeof path, "%s/" LW_RESOURCES "/tcl9.0", directory);
-#ifdef _WIN32
-    SetEnvironmentVariableA("TCL_LIBRARY", NULL);
-    SetEnvironmentVariableA("TK_LIBRARY", NULL);
-    _putenv_s("TCL_LIBRARY", path);
+    set_variable("TCL_LIBRARY", path);
     snprintf(path, sizeof path, "%s/" LW_RESOURCES "/tk9.0", directory);
-    _putenv_s("TK_LIBRARY", path);
-#else
-    setenv("TCL_LIBRARY", path, 1);
-    snprintf(path, sizeof path, "%s/" LW_RESOURCES "/tk9.0", directory);
-    setenv("TK_LIBRARY", path, 1);
-#endif
+    set_variable("TK_LIBRARY", path);
     Tcl_FindExecutable(exe);
     Tcl_Interp *interp = Tcl_CreateInterp();
     Tcl_Obj *args = Tcl_NewListObj(0, NULL);
