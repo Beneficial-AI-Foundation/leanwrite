@@ -1,0 +1,42 @@
+import LeanWrite
+
+/-!
+# 7. Command dispatch — retain state when a command is rejected
+
+These contracts connect a small continuation model to the actual Lean command loop. They concern which editor state reaches the next step; they do not constrain AppKit, filesystem effects, networking or operating-system behavior.
+
+
+PRIMARY specifications: User-facing guarantees and documented limits. Read the explicit hypotheses and scope of each promise.
+-/
+namespace LeanWrite.Spec
+
+-- Shared statement vocabulary. The secondary main_uses_dispatch contract ties this model to production.
+def dispatchReply {α : Type} (e : Editor) (result : Except String (Editor × Lean.Json))
+    (k : Lean.Json → Editor → IO α) : IO α :=
+  match result with
+  | .ok (next, reply) => do
+    let reply ← pure reply
+    k reply next
+  | .error message => do
+    let reply ← pure (obj [("ok", Lean.toJson false), ("error", Lean.toJson message)])
+    k reply e
+
+/--PRIMARY SPEC
+In the dispatch model, a rejected command sends an error reply and passes the original editor unchanged to the continuation.
+-/
+def rejected_command_preserves_state : Prop :=
+  ∀ {α : Type} (e : Editor)
+    (result : Except String (Editor × Lean.Json)) (message : String)
+    (k : Lean.Json → Editor → IO α) (_h : result = .error message),
+    dispatchReply e result k =
+      k (obj [("ok", Lean.toJson false), ("error", Lean.toJson message)]) e
+
+/--PRIMARY SPEC
+In the dispatch model, an accepted command passes its returned editor and reply to the continuation.
+-/
+def accepted_command_uses_next : Prop :=
+  ∀ {α : Type} (e next : Editor) (reply : Lean.Json)
+    (k : Lean.Json → Editor → IO α),
+    dispatchReply e (.ok (next, reply)) k = k reply next
+
+end LeanWrite.Spec

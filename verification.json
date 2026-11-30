@@ -1,7 +1,6 @@
 {
   "status": "passed",
-  "checked_at_utc": "2026-11-27T23:22:01.111629+00:00",
-  "lean_version": "Lean (version 4.35.0-rc3, arm64-apple-darwin24.6.0, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
+  "lean_version": "Lean (version 4.35.0-rc3, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "fresh_production_dependencies": true,
   "warnings_as_errors": true,
@@ -134,7 +133,7 @@
     "SRC/LEAN/SPEC/catalog.json": "92826042c6a581819b3d4fa423fed063bff8d12e60203dfbce1eb66dcb2a17a9",
     "lakefile.toml": "c0c5af57bf54adfa89e600a274509ad01b30c94bff11576db84c20932e3627ea",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "SRC/TOOLS/check_proofs.py": "2dcd12832c0355daeed76d186ce7e04bfe236f9f55bee934a2027a5459078f7a"
+    "SRC/TOOLS/check_proofs.py": "18dd246168d1808870934b4d91517cdcb25c566020bc9e53acfa7f56257615f6"
   },
   "theorems": {
     "LeanWrite.Proofs.checkRange_iff": [
