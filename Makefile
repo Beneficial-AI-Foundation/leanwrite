@@ -1,4 +1,4 @@
-.PHONY: all app test test-proofs test-gui run docs release
+.PHONY: all app test test-proofs spec-graph test-gui run docs release
 
 all: app
 
@@ -25,7 +25,11 @@ test: app test-proofs
 	tmp/beta/controller-tests "$(CURDIR)/.lake/build/bin/leanwriteCore"
 
 test-proofs:
+	python3 SRC/TEST/dependency_graph.py
 	python3 SRC/TOOLS/check_proofs.py
+
+spec-graph:
+	python3 SRC/TOOLS/spec_dependencies.py
 
 test-gui: app
 	dist/LeanWrite.app/Contents/MacOS/LeanWrite --smoke-test "$(CURDIR)/tmp/native-smoke"

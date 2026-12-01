@@ -1,12 +1,9 @@
 import LeanWrite
 
 /-!
-# 1. Editing correctness — preserve text and keep selections valid
-
-Highest priority: accepted edits must affect exactly the intended characters and leave a valid caret. These are logical core properties, not whole-app crash guarantees.
-
-
-PRIMARY specifications: User-facing guarantees and documented limits. Read the explicit hypotheses and scope of each promise.
+Primary root specifications: Editing.
+Classification follows the elaborated proof dependency graph.
+Explicit hypotheses and proof scope remain part of each statement.
 -/
 namespace LeanWrite.Spec
 
@@ -25,28 +22,25 @@ def select_spec : Prop :=
     next.fontCatalog = e.fontCatalog
 
 /--PRIMARY SPEC
-Selection has a successful logical result exactly when its endpoints are valid. This does not cover native crashes or allocation failure.
+Building styled text creates one glyph for each Unicode scalar, not for each UTF-8 byte.
 -/
-def select_succeeds_iff : Prop :=
-  ∀ (e : Editor) (a b : Nat),
-    (∃ next, e.select a b = .ok next) ↔ a ≤ b ∧ b ≤ e.now.doc.size
+def textDocument_size : Prop :=
+  ∀ (s : String) (style : Style),
+    (textDocument s style).size = s.length
 
 /--PRIMARY SPEC
-Replacing an invalid selection is rejected before a replacement can succeed.
+Converting text to styled glyphs and extracting the characters recovers the original string.
 -/
-def replaceRich_rejects_range : Prop :=
-  ∀ (e : Editor) (a b : Nat) (added : Document)
-    (_h : ¬ (a ≤ b ∧ b ≤ e.now.doc.size)),
-    e.replaceRich a b added = .error "Selection is outside the document."
+def textDocument_plainText : Prop :=
+  ∀ (s : String) (style : Style),
+    plainText (textDocument s style) = s
 
 /--PRIMARY SPEC
-With a valid selection, replacement that would exceed the character limit is rejected.
+The plain text and its glyph array always have the same Unicode-scalar count.
 -/
-def replaceRich_rejects_size : Prop :=
-  ∀ (e : Editor) (a b : Nat) (added : Document)
-    (_hr : a ≤ b ∧ b ≤ e.now.doc.size)
-    (_hs : maxCharacters < e.now.doc.size - (b - a) + added.size),
-    e.replaceRich a b added = .error "Documents are limited to 100,000 Unicode characters."
+def plainText_length : Prop :=
+  ∀ (d : Document),
+    (plainText d).length = d.size
 
 /--PRIMARY SPEC
 A successful replacement has the exact expected length, respects the size limit, and places a valid collapsed caret after inserted text.

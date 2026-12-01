@@ -5,31 +5,33 @@
 \usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite: downloads in the Code view}\par
-27 November 2026
+{\LARGE\bfseries LeanWrite: GitHub repository update}\par
+1 December 2026
 
-The Mac download location is now the repository's top-level
-\href{https://github.com/metegmark/leanwrite/tree/main/RELEASES}{RELEASES folder},
-visible in GitHub's \textbf{Code} tab.
+Repository: \href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite},
+branch \texttt{main}. This update includes the plain-language \path{specs.csv},
+the specification reorganization and dependency graph, the updated verification
+tools and evidence, and the current documentation and PDFs.
 
-The folder contains:
-\begin{itemize}
-\item \path{LeanWrite-0.4.1-macOS-arm64.zip}: the complete Apple Silicon Mac app.
-\item \path{LeanWrite-0.4.1-macOS-arm64.zip.sha256}: its SHA-256 checksum.
-\item \path{README.md}: download, installation and verification instructions.
-\end{itemize}
+The CSV contains all 58 primary specifications. Its topic names and descriptions
+use everyday language while retaining the conditions and limits of each claim.
+Its category labels, row order, and Lean identifiers are preserved.
 
-Sign in with access to the private repository, open the ZIP's file page and
-use the download button. Unzip it, then open \path{LeanWrite.app} or move it to
-Applications. No developer tools are needed.
+Restored the local specification folders beneath
+\path{SRC/LEAN/SPEC/LeanWriteSpec/}, matching their imports, catalog paths, and
+the house rules. The graph contains 71 specifications and 28 dependency edges:
+58 primary roots and 13 secondary dependencies. The application implementation
+and the proof implementations are unchanged from the previous GitHub version.
 
-The ZIP and checksum retain exactly the previously verified bytes. No application
-code changed. The previous build passed 405 automated checks and all 71 proofs;
-those tests were not rerun for this move. The bundled guide remains the guide
-from that build; the current repository guide points to the new download folder.
+\textbf{Verification.} \texttt{make test-proofs} passed: four graph regression
+tests, fresh Lean checks of all 71 proofs, the permitted-axiom audit, and checks
+of the catalog, specification placement, dependency classification and generated
+graph artifacts. Regression tests are finite tests; the Lean statements have
+kernel-checked proofs. The refreshed evidence is in \path{verification.json}.
 
-The former GitHub Release page now directs readers to \texttt{RELEASES}, with
-its old download assets removed after verifying the files in the Code view.
-Future \texttt{make release} runs write their ZIP and checksum into this folder.
-Both required PDFs have been rebuilt, retaining the guide's clickable contents.
+Both required PDFs were rebuilt, preserving the guide's proof inventory and
+clickable front-page contents. The full application and GUI test suites were
+not rerun for this specification and documentation update. Publication uses the
+existing authenticated GitHub account and a normal commit on \texttt{main}.
+No clarification is needed.
 \end{document}

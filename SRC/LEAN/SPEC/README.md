@@ -1,66 +1,67 @@
 # Specification index
 
-There are **38 primary specifications** for users and **33 secondary supporting
-specifications**, with all 71 statements and matching proofs preserved.
+All **71 specifications and matching proofs** are preserved. The proof dependency
+graph classifies **58 PRIMARY roots** and **13 SECONDARY dependencies**.
 
-Start with [SPECS_FOR_HUMANS](LeanWriteSpec/SPECS_FOR_HUMANS/README.md).
-Its English descriptions begin with `/--PRIMARY SPEC` immediately before each
-Lean proposition. This is the user-facing collection of guarantees and documented
-limits, with every hypothesis retained.
+[Open the graph](dependencies.svg) · [Graph explanation and full inventory](DEPENDENCIES.md) · [JSON with witness paths](dependencies.json)
 
-[SECONDARY_SPECS](LeanWriteSpec/SECONDARY_SPECS/README.md) contains the internal
-supporting laws. Their descriptions begin with `/--SECONDARY SPEC`. Users do not
-need these statements to understand the promises. A primary guarantee does not
-become secondary merely because another proof reuses it.
+- [SPECS_FOR_HUMAN](LeanWriteSpec/SPECS_FOR_HUMAN/README.md): zero incoming
+  dependency arrows; includes isolated specs. Descriptions start with `/--PRIMARY SPEC`.
+- [SECONDARY_SPECS](LeanWriteSpec/SECONDARY_SPECS/README.md): used by another
+  specification's proof and reachable from a primary. Descriptions start with
+  `/--SECONDARY SPEC`.
 
-The ordering prioritizes text integrity and undo, followed by formatting,
-annotation positions, validation, file representation and command handling.
+An arrow `A -> B` means A's elaborated proof refers to B's public proof, directly
+or through private/generated proof helpers. Traversal stops at the next public
+proof so intermediate specification nodes remain visible. Standard library lemmas
+and uncatalogued private helpers do not become spec nodes. This is the actual
+current proof graph, not the module-import graph, textual tactic references,
+mathematical necessity, or a judgment of human relevance. Twenty previously
+secondary specs are promoted because no other spec proof uses them.
+
+The four primary categories remain Security (0), Privacy (2), Stability (15) and
+Correctness (41). Their indexes preserve requested policies and open obligations.
+The original subject groups below retain all 71 statements:
 
 | Group | Primary | Secondary |
 | --- | ---: | ---: |
-| Editing correctness | 6 | 6 |
-| Undo and saved-state integrity | 14 | 4 |
-| Formatting integrity | 4 | 12 |
-| Annotation anchoring | 3 | 6 |
-| Input validation | 5 | 0 |
-| File representation and Unicode | 4 | 4 |
-| Command dispatch | 2 | 1 |
+| Editing | 10 | 2 |
+| History | 17 | 1 |
+| Formatting | 10 | 6 |
+| Anchors | 8 | 1 |
+| Validation | 5 | 0 |
+| Serialization | 5 | 3 |
+| Protocol | 3 | 0 |
 
-All propositions keep their names in `LeanWrite.Spec`. Their proofs retain their
-names in `LeanWrite.Proofs`. Module paths now include the audience directory;
-`import LeanWriteSpec` remains the complete specification library entry point.
-Users can import an individual `LeanWriteSpec.SPECS_FOR_HUMANS.<Group>` module
-without importing helper specifications. The dispatch vocabulary is in the primary
-Protocol module; its production-correspondence helper is in secondary Protocol.
-Proof implementations and proof-only machinery remain in PROOF.
+All proposition names remain in `LeanWrite.Spec`; proof names remain in
+`LeanWrite.Proofs`. `import LeanWriteSpec` still imports the entire library.
+Primary module paths use `LeanWriteSpec.SPECS_FOR_HUMAN.<Category>.<Group>`.
+The dispatch vocabulary and `main_uses_dispatch` are in primary Correctness/Protocol.
+Implementation code imports no specifications or proofs; specification statements
+import no proofs. Private proof machinery remains in PROOF.
 
-The exact propositions are unchanged. Formatting's character-array equalities,
-for example, are secondary steps supporting its primary plain-text-and-length
-guarantees. Unicode-unit arithmetic supports the primary supplementary-character
-round trip. History and boundary bookkeeping similarly support document integrity.
-
-## Scope and reproduction
-
-No specification here promises complete-file lossless round trips, whole-app
-crash freedom, network privacy or file privacy. The primary collection includes
-proved limitations, particularly the impossibility of restoring every transient
-snapshot detail from the current native format. Native code, C/runtime behavior,
-AppKit, OS services and filesystems remain outside this source-level proof boundary.
+## Reproduction and validation
 
 ```sh
-bash SRC/TOOLS/lake.sh build LeanWriteSpec
-bash SRC/TOOLS/lake.sh build LeanWriteProof
+make spec-graph
 make test-proofs
+bash SRC/TOOLS/lake.sh build LeanWriteSpec LeanWriteProof
+make app
 ```
 
-CODE imports no SPEC/PROOF modules; SPEC imports no PROOF modules. Primary
-statements import no secondary statements. Proofs may use both. The app target
-imports only implementation modules.
+`make spec-graph` builds the proofs, extracts dependencies from their elaborated
+values and types, and regenerates JSON, SVG, DOT and Markdown. It refuses catalog
+classification drift; if proof dependencies change, update classification,
+placement, markers and catalog dependencies together before regenerating.
+`make test-proofs` runs graph regression tests, freshly kernel-checks all 71
+proofs, audits axioms and layers, independently re-extracts dependencies, and
+rejects stale classifications or graph artifacts. `verification.json` records
+source hashes and results; `tmp/proofs/audit.log` contains the transcript.
 
-`catalog.json` records every statement, its English description, PRIMARY or
-SECONDARY classification, source path and matching proof. The audit checks this
-classification against the actual adjacent comment and directory, then checks all
-71 proofs from fresh production dependencies and audits their axioms. It rejects
-missing proofs, nonstandard axioms, reversed layer imports and source changes
-during checking. Root `verification.json` records source hashes and the results;
-`tmp/proofs/audit.log` contains the transcript.
+## Proof boundary
+
+No current theorem establishes whole-app crash freedom, available-memory allocation
+bounds, network/file privacy, or complete-file persistent-content round trips.
+Logical bounds and narrower serialization results keep their original scope.
+Native code, C/runtime behavior, AppKit, OS services and filesystems remain outside
+the Lean source-semantics proof boundary. Tests are distinct from universal proofs.
