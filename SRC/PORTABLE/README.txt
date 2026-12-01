@@ -42,5 +42,9 @@ Self-tests
   LeanWrite --self-test       engine and file checks without a window
   LeanWrite --gui-self-test   the same editing paths through real windows
 
+Proof record: verification.json next to this file, written by the proof check of
+this release build (every Lean specification, its proof, the axioms it uses and the
+SHA-256 of each checked source file).
+
 Licences: share/licenses/leanwrite (Linux) or licenses\ (Windows): Lean and its
 bundled libraries, Tcl/Tk, and the MinGW-w64 runtime (Windows).

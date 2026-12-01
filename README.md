@@ -343,10 +343,14 @@ The ZIP in `RELEASES/` is not used by these builds.
   conversion, PDF export, printing, spelling and the RTF clipboard stay macOS-only
   (they use Cocoa). See `SRC/PORTABLE/README.txt`.
 - **Checks in every release build.** `SRC/TOOLS/verilib_lake.py --check`, then
-  `SRC/TOOLS/check_proofs.py`, whose regenerated `verification.json` must equal the
-  committed one byte for byte; then the Lean unit tests, the Python protocol tests
-  (macOS, Linux), the AppKit headless tests (macOS) and `LeanWrite --self-test`
-  (Linux, Windows).
+  `SRC/TOOLS/check_proofs.py` (any failed proof, axiom, layer or spec-graph check stops
+  the build); then the Lean unit tests, the Python protocol tests (macOS, Linux), the
+  AppKit headless tests (macOS) and `LeanWrite --self-test` (Linux, Windows).
+- **Proof record in the release.** The `verification.json` that `check_proofs.py`
+  regenerates during the build ships in every release archive
+  (`LeanWrite/verification.json` on Linux and Windows,
+  `LeanWrite.app/Contents/Resources/verification.json` on macOS). It is not compared
+  with the committed `verification.json`; the build log only says whether they differ.
 - **What VeriLib certifies.** `VERILIB/` is the Lake project VeriLib atomizes:
   byte-identical copies of the `LeanWrite`, `LeanWriteSpec` and `LeanWriteProof`
   libraries at their module paths, because VeriLib's atomizer ignores `srcDir`.

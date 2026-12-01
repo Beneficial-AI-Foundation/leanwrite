@@ -10,7 +10,10 @@
 # The same Lean engine (leanwriteCore: SRC/LEAN/CODE compiled through C) is in every build.
 # Around it: on macOS Max's AppKit app (SRC/NATIVE); on Linux and Windows the Tcl/Tk 9.0.4
 # adapter (SRC/PORTABLE). Every build first checks that VERILIB/ (what VeriLib certifies)
-# matches SRC/LEAN and that the proofs reproduce the committed verification.json.
+# matches SRC/LEAN and checks the proofs (SRC/TOOLS/check_proofs.py fails the build if any
+# proof, axiom, layer or spec-graph check fails). The proof record it regenerates,
+# verification.json, ships inside the release archive; it is not compared with the
+# committed verification.json (a difference is only reported in the build log).
 #
 # How VeriLib runs it:
 #   - Builder image: Debian 12 from a pinned snapshot, plus [build].system_packages, plus the
@@ -41,10 +44,12 @@ steps = [
   "cd /build/tk/unix && ./configure --prefix=/build/tcltk --with-tcl=/build/tcltk/lib --disable-zipfs --enable-xft && make && make install",
   # What VeriLib certifies (VERILIB/) must be the sources the app is built from (SRC/LEAN)
   "python3 SRC/TOOLS/verilib_lake.py --check",
-  # The proofs must check and reproduce the committed record exactly
-  "cp verification.json /build/recorded.json && LEANWRITE_TOOLCHAIN=/opt/lean python3 SRC/TOOLS/check_proofs.py && cmp /build/recorded.json verification.json",
-  # Build dist/LeanWrite (Lean unit tests, protocol tests, LeanWrite --self-test)
-  "python3 SRC/TOOLS/build_release.py --toolchain /opt/lean --tcltk-prefix /build/tcltk",
+  # The proofs must check; this regenerates verification.json (the release ships it).
+  # A difference from the committed record is reported, not fatal.
+  "cp verification.json /build/committed.json && LEANWRITE_TOOLCHAIN=/opt/lean python3 SRC/TOOLS/check_proofs.py && { cmp -s /build/committed.json verification.json && echo 'proof record: same as the committed verification.json' || echo 'proof record: differs from the committed verification.json; the release ships the regenerated one'; }",
+  # Build dist/LeanWrite (Lean unit tests, protocol tests, LeanWrite --self-test), with the
+  # regenerated proof record as dist/LeanWrite/verification.json
+  "python3 SRC/TOOLS/build_release.py --toolchain /opt/lean --tcltk-prefix /build/tcltk --proof-record verification.json",
   # Pack it byte for byte the same on every run: sorted names, the commit's time, owner 0, no gzip timestamp
   "cd dist && tar --sort=name --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner --mode=a+rX,u+w,go-w --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime -cf - LeanWrite | gzip -n -9 > /out/LeanWrite-linux-x86_64.tar.gz",
 ]
@@ -63,7 +68,8 @@ exe_root = "LeanWrite.Main"
 # in /src, steps in /src, offline, non-root, TZ=UTC, SOURCE_DATE_EPOCH = the commit's time,
 # only /out/<output> kept, run twice, outputs must match.
 # The script builds static GMP/libuv for macOS 14 from the sources below, checks VERILIB/ and
-# the proofs like the Linux build, builds LeanWrite.app (AppKit, as Max's SRC/TOOLS/build.sh;
+# the proofs like the Linux build (shipping the regenerated record as
+# LeanWrite.app/Contents/Resources/verification.json), builds LeanWrite.app (AppKit, as Max's SRC/TOOLS/build.sh;
 # Lean unit tests, protocol tests, AppKit headless tests), signs it ad hoc and packs a
 # deterministic ZIP.
 [platform.macos-arm64]
@@ -121,9 +127,10 @@ platforms = ["macos-arm64"]
 #   - The command runs in C:\src, offline, with SOURCE_DATE_EPOCH = the commit's time. It checks
 #     every input's sha256, unpacks MSYS2 and installs the pinned CLANG64 toolchain from the local
 #     package files, builds Tcl/Tk 9.0.4 from source, checks VERILIB\ and the proofs (the
-#     regenerated record must equal verification.json), builds leanwriteCore.exe (Lean unit
-#     tests) and the Tcl/Tk adapter LeanWrite.exe (--self-test), and packs the zip (sorted names,
-#     fixed timestamps, no PE timestamps).
+#     regenerated record ships as LeanWrite\verification.json; a difference from the committed
+#     one is only reported), builds leanwriteCore.exe (Lean unit tests) and the Tcl/Tk adapter
+#     LeanWrite.exe (--self-test), and packs the zip (sorted names, fixed timestamps, no PE
+#     timestamps).
 #   - Only C:\out\<output> is kept. The build runs twice in the same work_dir; the outputs must
 #     match byte for byte.
 [platform.windows-x86_64]

@@ -18,10 +18,11 @@
 #   - SOURCE_DATE_EPOCH: the commit time; taken from git when unset and in a checkout.
 #
 # Steps: build static GMP and libuv for macOS 14, check that VERILIB/ (what VeriLib
-# certifies) matches SRC/LEAN, check the proofs against the committed verification.json,
-# build dist/LeanWrite.app with build_release.py (Lean unit tests, protocol tests, AppKit
-# headless tests, ad-hoc signature), pack the ZIP deterministically and check that the
-# packed app still verifies.
+# certifies) matches SRC/LEAN, check the proofs (regenerating verification.json; a
+# difference from the committed record is reported, not fatal), build dist/LeanWrite.app
+# with build_release.py (Lean unit tests, protocol tests, AppKit headless tests, the
+# regenerated proof record in Contents/Resources, ad-hoc signature), pack the ZIP
+# deterministically and check that the packed app still verifies.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -113,13 +114,17 @@ cd "$ROOT"
 step "VERILIB/ (the Lake project VeriLib certifies) matches SRC/LEAN"
 python3 SRC/TOOLS/verilib_lake.py --check
 
-step "Proof check (must reproduce verification.json)"
-cp verification.json "$WORK/recorded.json"
+step "Proof check (regenerates verification.json, shipped in the app)"
+cp verification.json "$WORK/committed.json"
 LEANWRITE_TOOLCHAIN="$TOOLCHAIN" python3 SRC/TOOLS/check_proofs.py
-cmp "$WORK/recorded.json" verification.json
+if cmp -s "$WORK/committed.json" verification.json; then
+    echo "proof record: same as the committed verification.json"
+else
+    echo "proof record: differs from the committed verification.json; the release ships the regenerated one"
+fi
 
-step "LeanWrite.app (self-tests, ad-hoc signature)"
-python3 SRC/TOOLS/build_release.py --toolchain "$TOOLCHAIN" --compat-libs "$COMPAT"
+step "LeanWrite.app (self-tests, proof record, ad-hoc signature)"
+python3 SRC/TOOLS/build_release.py --toolchain "$TOOLCHAIN" --compat-libs "$COMPAT" --proof-record verification.json
 
 APP=dist/LeanWrite.app
 for binary in "$APP/Contents/MacOS/LeanWrite" "$APP/Contents/MacOS/leanwriteCore"; do

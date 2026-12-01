@@ -23,6 +23,10 @@ Windows: the Tcl/Tk adapter: dist/LeanWrite/{LeanWrite.exe,leanwriteCore.exe,*.d
 Self-tests run on every platform before anything is packed: the Lean unit tests, the
 Python protocol tests (macOS, Linux), the AppKit headless tests (macOS) and
 `LeanWrite --self-test` (Linux, Windows); --gui-test adds the GUI self-test.
+
+--proof-record FILE ships the proof record (the verification.json that check_proofs.py has
+just regenerated) in the release: LeanWrite.app/Contents/Resources/verification.json on
+macOS, LeanWrite/verification.json on Linux and Windows.
 """
 import argparse
 import os
@@ -129,6 +133,12 @@ def copy_tree(source, target):
     shutil.copytree(source, target, symlinks=False)
 
 
+def proof_record(options, target):
+    """Copy the --proof-record file (if any) to target/verification.json."""
+    if options.proof_record:
+        shutil.copy2(options.proof_record, target / 'verification.json')
+
+
 def lean_licenses(toolchain, target):
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(toolchain / 'LICENSE', target / 'Lean-LICENSE')
@@ -187,6 +197,7 @@ def build_macos(options, toolchain):
     lean_licenses(toolchain, licenses)
     for text in sorted((compat / 'licenses').glob('*')):
         shutil.copy2(text, licenses / text.name)
+    proof_record(options, resources)
     check_plist_icon(contents / 'Info.plist')
     run('/usr/bin/codesign', '--force', '--sign', '-', contents / 'MacOS/leanwriteCore')
     run('/usr/bin/codesign', '--force', '--sign', '-', app)
@@ -263,6 +274,7 @@ def build_linux(options, toolchain):
     (tree / 'share/icons/hicolor/512x512/apps').mkdir(parents=True)
     shutil.copy2(resources / 'leanwrite.png', tree / 'share/icons/hicolor/512x512/apps/leanwrite.png')
     shutil.copy2(PORTABLE / 'README.txt', tree / 'README.txt')
+    proof_record(options, tree)
     self_test(binaries / 'LeanWrite', options.gui_test)
     print('Built:', tree)
 
@@ -340,6 +352,7 @@ def build_windows(options, toolchain):
             if item.is_file():
                 shutil.copy2(item, tree / 'licenses' / ('mingw-w64-' + item.name))
     shutil.copy2(PORTABLE / 'README.txt', tree / 'README.txt')
+    proof_record(options, tree)
     self_test(tree / 'LeanWrite.exe', options.gui_test)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from pack_zip import deterministic_zip
@@ -356,7 +369,12 @@ def main():
     parser.add_argument('--tcltk-prefix', type=Path, help='Linux/Windows: Tcl/Tk 9.0.4 install prefix')
     parser.add_argument('--mingw-sysroot', type=Path, help='Windows: MSYS2 CLANG64 root')
     parser.add_argument('--gui-test', action='store_true', help='also run the GUI self-test (needs a display)')
+    parser.add_argument('--proof-record', type=Path, help='verification.json to ship in the release (from check_proofs.py)')
     options = parser.parse_args()
+    if options.proof_record:
+        options.proof_record = options.proof_record.resolve()
+        if not options.proof_record.is_file():
+            parser.error('--proof-record: no such file: ' + str(options.proof_record))
     toolchain = options.toolchain.resolve()
     if not (toolchain / ('bin/lean' + EXE)).exists():
         parser.error('--toolchain must contain bin/lean' + EXE)

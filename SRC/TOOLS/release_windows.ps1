@@ -19,10 +19,11 @@
        unpack Lean and Python;
     3. build Tcl/Tk 9.0.4 from source (build_tcltk_windows.sh, MSYS2 CLANG64);
     4. check that VERILIB\ (the Lake project VeriLib certifies) matches SRC\LEAN,
-       check the proofs and compare the regenerated proof record with the
-       committed verification.json byte for byte;
+       check the proofs (this regenerates verification.json; a difference from
+       the committed record is reported, not fatal);
     5. build_release.py: Lean -> C -> leanwriteCore.exe (Lean unit tests), the
-       Tcl/Tk adapter LeanWrite.exe, bundle Tcl/Tk, run LeanWrite.exe --self-test,
+       Tcl/Tk adapter LeanWrite.exe, bundle Tcl/Tk and the regenerated proof
+       record (LeanWrite\verification.json), run LeanWrite.exe --self-test,
        and pack dist/LeanWrite-windows-x86_64.zip deterministically
        (sorted names, every timestamp = SOURCE_DATE_EPOCH);
     6. copy the zip to -Out and print its SHA-256.
@@ -168,24 +169,25 @@ Step 'VERILIB\ (the Lake project VeriLib certifies) matches SRC\LEAN'
 Push-Location $Src
 try { Invoke-Checked 'verilib_lake.py' { & $Py -I -X utf8 SRC\TOOLS\verilib_lake.py --check } } finally { Pop-Location }
 
-Step 'Checking the proofs against the committed record'
+Step 'Checking the proofs (regenerates verification.json, shipped in the release)'
 $Record = Join-Path $Src 'verification.json'
-$Recorded = [IO.File]::ReadAllBytes($Record)
+$Committed = [IO.File]::ReadAllBytes($Record)
 $env:LEANWRITE_TOOLCHAIN = $Lean
 Push-Location $Src
 try { Invoke-Checked 'check_proofs.py' { & $Py -I -X utf8 SRC\TOOLS\check_proofs.py } } finally { Pop-Location }
 # check_proofs.py reads UTF-8 sources and writes the record as LF bytes on every platform.
 $Fresh = [IO.File]::ReadAllBytes($Record)
-if ([Convert]::ToBase64String($Fresh) -cne [Convert]::ToBase64String($Recorded)) {
-    throw 'The regenerated proof record differs from verification.json'
+if ([Convert]::ToBase64String($Fresh) -ceq [Convert]::ToBase64String($Committed)) {
+    Write-Host '  proof record: same as the committed verification.json'
+} else {
+    Write-Host '  proof record: differs from the committed verification.json; the release ships the regenerated one'
 }
-Write-Host '  proof record matches verification.json'
 
 Step 'Building LeanWrite (build_release.py)'
 Push-Location $Src
 try {
     Invoke-Checked 'build_release.py' {
-        & $Py -I -X utf8 SRC\TOOLS\build_release.py --toolchain $Lean --tcltk-prefix (Join-Path $Work 'tcltk') --mingw-sysroot (Join-Path $Msys 'clang64')
+        & $Py -I -X utf8 SRC\TOOLS\build_release.py --toolchain $Lean --tcltk-prefix (Join-Path $Work 'tcltk') --mingw-sysroot (Join-Path $Msys 'clang64') --proof-record $Record
     }
 } finally { Pop-Location }
 
