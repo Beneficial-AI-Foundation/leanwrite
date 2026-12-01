@@ -1,75 +1,51 @@
-# Secondary helper specifications
+# Secondary specifications: proof dependencies
 
-These 33 internal laws support reasoning about the user-facing specifications.
-Each adjacent Lean description begins with `/--SECONDARY SPEC`. They expose
-representation details, local algebraic facts or the connection between a model
-and the executable. Some are reusable supporting laws rather than dependencies
-of the current proof scripts. They are not additional user promises.
+These **13 SECONDARY specifications** are used by another specification's proof.
+All are reachable from at least one PRIMARY root in the
+[dependency graph](../../DEPENDENCIES.md). Arrows go from a spec to a spec used
+in its proof, with private/generated helpers expanded. Adjacent descriptions
+begin with `/--SECONDARY SPEC`. Statements and hypotheses are unchanged.
 
-A user-facing result remains PRIMARY even if another proof reuses it. This split
-is about audience and meaning, not whether a theorem happens to be used as a lemma.
-The proof implementations and private helper lemmas remain in PROOF.
+This is the structural definition requested by the user. An unused helper-looking
+statement is PRIMARY, not SECONDARY. Dependency means use in the current proof;
+it does not assert that every possible proof must use this lemma.
 
-## Editing correctness (6)
+## Editing
 
 Source: [Editing.lean](Editing.lean).
 
-- `checkRange_iff`: The range checker succeeds exactly for ordered selection endpoints inside the document.
-- `checkRange_rejects`: An unordered or out-of-document selection is rejected with the stated error.
-- `select_indices_safe`: An accepted selection gives a valid neighboring character index, or the safe empty/start-of-document case.
-- `textDocument_size`: Building styled text creates one glyph for each Unicode scalar, not for each UTF-8 byte.
-- `textDocument_plainText`: Converting text to styled glyphs and extracting the characters recovers the original string.
-- `plainText_length`: The plain text and its glyph array always have the same Unicode-scalar count.
+- `checkRange_iff`: The range checker succeeds exactly for ordered selection endpoints inside the document. Used by: `format_characters`, `replaceRich_characters`, `replaceRich_rejects_size`, `replaceRich_size_and_caret`, `select_indices_safe`.
+- `checkRange_rejects`: An unordered or out-of-document selection is rejected with the stated error. Used by: `replaceRich_rejects_range`, `validateAnnotation_range`.
 
-## Undo and saved-state integrity (4)
+## History
 
 Source: [History.lean](History.lean).
 
-- `commit_snapshot`: Committing a snapshot makes precisely that snapshot the current document state.
-- `commit_history_bound`: If undo history is already within 100 entries, any commit preserves that bound.
-- `undo_history_total`: Undo moves a snapshot between the two history stacks without changing their combined count.
-- `redo_history_total`: Redo moves a snapshot between the history stacks without changing their combined count.
+- `commit_snapshot`: Committing a snapshot makes precisely that snapshot the current document state. Used by: `applyNamedStyle_characters`, `format_characters`, `replaceRich_characters`, `replaceRich_size_and_caret`, `setInline_characters`, `setParagraph_characters`.
 
-## Formatting integrity (12)
+## Formatting
 
 Source: [Formatting.lean](Formatting.lean).
 
-- `format_characters`: A successful built-in formatting action preserves the exact ordered character sequence.
-- `setInline_characters`: A successful inline-style patch changes no characters.
-- `setParagraph_characters`: A successful paragraph-style patch, including its normalization step, changes no characters.
-- `applyNamedStyle_characters`: Successfully applying a named style preserves the exact characters, including paragraph-style applications.
-- `normalizeParagraphs_characters`: Normalizing paragraph formatting preserves every character in its original order.
-- `normalizeParagraphs_plainText`: Paragraph normalization preserves the string visible as plain text.
-- `normalizeParagraphs_size`: Paragraph normalization preserves the number of glyphs.
-- `restyle_characters`: Changing only the style field of each glyph preserves its text and the document length.
-- `copyParagraph_preserves_inline`: Copying paragraph settings leaves the target font, emphasis, size and color unchanged.
-- `copyParagraph_idempotent`: Copying the same paragraph settings twice is equivalent to copying them once.
-- `setStyle_value`: Setting an emphasis flag makes its corresponding getter return the requested Boolean value.
-- `setStyle_idempotent`: Setting the same emphasis flag to the same value twice has the same result as once.
+- `format_characters`: A successful built-in formatting action preserves the exact ordered character sequence. Used by: `format_plainText_and_size`.
+- `setInline_characters`: A successful inline-style patch changes no characters. Used by: `applyNamedStyle_characters`, `setInline_plainText_and_size`.
+- `setParagraph_characters`: A successful paragraph-style patch, including its normalization step, changes no characters. Used by: `applyNamedStyle_characters`, `setParagraph_plainText_and_size`.
+- `applyNamedStyle_characters`: Successfully applying a named style preserves the exact characters, including paragraph-style applications. Used by: `applyNamedStyle_plainText_and_size`.
+- `normalizeParagraphs_characters`: Normalizing paragraph formatting preserves every character in its original order. Used by: `normalizeParagraphs_plainText`, `normalizeParagraphs_size`, `replaceRich_characters`, `setParagraph_characters`.
+- `normalizeParagraphs_size`: Paragraph normalization preserves the number of glyphs. Used by: `replaceRich_size_and_caret`.
 
-## Annotation anchoring (6)
+## Anchors
 
 Source: [Anchors.lean](Anchors.lean).
 
-- `moveBoundary_before`: A boundary strictly before the edited range does not move.
-- `moveBoundary_after`: A boundary at or after a valid edited range shifts by the replacement length difference.
-- `moveBoundary_inside`: A boundary inside replaced text moves to the start of that replacement.
-- `moveBoundary_bounded`: A valid old boundary remains inside the new document after replacing a valid range.
-- `moveBoundary_monotone`: Moving two boundaries never reverses their order.
-- `moveBoundary_empty_edit`: An empty edit at a position leaves every boundary unchanged.
+- `moveBoundary_bounded`: A valid old boundary remains inside the new document after replacing a valid range. Used by: `moveAnnotations_bounds`.
 
-## File representation and Unicode (4)
+## Serialization
 
 Source: [Serialization.lean](Serialization.lean).
 
-- `escape_supplementary`: The RTF writer encodes each supplementary character using the stated high-surrogate and low-surrogate escape formula.
-- `utf16_high_unit`: A valid high surrogate is stored as pending state with one fallback character in the default Unicode-unit decoder.
-- `utf16_signed_unit`: For a 16-bit unit in the upper half, its signed RTF representation decodes exactly like the unsigned value.
-- `utf16_pair_decodes`: A valid surrogate pair denoting a supplementary character decodes to exactly that character with default style.
+- `utf16_high_unit`: A valid high surrogate is stored as pending state with one fallback character in the default Unicode-unit decoder. Used by: `utf16_pair_decodes`.
+- `utf16_signed_unit`: For a 16-bit unit in the upper half, its signed RTF representation decodes exactly like the unsigned value. Used by: `supplementary_unicode_roundtrip`.
+- `utf16_pair_decodes`: A valid surrogate pair denoting a supplementary character decodes to exactly that character with default style. Used by: `supplementary_unicode_roundtrip`.
 
-## Command dispatch (1)
-
-Source: [Protocol.lean](Protocol.lean).
-
-- `main_uses_dispatch`: The real executable entry point is definitionally the modeled command loop, so the dispatch results describe production control flow.
-
+[Primary roots](../SPECS_FOR_HUMAN/README.md).

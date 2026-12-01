@@ -1,0 +1,75 @@
+Folder,Topic,Specification description,Lean name
+Security,,,
+Privacy,,,
+,File contents,,
+,,Changing which text is selected does not change the contents saved in a LeanWrite file. The selection is not saved.,nativeFile_omits_selection
+,,Changing the formatting for text you will type next does not change the contents saved in a LeanWrite file. That setting is not saved.,nativeFile_omits_typing
+Stability,,,
+,Text attachment positions,,
+,,"When an edit shifts text attachment positions, such as the ends of a bookmark, their order is preserved. Positions may become equal.",moveBoundary_monotone
+,,"Updating attached items, such as comments and bookmarks, after an edit never increases their number. Items covered by a deletion may be removed.",moveAnnotations_count
+,,"If attached items and the edited range start and end in order within the document, every remaining item does so after the edit.",moveAnnotations_bounds
+,Editing,,
+,,"For an accepted selection, the starting position points to an existing character, follows an existing character, or is at the start of the document.",select_indices_safe
+,,The editing logic accepts a selection exactly when its start is no later than its end and both are within the document. This does not rule out crashes or running out of memory.,select_succeeds_iff
+,,Replacing text is rejected if the selection starts after it ends or extends beyond the document.,replaceRich_rejects_range
+,,"For a selection within the document with its start no later than its end, replacement is rejected if it would exceed 100,000 character components. A visible symbol can contain several components, such as a letter and a separate accent.",replaceRich_rejects_size
+,Undo and redo,,
+,,"Recording a change to content that can be saved clears Redo and remembers the previous editing state for Undo, keeping only the latest 100 undo steps.",changed_commit_history
+,,"If there are at most 100 undo steps, recording an edit keeps that limit.",commit_history_bound
+,,Undo keeps the combined number of undo and redo steps unchanged.,undo_history_total
+,,Redo keeps the combined number of undo and redo steps unchanged.,redo_history_total
+,,"If undo and redo steps total at most 100, recording an edit keeps their combined total within 100.",commit_total_history_bound
+,Input checks,,
+,,Accepted page settings have a width and height of 2 to 40 inches and leave a text area at least 1 inch wide and 1 inch high inside the margins.,validatePage_dimensions
+,,"An accepted attached item, such as a comment or bookmark, starts no later than it ends, with both positions within the document.",validateAnnotation_range
+,,"A successful mail merge, which creates personalized documents from a list of entries, uses between 1 and 1,000 entries.",mergeFiles_record_limit
+Correctness,,,
+,Text attachment positions,,
+,,"A text attachment position, such as the end of a bookmark, stays put if it is before the edited text.",moveBoundary_before
+,,"A text attachment position at or after the end of a replacement shifts by the number of characters added minus the number removed, provided the replacement starts no later than it ends.",moveBoundary_after
+,,A text attachment position inside replaced text moves to the start of the replacement.,moveBoundary_inside
+,,An edit that adds and removes no text leaves all text attachment positions unchanged.,moveBoundary_empty_edit
+,,"Every attached item that remains after an edit retains its original identity, type, text, stored information and level, such as a heading level.",moveAnnotations_preserves_identity
+,Editing,,
+,,"Selecting text successfully updates the selection and may change formatting for future typing. It preserves the document and its settings, undo and redo history, saved-state records and font list.",select_spec
+,,"Preparing text for formatting creates one stored entry per character component, such as a letter or a separate accent. A single visible symbol can contain several components.",textDocument_size
+,,Preparing text for formatting and then reading back just its characters returns exactly the original text.,textDocument_plainText
+,,"The text has exactly one character component per stored text entry. A visible symbol may use several components, such as a letter and a separate accent.",plainText_length
+,,"After a successful replacement, the new character count equals the old count minus what was removed plus what was inserted, and stays within the limit. The cursor sits just after the inserted text, with nothing selected.",replaceRich_size_and_caret
+,,"A successful replacement leaves exactly the original text before the selection, then the inserted text, then the original text after the selection.",replaceRich_characters
+,Formatting,,
+,,"Successfully changing bold, italic or underline leaves the text and its character count unchanged.",format_plainText_and_size
+,,"Successfully changing character formatting, such as font or color, leaves the text and its character count unchanged.",setInline_plainText_and_size
+,,"Successfully changing paragraph formatting, such as alignment or spacing, leaves the text and its character count unchanged.",setParagraph_plainText_and_size
+,,Successfully applying a saved set of formatting choices by name leaves the text and its character count unchanged.,applyNamedStyle_plainText_and_size
+,,Making paragraph settings consistent within each paragraph leaves the text unchanged.,normalizeParagraphs_plainText
+,,Changing only the formatting stored with each character leaves the text and its character count unchanged.,restyle_characters
+,,"Copying paragraph settings leaves the receiving text's font, size, color, bold, italic and underline settings unchanged.",copyParagraph_preserves_inline
+,,Copying the same paragraph settings twice has the same effect as copying them once.,copyParagraph_idempotent
+,,"After setting bold, italic or underline on or off, reading that setting returns the chosen value.",setStyle_value
+,,"Setting bold, italic or underline to the same on or off value twice has the same effect as doing it once.",setStyle_idempotent
+,Undo and redo,,
+,,"When Undo is available, Undo followed by Redo restores the entire stored editing state, including the text, settings and history.",undo_redo
+,,"When Redo is available, Redo followed by Undo restores the entire stored editing state, including the text, settings and history.",redo_undo
+,,"When there is nothing to undo, Undo leaves the stored editing state unchanged.",undo_empty
+,,"When there is nothing to redo, Redo leaves the stored editing state unchanged.",redo_empty
+,,Recording an edit leaves the remembered last-saved content and the available font list unchanged.,commit_preserves_saved
+,,Recording an edit that changes no content that can be saved leaves the undo and redo histories unchanged.,unchanged_commit_history
+,,"Undoing a newly recorded change to content that can be saved restores the previous document, settings and selection.",changed_commit_undo
+,,Undo leaves the remembered last-saved content and the available font list unchanged.,undo_preserves_saved
+,,Redo leaves the remembered last-saved content and the available font list unchanged.,redo_preserves_saved
+,,"Marking the document as saved leaves its current content, settings, selection, undo and redo histories, and available font list unchanged.",markSaved_preserves_state
+,,Marking the document as saved twice has the same effect as doing it once.,markSaved_idempotent
+,,"Marking the document as saved clears its unsaved-changes indicator, provided the text used to store its extra information, such as page settings and comments, is not empty.",markSaved_clean
+,Command handling,,
+,,The running editing program uses the same command-processing steps described by the mathematical model checked in the proofs.,main_uses_dispatch
+,,"In the proved command-processing model, rejecting a command produces an error reply and keeps the original stored editing state for the next step.",rejected_command_preserves_state
+,,"In the proved command-processing model, accepting a command passes its resulting stored editing state and reply to the next step.",accepted_command_uses_next
+,File contents,,
+,,"For characters numbered 65,536 or higher in the international character list, including many emoji, reading their two Rich Text Format (RTF) codes on their own with default settings restores the character. This proves recovery of individual characters, not whole files.",supplementary_unicode_roundtrip
+,,"Characters numbered 65,536 or higher in the international character list, including many emoji, are written to Rich Text Format (RTF) using the prescribed pair of number codes that represent the character.",escape_supplementary
+,,"A LeanWrite file cannot always restore the complete editing state because it does not record which text was selected. This proves a limitation, not that all document content survives saving and reopening.",no_full_snapshot_decoder
+,Input checks,,
+,,"The text check rejects the 32 basic control characters (invisible instructions such as a beep), except line breaks, tabs and page breaks. It accepts all other characters.",checkText_iff
+,,Successfully creating a personalized document from one mail-merge entry requires all tracked changes to be accepted or rejected and Track Changes to be off.,mergeRecord_requires_resolved_tracking

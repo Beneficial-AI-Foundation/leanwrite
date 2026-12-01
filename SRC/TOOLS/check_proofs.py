@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from datetime import datetime, timezone
+import spec_dependencies
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYERS = {name: ROOT / 'SRC/LEAN' / name for name in ['CODE', 'SPEC', 'PROOF']}
@@ -70,17 +71,23 @@ def inventory():
         if not item['description'] or item['spec'] != 'LeanWrite.Spec.' + item['name'] or item['proof'] != 'LeanWrite.Proofs.' + item['name']:
             raise RuntimeError('Invalid specification catalogue entry')
         kind = item.get('kind')
-        folders = {'PRIMARY': 'SPECS_FOR_HUMANS', 'SECONDARY': 'SECONDARY_SPECS'}
+        folders = {'PRIMARY': 'SPECS_FOR_HUMAN', 'SECONDARY': 'SECONDARY_SPECS'}
         if kind not in folders:
             raise RuntimeError('Missing specification audience: ' + item['name'])
-        source = LAYERS['SPEC'] / 'LeanWriteSpec' / folders[kind] / (item['group'] + '.lean')
+        directory = LAYERS['SPEC'] / 'LeanWriteSpec' / folders[kind]
+        if kind == 'PRIMARY':
+            category = item.get('category')
+            if category not in {'Security', 'Privacy', 'Stability', 'Correctness'}:
+                raise RuntimeError('Missing or invalid specification category: ' + item['name'])
+            directory = directory / category
+        source = directory / (item['group'] + '.lean')
         if item.get('source') != source.relative_to(ROOT).as_posix():
             raise RuntimeError('Specification in wrong audience directory: ' + item['name'])
         comment = '/--' + kind + ' SPEC\n' + item['description'] + '\n-/\ndef ' + item['name'] + ' : Prop :='
         if comment not in source.read_text():
             raise RuntimeError('Missing or inconsistent marked English description: ' + item['name'])
     for name, dependencies in edges.items():
-        if '.SPECS_FOR_HUMANS.' in name and any('.SECONDARY_SPECS.' in dep for dep in dependencies):
+        if '.SPECS_FOR_HUMAN.' in name and any('.SECONDARY_SPECS.' in dep for dep in dependencies):
             raise RuntimeError('User-facing statements import helper specifications: ' + name)
     return modules, edges, order, catalogue
 
@@ -91,7 +98,10 @@ def main():
     evidence.unlink(missing_ok=True)
     modules, edges, order, catalogue = inventory()
     inputs = [p.relative_to(ROOT).as_posix() for _, p in modules.values()] + [
-        'SRC/LEAN/SPEC/catalog.json', 'lakefile.toml', 'lean-toolchain', 'SRC/TOOLS/check_proofs.py']
+        'SRC/LEAN/SPEC/catalog.json', 'lakefile.toml', 'lean-toolchain', 'SRC/TOOLS/check_proofs.py',
+        'SRC/TOOLS/spec_dependencies.py', 'SRC/LEAN/SPEC/dependencies.json',
+        'SRC/LEAN/SPEC/dependencies.dot', 'SRC/LEAN/SPEC/dependencies.svg',
+        'SRC/LEAN/SPEC/DEPENDENCIES.md']
     def hashes():
         return {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in inputs}
     before = hashes()
@@ -129,6 +139,12 @@ def main():
             found[name] = axioms
         if set(found) != {item['proof'] for item in catalogue}:
             raise RuntimeError('Axiom output does not cover every specification proof')
+        extraction = build / 'Dependencies.lean'
+        extraction.write_text(spec_dependencies.extractor_source(catalogue))
+        graph = spec_dependencies.dependency_graph(catalogue,
+            spec_dependencies.parse_extraction(run(['-DwarningAsError=true', str(extraction)])))
+        spec_dependencies.validate_classification(catalogue, graph)
+        spec_dependencies.check_artifacts(graph)
         if before != hashes():
             raise RuntimeError('Sources changed during verification; rerun the checker')
         record = {
@@ -138,6 +154,13 @@ def main():
             'public_theorem_count': len(found), 'specification_count': len(catalogue),
             'specifications_without_proofs': [], 'layer_dependencies_checked': True,
             'specification_audiences_checked': True,
+            'specification_categories_checked': True,
+            'specification_dependency_graph_checked': True,
+            'specification_dependency_edge_count': graph['edge_count'],
+            'primary_category_counts': {
+                category: sum(item.get('category') == category for item in catalogue if item['kind'] == 'PRIMARY')
+                for category in ['Security', 'Privacy', 'Stability', 'Correctness']
+            },
             'primary_specification_count': sum(item['kind'] == 'PRIMARY' for item in catalogue),
             'secondary_specification_count': sum(item['kind'] == 'SECONDARY' for item in catalogue),
             'local_imports': edges, 'allowed_axioms': sorted(ALLOWED_AXIOMS),
@@ -150,6 +173,7 @@ def main():
         print('PASS: CODE imports no SPEC/PROOF; SPEC imports no PROOF; every specification has a proof.')
         print(f"PASS: {record['primary_specification_count']} primary and {record['secondary_specification_count']} secondary specifications; directory placement and English markers checked.")
         print('Evidence: verification.json; transcript: tmp/proofs/audit.log')
+        print(f"PASS: proof dependency graph, {graph['edge_count']} edges; root/dependency classifications and graph artifacts checked.")
     finally:
         shutil.rmtree(build)
 
