@@ -1,12 +1,9 @@
 import LeanWrite
 
 /-!
-# 6. File representation and Unicode — distinguish guarantees from limits
-
-Interchange matters for data integrity, but the proved scope is narrow: Unicode-unit conversion and intentional native-state omissions. These contracts do not promise lossless whole-file I/O, filesystem reliability, network privacy or file privacy.
-
-
-PRIMARY specifications: User-facing guarantees and documented limits. Read the explicit hypotheses and scope of each promise.
+Primary root specifications: Serialization.
+Classification follows the elaborated proof dependency graph.
+Explicit hypotheses and proof scope remain part of each statement.
 -/
 namespace LeanWrite.Spec
 
@@ -21,18 +18,12 @@ def supplementary_unicode_roundtrip : Prop :=
       pure done.doc) = (Except.ok #[⟨c, {}⟩] : Except String Document)
 
 /--PRIMARY SPEC
-Changing selection endpoints does not change the saved native representation: the format intentionally omits selection.
+The RTF writer encodes each supplementary character using the stated high-surrogate and low-surrogate escape formula.
 -/
-def nativeFile_omits_selection : Prop :=
-  ∀ (s : Snapshot) (a b : Nat),
-    nativeFile {s with first := a, last := b} = nativeFile s
-
-/--PRIMARY SPEC
-Changing the style for future typing does not change the native file: this transient state is not serialized.
--/
-def nativeFile_omits_typing : Prop :=
-  ∀ (s : Snapshot) (st : Style),
-    nativeFile {s with typing := st} = nativeFile s
+def escape_supplementary : Prop :=
+  ∀ (c : Char) (_h : 65536 ≤ c.toNat),
+    Rtf.escape c = Rtf.unicodeEscape (0xd800 + (c.toNat - 65536) / 1024) ++
+      Rtf.unicodeEscape (0xdc00 + (c.toNat - 65536) % 1024)
 
 /--PRIMARY SPEC
 No decoder can recover every valid complete snapshot from the current native format, because distinct valid selections serialize identically. This is a proved limitation, not a lossless-content claim.

@@ -6,7 +6,8 @@
     "spec": "LeanWrite.Spec.checkRange_iff",
     "proof": "LeanWrite.Proofs.checkRange_iff",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
+    "dependencies": []
   },
   {
     "name": "checkRange_rejects",
@@ -15,7 +16,8 @@
     "spec": "LeanWrite.Spec.checkRange_rejects",
     "proof": "LeanWrite.Proofs.checkRange_rejects",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
+    "dependencies": []
   },
   {
     "name": "select_spec",
@@ -24,7 +26,9 @@
     "spec": "LeanWrite.Spec.select_spec",
     "proof": "LeanWrite.Proofs.select_spec",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "select_indices_safe",
@@ -32,8 +36,12 @@
     "description": "An accepted selection gives a valid neighboring character index, or the safe empty/start-of-document case.",
     "spec": "LeanWrite.Spec.select_indices_safe",
     "proof": "LeanWrite.Proofs.select_indices_safe",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean",
+    "dependencies": [
+      "checkRange_iff"
+    ],
+    "category": "Stability"
   },
   {
     "name": "select_succeeds_iff",
@@ -42,7 +50,9 @@
     "spec": "LeanWrite.Spec.select_succeeds_iff",
     "proof": "LeanWrite.Proofs.select_succeeds_iff",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean",
+    "category": "Stability",
+    "dependencies": []
   },
   {
     "name": "textDocument_size",
@@ -50,8 +60,10 @@
     "description": "Building styled text creates one glyph for each Unicode scalar, not for each UTF-8 byte.",
     "spec": "LeanWrite.Spec.textDocument_size",
     "proof": "LeanWrite.Proofs.textDocument_size",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "textDocument_plainText",
@@ -59,8 +71,10 @@
     "description": "Converting text to styled glyphs and extracting the characters recovers the original string.",
     "spec": "LeanWrite.Spec.textDocument_plainText",
     "proof": "LeanWrite.Proofs.textDocument_plainText",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "plainText_length",
@@ -68,8 +82,10 @@
     "description": "The plain text and its glyph array always have the same Unicode-scalar count.",
     "spec": "LeanWrite.Spec.plainText_length",
     "proof": "LeanWrite.Proofs.plainText_length",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "replaceRich_rejects_range",
@@ -78,7 +94,11 @@
     "spec": "LeanWrite.Spec.replaceRich_rejects_range",
     "proof": "LeanWrite.Proofs.replaceRich_rejects_range",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean",
+    "category": "Stability",
+    "dependencies": [
+      "checkRange_rejects"
+    ]
   },
   {
     "name": "replaceRich_rejects_size",
@@ -87,7 +107,11 @@
     "spec": "LeanWrite.Spec.replaceRich_rejects_size",
     "proof": "LeanWrite.Proofs.replaceRich_rejects_size",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean",
+    "category": "Stability",
+    "dependencies": [
+      "checkRange_iff"
+    ]
   },
   {
     "name": "replaceRich_size_and_caret",
@@ -96,7 +120,13 @@
     "spec": "LeanWrite.Spec.replaceRich_size_and_caret",
     "proof": "LeanWrite.Proofs.replaceRich_size_and_caret",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "checkRange_iff",
+      "commit_snapshot",
+      "normalizeParagraphs_size"
+    ]
   },
   {
     "name": "replaceRich_characters",
@@ -105,7 +135,13 @@
     "spec": "LeanWrite.Spec.replaceRich_characters",
     "proof": "LeanWrite.Proofs.replaceRich_characters",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Editing.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "checkRange_iff",
+      "commit_snapshot",
+      "normalizeParagraphs_characters"
+    ]
   },
   {
     "name": "undo_redo",
@@ -114,7 +150,9 @@
     "spec": "LeanWrite.Spec.undo_redo",
     "proof": "LeanWrite.Proofs.undo_redo",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "redo_undo",
@@ -123,7 +161,9 @@
     "spec": "LeanWrite.Spec.redo_undo",
     "proof": "LeanWrite.Proofs.redo_undo",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "undo_empty",
@@ -132,7 +172,9 @@
     "spec": "LeanWrite.Spec.undo_empty",
     "proof": "LeanWrite.Proofs.undo_empty",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "redo_empty",
@@ -141,7 +183,9 @@
     "spec": "LeanWrite.Spec.redo_empty",
     "proof": "LeanWrite.Proofs.redo_empty",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "commit_snapshot",
@@ -150,7 +194,8 @@
     "spec": "LeanWrite.Spec.commit_snapshot",
     "proof": "LeanWrite.Proofs.commit_snapshot",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean",
+    "dependencies": []
   },
   {
     "name": "commit_preserves_saved",
@@ -159,7 +204,9 @@
     "spec": "LeanWrite.Spec.commit_preserves_saved",
     "proof": "LeanWrite.Proofs.commit_preserves_saved",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "changed_commit_history",
@@ -168,7 +215,9 @@
     "spec": "LeanWrite.Spec.changed_commit_history",
     "proof": "LeanWrite.Proofs.changed_commit_history",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/History.lean",
+    "category": "Stability",
+    "dependencies": []
   },
   {
     "name": "unchanged_commit_history",
@@ -177,7 +226,9 @@
     "spec": "LeanWrite.Spec.unchanged_commit_history",
     "proof": "LeanWrite.Proofs.unchanged_commit_history",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "commit_history_bound",
@@ -185,8 +236,10 @@
     "description": "If undo history is already within 100 entries, any commit preserves that bound.",
     "spec": "LeanWrite.Spec.commit_history_bound",
     "proof": "LeanWrite.Proofs.commit_history_bound",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/History.lean",
+    "dependencies": [],
+    "category": "Stability"
   },
   {
     "name": "changed_commit_undo",
@@ -195,7 +248,9 @@
     "spec": "LeanWrite.Spec.changed_commit_undo",
     "proof": "LeanWrite.Proofs.changed_commit_undo",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "undo_preserves_saved",
@@ -204,7 +259,9 @@
     "spec": "LeanWrite.Spec.undo_preserves_saved",
     "proof": "LeanWrite.Proofs.undo_preserves_saved",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "redo_preserves_saved",
@@ -213,7 +270,9 @@
     "spec": "LeanWrite.Spec.redo_preserves_saved",
     "proof": "LeanWrite.Proofs.redo_preserves_saved",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "undo_history_total",
@@ -221,8 +280,10 @@
     "description": "Undo moves a snapshot between the two history stacks without changing their combined count.",
     "spec": "LeanWrite.Spec.undo_history_total",
     "proof": "LeanWrite.Proofs.undo_history_total",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/History.lean",
+    "dependencies": [],
+    "category": "Stability"
   },
   {
     "name": "redo_history_total",
@@ -230,8 +291,10 @@
     "description": "Redo moves a snapshot between the history stacks without changing their combined count.",
     "spec": "LeanWrite.Spec.redo_history_total",
     "proof": "LeanWrite.Proofs.redo_history_total",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/History.lean",
+    "dependencies": [],
+    "category": "Stability"
   },
   {
     "name": "commit_total_history_bound",
@@ -240,7 +303,9 @@
     "spec": "LeanWrite.Spec.commit_total_history_bound",
     "proof": "LeanWrite.Proofs.commit_total_history_bound",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/History.lean",
+    "category": "Stability",
+    "dependencies": []
   },
   {
     "name": "markSaved_preserves_state",
@@ -249,7 +314,9 @@
     "spec": "LeanWrite.Spec.markSaved_preserves_state",
     "proof": "LeanWrite.Proofs.markSaved_preserves_state",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "markSaved_idempotent",
@@ -258,7 +325,9 @@
     "spec": "LeanWrite.Spec.markSaved_idempotent",
     "proof": "LeanWrite.Proofs.markSaved_idempotent",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "markSaved_clean",
@@ -267,7 +336,9 @@
     "spec": "LeanWrite.Spec.markSaved_clean",
     "proof": "LeanWrite.Proofs.markSaved_clean",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/History.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "format_characters",
@@ -276,7 +347,11 @@
     "spec": "LeanWrite.Spec.format_characters",
     "proof": "LeanWrite.Proofs.format_characters",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+    "dependencies": [
+      "checkRange_iff",
+      "commit_snapshot"
+    ]
   },
   {
     "name": "format_plainText_and_size",
@@ -285,7 +360,11 @@
     "spec": "LeanWrite.Spec.format_plainText_and_size",
     "proof": "LeanWrite.Proofs.format_plainText_and_size",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "format_characters"
+    ]
   },
   {
     "name": "setInline_characters",
@@ -294,7 +373,10 @@
     "spec": "LeanWrite.Spec.setInline_characters",
     "proof": "LeanWrite.Proofs.setInline_characters",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+    "dependencies": [
+      "commit_snapshot"
+    ]
   },
   {
     "name": "setInline_plainText_and_size",
@@ -303,7 +385,11 @@
     "spec": "LeanWrite.Spec.setInline_plainText_and_size",
     "proof": "LeanWrite.Proofs.setInline_plainText_and_size",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "setInline_characters"
+    ]
   },
   {
     "name": "setParagraph_characters",
@@ -312,7 +398,11 @@
     "spec": "LeanWrite.Spec.setParagraph_characters",
     "proof": "LeanWrite.Proofs.setParagraph_characters",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+    "dependencies": [
+      "commit_snapshot",
+      "normalizeParagraphs_characters"
+    ]
   },
   {
     "name": "setParagraph_plainText_and_size",
@@ -321,7 +411,11 @@
     "spec": "LeanWrite.Spec.setParagraph_plainText_and_size",
     "proof": "LeanWrite.Proofs.setParagraph_plainText_and_size",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "setParagraph_characters"
+    ]
   },
   {
     "name": "applyNamedStyle_characters",
@@ -330,7 +424,12 @@
     "spec": "LeanWrite.Spec.applyNamedStyle_characters",
     "proof": "LeanWrite.Proofs.applyNamedStyle_characters",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+    "dependencies": [
+      "commit_snapshot",
+      "setInline_characters",
+      "setParagraph_characters"
+    ]
   },
   {
     "name": "applyNamedStyle_plainText_and_size",
@@ -339,7 +438,11 @@
     "spec": "LeanWrite.Spec.applyNamedStyle_plainText_and_size",
     "proof": "LeanWrite.Proofs.applyNamedStyle_plainText_and_size",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "applyNamedStyle_characters"
+    ]
   },
   {
     "name": "normalizeParagraphs_characters",
@@ -348,7 +451,8 @@
     "spec": "LeanWrite.Spec.normalizeParagraphs_characters",
     "proof": "LeanWrite.Proofs.normalizeParagraphs_characters",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+    "dependencies": []
   },
   {
     "name": "normalizeParagraphs_plainText",
@@ -356,8 +460,12 @@
     "description": "Paragraph normalization preserves the string visible as plain text.",
     "spec": "LeanWrite.Spec.normalizeParagraphs_plainText",
     "proof": "LeanWrite.Proofs.normalizeParagraphs_plainText",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "dependencies": [
+      "normalizeParagraphs_characters"
+    ],
+    "category": "Correctness"
   },
   {
     "name": "normalizeParagraphs_size",
@@ -366,7 +474,10 @@
     "spec": "LeanWrite.Spec.normalizeParagraphs_size",
     "proof": "LeanWrite.Proofs.normalizeParagraphs_size",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+    "dependencies": [
+      "normalizeParagraphs_characters"
+    ]
   },
   {
     "name": "restyle_characters",
@@ -374,8 +485,10 @@
     "description": "Changing only the style field of each glyph preserves its text and the document length.",
     "spec": "LeanWrite.Spec.restyle_characters",
     "proof": "LeanWrite.Proofs.restyle_characters",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "copyParagraph_preserves_inline",
@@ -383,8 +496,10 @@
     "description": "Copying paragraph settings leaves the target font, emphasis, size and color unchanged.",
     "spec": "LeanWrite.Spec.copyParagraph_preserves_inline",
     "proof": "LeanWrite.Proofs.copyParagraph_preserves_inline",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "copyParagraph_idempotent",
@@ -392,8 +507,10 @@
     "description": "Copying the same paragraph settings twice is equivalent to copying them once.",
     "spec": "LeanWrite.Spec.copyParagraph_idempotent",
     "proof": "LeanWrite.Proofs.copyParagraph_idempotent",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "setStyle_value",
@@ -401,8 +518,10 @@
     "description": "Setting an emphasis flag makes its corresponding getter return the requested Boolean value.",
     "spec": "LeanWrite.Spec.setStyle_value",
     "proof": "LeanWrite.Proofs.setStyle_value",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "setStyle_idempotent",
@@ -410,8 +529,10 @@
     "description": "Setting the same emphasis flag to the same value twice has the same result as once.",
     "spec": "LeanWrite.Spec.setStyle_idempotent",
     "proof": "LeanWrite.Proofs.setStyle_idempotent",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "moveBoundary_before",
@@ -419,8 +540,10 @@
     "description": "A boundary strictly before the edited range does not move.",
     "spec": "LeanWrite.Spec.moveBoundary_before",
     "proof": "LeanWrite.Proofs.moveBoundary_before",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "moveBoundary_after",
@@ -428,8 +551,10 @@
     "description": "A boundary at or after a valid edited range shifts by the replacement length difference.",
     "spec": "LeanWrite.Spec.moveBoundary_after",
     "proof": "LeanWrite.Proofs.moveBoundary_after",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "moveBoundary_inside",
@@ -437,8 +562,10 @@
     "description": "A boundary inside replaced text moves to the start of that replacement.",
     "spec": "LeanWrite.Spec.moveBoundary_inside",
     "proof": "LeanWrite.Proofs.moveBoundary_inside",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "moveBoundary_bounded",
@@ -447,7 +574,8 @@
     "spec": "LeanWrite.Spec.moveBoundary_bounded",
     "proof": "LeanWrite.Proofs.moveBoundary_bounded",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean",
+    "dependencies": []
   },
   {
     "name": "moveBoundary_monotone",
@@ -455,8 +583,10 @@
     "description": "Moving two boundaries never reverses their order.",
     "spec": "LeanWrite.Spec.moveBoundary_monotone",
     "proof": "LeanWrite.Proofs.moveBoundary_monotone",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Anchors.lean",
+    "dependencies": [],
+    "category": "Stability"
   },
   {
     "name": "moveBoundary_empty_edit",
@@ -464,8 +594,10 @@
     "description": "An empty edit at a position leaves every boundary unchanged.",
     "spec": "LeanWrite.Spec.moveBoundary_empty_edit",
     "proof": "LeanWrite.Proofs.moveBoundary_empty_edit",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "moveAnnotations_count",
@@ -474,7 +606,9 @@
     "spec": "LeanWrite.Spec.moveAnnotations_count",
     "proof": "LeanWrite.Proofs.moveAnnotations_count",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Anchors.lean",
+    "category": "Stability",
+    "dependencies": []
   },
   {
     "name": "moveAnnotations_preserves_identity",
@@ -483,7 +617,9 @@
     "spec": "LeanWrite.Spec.moveAnnotations_preserves_identity",
     "proof": "LeanWrite.Proofs.moveAnnotations_preserves_identity",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "moveAnnotations_bounds",
@@ -492,7 +628,11 @@
     "spec": "LeanWrite.Spec.moveAnnotations_bounds",
     "proof": "LeanWrite.Proofs.moveAnnotations_bounds",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Anchors.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Anchors.lean",
+    "category": "Stability",
+    "dependencies": [
+      "moveBoundary_bounded"
+    ]
   },
   {
     "name": "checkText_iff",
@@ -501,7 +641,9 @@
     "spec": "LeanWrite.Spec.checkText_iff",
     "proof": "LeanWrite.Proofs.checkText_iff",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "validatePage_dimensions",
@@ -510,7 +652,9 @@
     "spec": "LeanWrite.Spec.validatePage_dimensions",
     "proof": "LeanWrite.Proofs.validatePage_dimensions",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Validation.lean",
+    "category": "Stability",
+    "dependencies": []
   },
   {
     "name": "validateAnnotation_range",
@@ -519,7 +663,11 @@
     "spec": "LeanWrite.Spec.validateAnnotation_range",
     "proof": "LeanWrite.Proofs.validateAnnotation_range",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Validation.lean",
+    "category": "Stability",
+    "dependencies": [
+      "checkRange_rejects"
+    ]
   },
   {
     "name": "mergeFiles_record_limit",
@@ -528,7 +676,9 @@
     "spec": "LeanWrite.Spec.mergeFiles_record_limit",
     "proof": "LeanWrite.Proofs.mergeFiles_record_limit",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Validation.lean",
+    "category": "Stability",
+    "dependencies": []
   },
   {
     "name": "mergeRecord_requires_resolved_tracking",
@@ -537,7 +687,9 @@
     "spec": "LeanWrite.Spec.mergeRecord_requires_resolved_tracking",
     "proof": "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Validation.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "supplementary_unicode_roundtrip",
@@ -546,7 +698,12 @@
     "spec": "LeanWrite.Spec.supplementary_unicode_roundtrip",
     "proof": "LeanWrite.Proofs.supplementary_unicode_roundtrip",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "utf16_pair_decodes",
+      "utf16_signed_unit"
+    ]
   },
   {
     "name": "escape_supplementary",
@@ -554,8 +711,10 @@
     "description": "The RTF writer encodes each supplementary character using the stated high-surrogate and low-surrogate escape formula.",
     "spec": "LeanWrite.Spec.escape_supplementary",
     "proof": "LeanWrite.Proofs.escape_supplementary",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "utf16_high_unit",
@@ -564,7 +723,8 @@
     "spec": "LeanWrite.Spec.utf16_high_unit",
     "proof": "LeanWrite.Proofs.utf16_high_unit",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean",
+    "dependencies": []
   },
   {
     "name": "utf16_signed_unit",
@@ -573,7 +733,8 @@
     "spec": "LeanWrite.Spec.utf16_signed_unit",
     "proof": "LeanWrite.Proofs.utf16_signed_unit",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean",
+    "dependencies": []
   },
   {
     "name": "utf16_pair_decodes",
@@ -582,7 +743,10 @@
     "spec": "LeanWrite.Spec.utf16_pair_decodes",
     "proof": "LeanWrite.Proofs.utf16_pair_decodes",
     "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean",
+    "dependencies": [
+      "utf16_high_unit"
+    ]
   },
   {
     "name": "nativeFile_omits_selection",
@@ -591,7 +755,9 @@
     "spec": "LeanWrite.Spec.nativeFile_omits_selection",
     "proof": "LeanWrite.Proofs.nativeFile_omits_selection",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy/Serialization.lean",
+    "category": "Privacy",
+    "dependencies": []
   },
   {
     "name": "nativeFile_omits_typing",
@@ -600,7 +766,9 @@
     "spec": "LeanWrite.Spec.nativeFile_omits_typing",
     "proof": "LeanWrite.Proofs.nativeFile_omits_typing",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy/Serialization.lean",
+    "category": "Privacy",
+    "dependencies": []
   },
   {
     "name": "no_full_snapshot_decoder",
@@ -609,7 +777,9 @@
     "spec": "LeanWrite.Spec.no_full_snapshot_decoder",
     "proof": "LeanWrite.Proofs.no_full_snapshot_decoder",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Serialization.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "main_uses_dispatch",
@@ -617,8 +787,10 @@
     "description": "The real executable entry point is definitionally the modeled command loop, so the dispatch results describe production control flow.",
     "spec": "LeanWrite.Spec.main_uses_dispatch",
     "proof": "LeanWrite.Proofs.main_uses_dispatch",
-    "kind": "SECONDARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Protocol.lean"
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
+    "dependencies": [],
+    "category": "Correctness"
   },
   {
     "name": "rejected_command_preserves_state",
@@ -627,7 +799,9 @@
     "spec": "LeanWrite.Spec.rejected_command_preserves_state",
     "proof": "LeanWrite.Proofs.rejected_command_preserves_state",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Protocol.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
+    "category": "Correctness",
+    "dependencies": []
   },
   {
     "name": "accepted_command_uses_next",
@@ -636,6 +810,8 @@
     "spec": "LeanWrite.Spec.accepted_command_uses_next",
     "proof": "LeanWrite.Proofs.accepted_command_uses_next",
     "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/Protocol.lean"
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
+    "category": "Correctness",
+    "dependencies": []
   }
 ]

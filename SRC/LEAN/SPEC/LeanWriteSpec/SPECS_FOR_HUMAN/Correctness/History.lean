@@ -1,12 +1,9 @@
 import LeanWrite
 
 /-!
-# 2. Undo and saved-state integrity — make edits recoverable
-
-High priority: undo/redo must restore complete editor states, and history management must not corrupt the saved baseline. Bounds concern snapshot counts, not total memory.
-
-
-PRIMARY specifications: User-facing guarantees and documented limits. Read the explicit hypotheses and scope of each promise.
+Primary root specifications: History.
+Classification follows the elaborated proof dependency graph.
+Explicit hypotheses and proof scope remain part of each statement.
 -/
 namespace LeanWrite.Spec
 
@@ -49,15 +46,6 @@ def commit_preserves_saved : Prop :=
     (e.commit s).fontCatalog = e.fontCatalog
 
 /--PRIMARY SPEC
-A content-changing commit clears redo, remembers the preceding snapshot, and retains at most 100 undo snapshots.
--/
-def changed_commit_history : Prop :=
-  ∀ (e : Editor) (s : Snapshot)
-    (_h : (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = false),
-    (e.commit s).future = [] ∧ (e.commit s).past = (e.now :: e.past).take 100 ∧
-    (e.commit s).past.length ≤ 100
-
-/--PRIMARY SPEC
 A commit that does not change persistent content leaves both history stacks unchanged.
 -/
 def unchanged_commit_history : Prop :=
@@ -88,14 +76,6 @@ def redo_preserves_saved : Prop :=
   ∀ (e : Editor),
     e.redo.saved = e.saved ∧ e.redo.savedExtras = e.savedExtras ∧
     e.redo.fontCatalog = e.fontCatalog
-
-/--PRIMARY SPEC
-If combined undo/redo history starts within 100 entries, committing keeps it within 100.
--/
-def commit_total_history_bound : Prop :=
-  ∀ (e : Editor) (s : Snapshot)
-    (_h : e.past.length + e.future.length ≤ 100),
-    (e.commit s).past.length + (e.commit s).future.length ≤ 100
 
 /--PRIMARY SPEC
 Marking content as saved preserves the current snapshot, both history stacks and the font catalogue.

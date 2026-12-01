@@ -8,7 +8,7 @@
 \usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={LeanWrite: Extended preview guide},pdfauthor={LeanWrite project}]{hyperref}
 \usepackage{fancyhdr}
 \pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\textsc{LeanWrite}}\fancyhead[R]{\small Extended preview / 27 November 2026}
+\fancyhead[L]{\small\textsc{LeanWrite}}\fancyhead[R]{\small Extended preview / 30 November 2026}
 \fancyfoot[C]{\thepage}
 \setlength{\headheight}{14pt}
 \setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
@@ -24,16 +24,16 @@
 {\Large An spreadsheet tool written in Lean\par}
 \vspace{0.15in}
 {\large Extended implementation and roadmap\par}
-27 November 2026
+30 November 2026
 
 \textbf{Purpose.} Build a word processor in Lean and compile its application
 logic through Lean's C backend. A native macOS adapter supplies text layout,
 rendering, printing, dialogs, file access, and other desktop services.
 
-\textbf{Current delivery.} Version 0.4.1 now separates implementation,
-specifications and proofs into three Lean libraries under \path{SRC/LEAN}.
-All 71 statements are preserved and proved: 38 user-facing specifications
-and 33 supporting specifications, now stored separately. All 405 automated checks pass; Pages and GUI acceptance remain open.
+\textbf{Current delivery.} Version 0.4.1 has 71 proved specifications: 58 primary
+statements in Security, Privacy, Stability and Correctness, plus 13 supporting
+statements. The app builds and all proofs pass. The last full automated run stopped at
+native atomic saving with an OS permission error; see Section 3.
 
 \textbf{Completion status.} Work was attempted across every remaining phase.
 \emph{All remaining phases are not finished.} Section 4 lists only the remaining
@@ -321,9 +321,19 @@ packages a signed app ZIP plus SHA-256 checksum under \path{RELEASES/}. Binary r
 \label{sec:proofs-plain-language}
 A formal proof is a mathematical argument checked by Lean. It covers
 \emph{every input meeting its stated conditions}, rather than a few test examples.
-The 71 proved statements comprise 38 primary user-facing specifications and
-33 secondary supporting specifications. Their conditions and limits apply;
+The 71 proved statements comprise 58 primary graph roots and
+13 secondary supporting specifications. Their conditions and limits apply;
 Section~\ref{sec:strong-guarantees} assesses the stronger requested guarantees.
+
+The spreadsheet-readable inventory in \path{specs.csv} lists the 58 primary
+specifications. Its Topic and Specification description columns use everyday
+language, retaining the conditions and limits of each claim. The Lean name
+column identifies the corresponding formal statement.
+
+The repository synchronization check on 1 December 2026 reran
+\texttt{make test-proofs}: all 71 proofs passed fresh Lean checking, and all
+four dependency-graph regression tests passed. These tests supplement the
+proofs; they are not additional proofs. No GUI test pass is claimed.
 
 \begin{itemize}[itemsep=3pt]
 \item \textbf{Selecting text does not rewrite your document.}
@@ -557,20 +567,73 @@ The native adapter and native tests are in \path{SRC/NATIVE}; Python tests are i
 \path{SRC/DOC}. Compiled PDFs remain at the repository root. Assets and example
 documents remain in their data directories.
 
-\textbf{How to read the specifications.} Start with the 38 primary specifications
-in \path{SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMANS/}. Their English descriptions
+\textbf{How to read the specifications.} Start with the 58 primary specifications
+in \path{SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/}. Their English descriptions
 begin with \verb|/--PRIMARY SPEC| immediately before each proposition.
-These state user-facing guarantees and documented limits; their explicit
+These state root properties and documented limits; their explicit
 hypotheses are part of each promise. The proved impossibility of recovering
 all transient snapshot details is a limitation, not a lossless-save promise.
 
-The 33 supporting specifications are in the sibling \path{SECONDARY_SPECS/}
-directory, marked \verb|/--SECONDARY SPEC|. They cover internal identities,
-index arithmetic, surrogate calculations and model correspondence. Users do
-not need to read them. A promise stays primary even when another proof uses it
-as a lemma. Proof implementations and private helper lemmas remain in PROOF.
-The checker verifies each marker, directory and matching proof. No proposition
-or hypothesis changed during this classification.
+\textbf{Dependency graph classification (30 November 2026).} An arrow
+$A\to B$ means the elaborated proof of specification A uses the proof of B,
+possibly through private or generated helpers. We expand those helpers and stop
+at the next catalogued public proof. PRIMARY means zero incoming arrows;
+SECONDARY means a dependency of another spec. Isolated specs are PRIMARY.
+The graph has 71 nodes, 28 edges, 58 roots and 13 secondary dependencies.
+Every secondary is reachable from a primary. Twenty previously secondary specs
+are promoted because no other specification proof uses them. This rule does not
+guarantee that every root is useful to an end user; unused algebraic laws are roots.
+It describes the current proof terms, not mathematical necessity.
+
+\textbf{Current verification.} Both Lean libraries and the application build.
+All 71 proofs pass the fresh kernel/axiom audit, including independent extraction
+of the 28 graph edges. Four graph regression tests pass; they test extraction
+and classification behavior, and are distinct from Lean proofs. The full app
+test suite was not rerun for this specification-only change. Its previous run
+stopped at native atomic saving with an OS permission error. No GUI tests ran.
+
+\textbf{Graph artifacts and reproduction.} The complete visual graph is
+\path{SRC/LEAN/SPEC/dependencies.svg}; its inventory and Mermaid source are in
+\path{SRC/LEAN/SPEC/DEPENDENCIES.md}. JSON includes a declaration-by-declaration
+witness path for each edge; DOT supports other renderers. Run
+\texttt{make spec-graph} to regenerate. The fresh proof audit checks classifications,
+catalog dependencies and graph artifacts against the compiled proof terms.
+All 71 original propositions, descriptions and hypotheses are preserved;
+only audience markers and source placement change.
+
+\textbf{Four primary categories.} The singular \path{SPECS_FOR_HUMAN/}
+contains \path{Security/} (0), \path{Privacy/} (2), \path{Stability/} (15) and
+\path{Correctness/} (41). The complete library entry point remains
+\texttt{import LeanWriteSpec}. Security's requested policies still have no proofs.
+
+\textbf{Requested policies and current gaps.} Security should prohibit remote
+connections and off-computer communication, except user-requested open/save on
+remote volumes. The unfinished ``the app won't read'' example awaits clarification.
+Privacy should permit only intended user-requested saves and explicit preference
+updates while Privacy mode is off. The current recovery copies, backup files and
+Pages conversion temporary files conflict with this strict write policy; no
+Privacy mode implementation or whole-app privacy proof is claimed here.
+
+Stability should include memory safety and allocation within available memory.
+Current proofs bound logical indices and counts, not runtime bytes. The core
+reads a whole input line before checking its byte limit. There is no verified
+memory reservation or allocation gate covering the Lean runtime and native
+frameworks, so the requested \texttt{malloc} theorem is not established. A valid
+future proof must account for peak live memory, temporary buffers and allocator
+overhead against a reserved budget, with explicit runtime assumptions and handled
+failure; assuming that all allocations fit would assume the desired conclusion.
+
+Correctness should recover intended persistent content when an unchanged file
+is saved and reopened. A whole-file theorem still needs a precise supported
+format/content subset and I/O hypotheses. The existing Unicode-unit round trip
+and transient-state impossibility theorem do not establish that result. These
+open obligations are separate from the preserved proof inventory below.
+
+The 13 supporting specifications are in the sibling \path{SECONDARY_SPECS/}
+directory, marked \verb|/--SECONDARY SPEC|. Each has at least one parent in the
+proof graph. Private helper lemmas stay in PROOF. The checker verifies the graph
+classification, markers, directory placement and matching proofs. A change to a
+proof can change classification without changing the specification itself.
 
 The full index is \path{SRC/LEAN/SPEC/README.md}, with audience-specific indexes
 in the two subdirectories. The seven groups below count both kinds together:

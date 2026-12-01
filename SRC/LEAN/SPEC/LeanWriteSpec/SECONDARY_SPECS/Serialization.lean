@@ -1,22 +1,11 @@
 import LeanWrite
 
 /-!
-# 6. File representation and Unicode — distinguish guarantees from limits
-
-Interchange matters for data integrity, but the proved scope is narrow: Unicode-unit conversion and intentional native-state omissions. These contracts do not promise lossless whole-file I/O, filesystem reliability, network privacy or file privacy.
-
-
-SECONDARY specifications: Internal supporting laws for reasoning about the user-facing contracts. Users need not read these helper statements.
+Secondary dependency specifications: Serialization.
+Classification follows the elaborated proof dependency graph.
+Explicit hypotheses and proof scope remain part of each statement.
 -/
 namespace LeanWrite.Spec
-
-/--SECONDARY SPEC
-The RTF writer encodes each supplementary character using the stated high-surrogate and low-surrogate escape formula.
--/
-def escape_supplementary : Prop :=
-  ∀ (c : Char) (_h : 65536 ≤ c.toNat),
-    Rtf.escape c = Rtf.unicodeEscape (0xd800 + (c.toNat - 65536) / 1024) ++
-      Rtf.unicodeEscape (0xdc00 + (c.toNat - 65536) % 1024)
 
 /--SECONDARY SPEC
 A valid high surrogate is stored as pending state with one fallback character in the default Unicode-unit decoder.
