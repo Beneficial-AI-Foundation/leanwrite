@@ -116,7 +116,9 @@ The application is locally ad-hoc signed. Earlier release artifacts are kept in
 
 **The full roadmap is not complete.** Pages/PDF and basic native structures are
 implemented, while broad ODT/Writer compatibility, advanced structures/review,
-other desktop platforms, accessibility/IME and desktop acceptance remain open.
+accessibility/IME and desktop acceptance remain open. Linux and Windows builds
+(Tcl/Tk adapter, fewer file formats) are described under
+[Linux, Windows and VeriLib releases](#linux-windows-and-verilib-releases).
 See Section 4 of `LeanWrite.pdf` for the complete audit.
 
 ## Everyday editing
@@ -316,8 +318,50 @@ session. Stage 1 is the version previously confirmed working by the user.
 `make test-gui` now includes preview, structured saves, recovery and spelling;
 run it in an ordinary desktop Terminal. Real printer dialogs, VoiceOver,
 keyboard workflows, IME, whole-application crash/restart, and installation remain
-unverified. No Linux/Windows desktop implementation is supplied. Release steps
-are repeatable; bit-identical binaries and notarization are not claimed.
+unverified. Linux and Windows builds use the Tcl/Tk adapter described in
+[Linux, Windows and VeriLib releases](#linux-windows-and-verilib-releases).
+Notarization is not claimed.
+
+## Linux, Windows and VeriLib releases
+
+VeriLib certifies, builds, signs and hosts LeanWrite releases for macOS (Apple
+silicon), Linux x86_64 and Windows x86_64 from a tagged commit
+(`.github/workflows/verilib-release.yml` only asks VeriLib to do it). The recipe is
+`veriapps-build.toml`: pinned inputs only (Lean 4.35.0-rc3, GMP/libuv sources on
+macOS, Tcl/Tk 9.0.4 sources and MSYS2 CLANG64 packages on Linux/Windows), no
+Homebrew and no prebuilt binaries, two clean runs that must give identical bytes.
+The ZIP in `RELEASES/` is not used by these builds.
+
+- **One engine.** `leanwriteCore` is the same Lean program on every platform,
+  compiled by `SRC/TOOLS/build_release.py` (`lean -c`, then `leanc`). macOS keeps the
+  AppKit adapter in `SRC/NATIVE`, bundled as `SRC/TOOLS/build.sh` does.
+- **Linux and Windows adapter.** `SRC/PORTABLE` (Tcl/Tk 9.0.4: `launcher.c`,
+  `leanwrite.tcl`) starts one engine per window and speaks the same JSON protocol as
+  `Bridge.m`. It covers editing, formatting, lists, find/replace, undo, named styles,
+  structure, fields, notes, comments, tracked changes, page settings, templates, mail
+  merge and recovery, for `.leanwrite`, RTF and TXT files. DOCX/ODT/HTML/Pages
+  conversion, PDF export, printing, spelling and the RTF clipboard stay macOS-only
+  (they use Cocoa). See `SRC/PORTABLE/README.txt`.
+- **Checks in every release build.** `SRC/TOOLS/verilib_lake.py --check`, then
+  `SRC/TOOLS/check_proofs.py` (any failed proof, axiom, layer or spec-graph check stops
+  the build); then the Lean unit tests, the Python protocol tests (macOS, Linux), the
+  AppKit headless tests (macOS) and `LeanWrite --self-test` (Linux, Windows).
+- **Proof record in the release.** The `verification.json` that `check_proofs.py`
+  regenerates during the build ships in every release archive
+  (`LeanWrite/verification.json` on Linux and Windows,
+  `LeanWrite.app/Contents/Resources/verification.json` on macOS). It is not compared
+  with the committed `verification.json`; the build log only says whether they differ.
+- **What VeriLib certifies.** `VERILIB/` is the Lake project VeriLib atomizes:
+  byte-identical copies of the `LeanWrite`, `LeanWriteSpec` and `LeanWriteProof`
+  libraries at their module paths, because VeriLib's atomizer ignores `srcDir`.
+  After changing anything under `SRC/LEAN`, run `python3 SRC/TOOLS/verilib_lake.py`
+  and `make test-proofs`, and commit `VERILIB/` and `verification.json`.
+
+```sh
+bash SRC/TOOLS/release_macos.sh <deps> <out>                      # macOS arm64
+python3 SRC/TOOLS/build_release.py --toolchain <lean> --tcltk-prefix <tcltk>   # Linux
+powershell -File SRC\TOOLS\release_windows.ps1 -Deps <deps> -Out <out>  # Windows
+```
 
 ## Icons and project notes
 

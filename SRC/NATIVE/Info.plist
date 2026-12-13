@@ -21,7 +21,7 @@
 			</array>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>local.leanwrite.document</string>
+				<string>org.baif.leanwrite.document</string>
 			</array>
 		</dict>
 		<dict>
@@ -108,7 +108,7 @@
 	<key>CFBundleExecutable</key>
 	<string>LeanWrite</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.leanwrite.editor</string>
+	<string>org.baif.leanwrite</string>
 	<key>CFBundleName</key>
 	<string>LeanWrite</string>
 	<key>CFBundlePackageType</key>
@@ -133,7 +133,7 @@
 			<key>UTTypeDescription</key>
 			<string>LeanWrite document</string>
 			<key>UTTypeIdentifier</key>
-			<string>local.leanwrite.document</string>
+			<string>org.baif.leanwrite.document</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

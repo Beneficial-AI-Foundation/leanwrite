@@ -699,7 +699,7 @@ static NSArray<UTType *> *LWSaveTypes(void) {
     [controller show];
 }
 - (void)newFromTemplate:(id)sender {
-    NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedContentTypes=@[[UTType typeWithIdentifier:@"local.leanwrite.document"]];
+    NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedContentTypes=@[[UTType typeWithIdentifier:@"org.baif.leanwrite.document"]];
     if([panel runModal]!=NSModalResponseOK)return;
     NSError *error=nil;NSDictionary *file=LWReadNative(panel.URL,&error);
     if(!file){[self showError:error];return;}

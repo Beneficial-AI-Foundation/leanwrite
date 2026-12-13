@@ -1,0 +1,17 @@
+import LeanWriteSpec.SECONDARY_SPECS.Anchors
+import LeanWriteSpec.SECONDARY_SPECS.Editing
+import LeanWriteSpec.SECONDARY_SPECS.Formatting
+import LeanWriteSpec.SECONDARY_SPECS.History
+import LeanWriteSpec.SECONDARY_SPECS.Serialization
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Anchors
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Editing
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Formatting
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.History
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Protocol
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Serialization
+import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Validation
+import LeanWriteSpec.SPECS_FOR_HUMAN.Privacy.Serialization
+import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.Anchors
+import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.Editing
+import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.History
+import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.Validation
