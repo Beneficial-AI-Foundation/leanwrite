@@ -205,7 +205,7 @@
     "SRC/LEAN/PROOFS/LeanWriteProof.lean": "341701eb3a520f80f585831c78905c2312ed3234718ff949a7d22c9e49177dab",
     "lakefile.toml": "c8fc338a21e629b4d958d96021c679f544daee0ce08fc3029a8ad364d8039774",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "SRC/TOOLS/check_proofs.py": "79e1974857e62f8f5cd1d781b258388419e768c595b3b5e1ffa6dc90adeca02d",
+    "SRC/TOOLS/check_proofs.py": "a63cb233bd977ac27c23c74d41cc84e2c68eb5a5f12df2d1d37ae5008091878f",
     "SRC/TOOLS/spec_dependencies.py": "ccdd62b12eaf0976754b6094eaf2b04557eedaf2813211107a5a891737cae2fa",
     "SRC/LEAN/SPECS/dependencies.json": "77f560e60d60a11df110863088c9bc8b0e09c7990cd4957dd50a307ff9b331b9",
     "SRC/LEAN/SPECS/dependencies.dot": "a14a64d2661c9db4c8e274cdda1d6de9cc8766a5dc5f4000aadbfa4b7b1bd92e",
