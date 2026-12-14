@@ -36,3 +36,4 @@ __pycache__/
 /assets/icons/prompts.json
 /mockup.command
 /verilib-cert-mockup.html
+/SRC/LEAN/.lake/
