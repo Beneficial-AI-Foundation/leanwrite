@@ -226,24 +226,27 @@ commit leaves both undo and redo history stacks unchanged.
 {\small\textbf{怎么读}\quad 例如，原生文件包含 \texttt{nextId}，而 \texttt{snapshotExtras} 未包含它。这里要让说明准确反映已证明的前提。}
 \clearpage
 \pdfbookmark[0]{C5 选区与后续输入样式}{C5}
+\fancypagestyle{caret-spec}{%
+  \fancyfoot[L]{\footnotesize\color{Muted} 左栏为既有选区规格。右栏为新增并已证明的输入样式规格。}}
+\thispagestyle{caret-spec}
 \pagetopic{C5}{选区与后续输入样式}
 \noindent\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Ink}{现有定理}
+\columnheading{Ink}{既有选区规格}
 现有规格分别给出邻近下标的算术界、选区成功的条件，以及成功时会更新的选区和应保留的字段。
 \sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean}{\nolinkurl{Stability/Editing.lean}}}
 \begin{LeanCode}
-theorem select_indices_safe :
+def select_indices_safe : Prop :=
   ∀ (e : Editor) (a b : Nat)
     (_h : checkRange e.now.doc a b = .ok ()),
     (a < e.now.doc.size ∨ (a > 0 ∧ a - 1 < e.now.doc.size) ∨ a = 0)
 
-theorem select_succeeds_iff :
+def select_succeeds_iff : Prop :=
   ∀ (e : Editor) (a b : Nat),
     (∃ next, e.select a b = .ok next) ↔ a ≤ b ∧ b ≤ e.now.doc.size
 \end{LeanCode}
 \sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean}{\nolinkurl{Correctness/Editing.lean}}}
 \begin{LeanCode}
-theorem select_spec :
+def select_spec : Prop :=
   ∀ (e next : Editor) (a b : Nat)
     (_h : e.select a b = .ok next),
     a ≤ b ∧ b ≤ e.now.doc.size ∧ next.now.first = a ∧ next.now.last = b ∧
@@ -255,31 +258,20 @@ theorem select_spec :
     next.fontCatalog = e.fontCatalog
 \end{LeanCode}
 \end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Accent}{拟证明的定理}
-\textbf{\texttt{select\_updates\_range\_and\_typing}}\quad 给定一个端点顺序正确且位于文档范围内的选区，\texttt{select} 必须成功，记录这两个端点，并按以下规则设置接下来打字时使用的样式。
-\par
-起点在正文内时，取起点字符的样式。起点在非空文档末尾时，取前一个字符的样式。文档为空时，沿用编辑器原有的输入样式。
-\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\columnheading{Accent}{已证明的折叠选区样式规格}
+当 \texttt{select a a} 成功时，光标前有字符就继承前一个字符的样式。这条规则同时适用于文档中间和末尾。光标在非空文档开头时继承首字符的样式，空文档则保留原输入样式。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean}{\nolinkurl{Correctness/Editing.lean}}\quad
+\href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\nolinkurl{Verified.lean}}}
 \begin{LeanCode}
-def expectedTyping (e : Editor) (a : Nat)
-    (ha : a ≤ e.now.doc.size) : Style :=
-  if h : a < e.now.doc.size then
-    (e.now.doc[a]'h).style
-  else if hPos : 0 < a then
-    have hPrev : a - 1 < e.now.doc.size := by omega
-    (e.now.doc[a - 1]'hPrev).style
-  else
-    e.now.typing
-
-theorem select_updates_range_and_typing :
-  ∀ (e : Editor) (a b : Nat) (hab : a ≤ b) (hb : b ≤ e.now.doc.size),
-    ∃ next, e.select a b = .ok next ∧
-      next.now.first = a ∧ next.now.last = b ∧
-      next.now.typing = expectedTyping e a (Nat.le_trans hab hb)
+def select_caret_typing : Prop :=
+  ∀ (e next : Editor) (a : Nat), e.select a a = .ok next →
+    (e.now.doc.size = 0 → next.now.typing = e.now.typing) ∧
+    (a = 0 → ∀ h : 0 < e.now.doc.size, next.now.typing = (e.now.doc[0]'h).style) ∧
+    (0 < a → ∃ h : a - 1 < e.now.doc.size, next.now.typing = (e.now.doc[a - 1]'h).style)
 \end{LeanCode}
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
-{\small\textbf{例子}\quad 文档只有「甲乙」，光标移到「乙」后面时，下一次打字沿用「乙」的样式。右栏参考定义用带界下标写出这个读取位置。}
+{\small\textbf{例子}\quad 光标位于粗体「甲」和普通体「乙」之间。输入「丙」后，「甲丙」是粗体，「乙」仍是普通体。}
 \clearpage
 \pdfbookmark[0]{R1 原生文件保存并重开}{R1}
 \pagetopic{R1}{原生文件保存并重开}
