@@ -1,0 +1,53 @@
+# How LeanWrite is built for a VeriApps release. VeriLib reads this file at the released
+# commit, builds the app on its own machines and signs the result; VeriApps lists the
+# download. The repository and commit come from the release request, so neither is here.
+#
+# It says WHAT is needed, never where to get it: VeriLib fetches every [[source]] from its own
+# pinned list and checks its sha256.
+
+[app]
+slug = "leanwrite"
+lean_toolchain = "leanprover/lean4:v4.35.0-rc3"   # must match lean-toolchain
+
+# The Lean project VeriLib certifies: SRC/LEAN, with the VeriApps Challenge in SPEC/Challenge.lean.
+[lean]
+src_dir = "SRC/LEAN"
+modules = ["LeanWrite", "LeanWriteSpec", "LeanWriteProof"]
+exe_root = "LeanWrite.Main"
+
+# macOS on Apple silicon, the only platform (the app is AppKit). VeriLib runs the steps on its
+# macOS builder (Xcode Command Line Tools, the Lean toolchain installed with elan, LEAN_TOOLCHAIN
+# pointing at it), offline, as a non-root user, with TZ=UTC and SOURCE_DATE_EPOCH = the commit's
+# time; the [[source]] archives are in /deps, only /out/<output> is kept, and the build runs
+# twice: both ZIPs must be identical. SRC/TOOLS/release_macos.sh builds static GMP and libuv
+# for macOS 14, checks the proofs (SRC/TOOLS/check_proofs.py), builds LeanWrite.app as
+# SRC/TOOLS/build.sh does (with the Lean unit tests, the protocol tests and the AppKit headless
+# tests), signs it ad hoc and packs a deterministic ZIP.
+[platform.macos-arm64]
+platform = "darwin/arm64"
+os = "macOS 15 on Apple silicon"
+minimum_macos = "14.0"
+lean_toolchain = "leanprover/lean4:v4.35.0-rc3"
+tools = ["/usr/bin/clang", "/usr/bin/make", "/usr/bin/python3", "/usr/bin/codesign", "/usr/bin/otool", "/usr/bin/ditto"]
+sources = ["gmp", "libuv"]
+output = "LeanWrite-macos-arm64.zip"
+reproducible = true
+signing = "ad hoc (codesign --sign -); VeriLib signs the release (Developer ID, notarized)"
+steps = [
+  "bash SRC/TOOLS/release_macos.sh /deps /out",
+]
+
+# Third-party sources: name, version and hash only. VeriLib never uses a URL from this file.
+[[source]]
+name = "gmp"
+version = "6.3.0"
+file = "gmp-6.3.0.tar.xz"
+sha256 = "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"
+platforms = ["macos-arm64"]
+
+[[source]]
+name = "libuv"
+version = "1.53.0"
+file = "libuv-v1.53.0-dist.tar.gz"
+sha256 = "21425fa398be98b51181a1885df31428092d5435c4373a396351e427322e5f1b"
+platforms = ["macos-arm64"]
