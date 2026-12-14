@@ -113,11 +113,9 @@ The app bundles Lean and targets Apple Silicon macOS 14 or later; older OS
 compatibility has not been tested. It is locally ad-hoc signed, not notarized.
 The guide is available from Help; earlier release artifacts are archived separately.
 
-\textbf{Download the Mac app.} Sign in to the private
-\href{https://github.com/metegmark/leanwrite/tree/main/RELEASES}{RELEASES folder in the Code view}.
-Download the Apple Silicon ZIP and its checksum from that folder. Unzip the app and drag
-it to Applications; Lean is included. The app is not Apple-notarized, so macOS
-may require explicit approval to open the downloaded copy.
+\textbf{No ready-built app is in the repository.} Since 14 December 2026 the
+repository holds only what is needed to build and verify LeanWrite; the app
+is built from source.
 
 \textbf{Building from source.} Use \texttt{make app} in a fresh checkout of
 \href{https://github.com/metegmark/leanwrite}{github.com/metegmark/leanwrite},
@@ -5784,11 +5782,12 @@ the macOS part of the app, and cannot be checked without the desktop tests.
 
 The selected application icon is \textbf{Writer's Quill}, the orange quill.
 \textbf{Folded Page} is retained here at your request so that it can be restored
-later. The original full-resolution PNGs remain in \texttt{assets/icons/};
+later. The alternative pictures are kept on the author's computer in
+\texttt{assets/icons/} and, since 14 December 2026, are not in the repository;
 installing an icon does not overwrite the alternatives.
 
 \begin{center}
-\includegraphics[width=0.55\textwidth]{assets/icons/option-a-folded-page.png}
+\IfFileExists{assets/icons/option-a-folded-page.png}{\includegraphics[width=0.55\textwidth]{assets/icons/option-a-folded-page.png}}{(picture not in the repository)}
 
 \textbf{Folded Page --- saved alternative}
 

@@ -26,7 +26,7 @@ SRC/
   NATIVE/    Objective-C/AppKit adapter, native tests, packaging resources
   TEST/      Python integration tests and fixtures
   TOOLS/     Build, release, icon, and verification tools
-  DOC/       LeanWrite.tex and answers.tex
+  DOC/       LeanWrite.tex (the guide)
 ```
 
 Dependencies point from `LeanWriteProof` to `LeanWriteSpec` to `LeanWrite`.
@@ -89,19 +89,12 @@ the app to use the new executable; About shows 0.4.1.
 
 ## Run
 
-Download the ready-to-run Apple Silicon app from the private
-[RELEASES folder in the Code view](https://github.com/metegmark/leanwrite/tree/main/RELEASES).
-Download `LeanWrite-0.4.1-macOS-arm64.zip`, unzip it, and open
-`LeanWrite.app` (or drag it to Applications). Sign in with an account that can
-access this private repository. Lean is included; no development tools are needed.
-A companion SHA-256 checksum file is in the same folder. The app is
-locally ad-hoc signed, not Apple-notarized. macOS may require explicit approval
-to open a downloaded copy.
+No ready-built app is kept in this repository. Build it from source:
 
 For a fresh source checkout, run `make app` first using the prerequisites in
 [Build and test](#build-and-test). Unpacked application bundles and build caches are
-generated locally; the downloadable ZIP is tracked in `RELEASES/`. The source
-includes tests, examples, icon assets, and the PDF guides.
+generated locally and are not tracked. The source includes tests, examples,
+the app icon, and the PDF guide.
 
 Open `dist/LeanWrite.app` in Finder, or use:
 
@@ -292,8 +285,8 @@ make app       # compile Lean through C, build AppKit adapter, package/sign app
 make test      # formal proofs plus Lean/protocol/native headless tests
 make test-proofs # fresh Lean proof build, axiom audit, source-hash evidence
 make test-gui  # actual multiwindow GUI smoke test; ordinary desktop Terminal
-make docs      # compile answers.pdf and LeanWrite.pdf
-make release   # docs/tests, signed app ZIP and checksum in RELEASES/
+make docs      # compile LeanWrite.pdf (and the local status page, if present)
+make release   # docs/tests, signed app ZIP and checksum in RELEASES/ (local, not tracked)
 ```
 
 `SRC/LEAN/PROOFS/LeanWriteProof/Verified.lean` supplies 79 public kernel-checked theorems about the production
@@ -322,7 +315,7 @@ A failed build leaves the previous application in place.
 
 The automated suite has 196 Lean checks, 40 original protocol groups, and
 55 original native checks, and adds extended protocol/native cases plus an
-independent ZIP/XML reader. See `answers.pdf` for final totals and
+independent ZIP/XML reader. See `LeanWrite.pdf` (Unit tests) for final totals and
 `tmp/phase-work/all-tests.log` for results. New coverage includes structured
 round trips, anchor edits, fields/styles, review, merge, page geometry and
 footnotes, images, independent compressed ODT fixtures, failed backups and
@@ -350,7 +343,6 @@ make app
 Use `C` to return to Writer's Quill. The packaging script preserves originals,
 resamples platform icon sizes with `sips`, and encodes a standard ICNS container.
 
-`SRC/DOC/answers.tex` is overwritten with each turn's status.
 `SRC/DOC/LeanWrite.tex` maintains
 the user guide, tests, staged roadmap, and icon archive, with a clickable
 front-page contents list. Its High-level specifications section lists the proved specifications and distinguishes existing proof evidence from candidate properties; its Feature requests section holds the ranked feature requests, the remaining acceptance checks and the comparisons with LibreOffice Writer, Pages, Google Docs and Microsoft Word. Notes text files

@@ -43,9 +43,8 @@ run: app
 
 docs:
 	mkdir -p tmp/latex
-	latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=tmp/latex SRC/DOC/answers.tex
+	if [ -f SRC/DOC/answers.tex ]; then latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=tmp/latex SRC/DOC/answers.tex && cp tmp/latex/answers.pdf answers.pdf; fi
 	latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=tmp/latex SRC/DOC/LeanWrite.tex
-	cp tmp/latex/answers.pdf answers.pdf
 	cp tmp/latex/LeanWrite.pdf LeanWrite.pdf
 
 # The Linux and Windows front end (Qt 6). It also builds on a Mac for checking.

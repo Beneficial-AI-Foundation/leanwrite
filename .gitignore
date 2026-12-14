@@ -24,3 +24,15 @@ __pycache__/
 *.toc
 *.fdb_latexmk
 *.fls
+
+# Kept on the author's computer only: not needed to build or verify.
+/RELEASES/
+/answers.pdf
+/SRC/DOC/answers.tex
+/SRC/PORTABLE/
+/AGENTS.md
+/assets/icons/option-a-folded-page.png
+/assets/icons/option-b-proof-page.png
+/assets/icons/prompts.json
+/mockup.command
+/verilib-cert-mockup.html
