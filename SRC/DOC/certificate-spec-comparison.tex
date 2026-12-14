@@ -1,0 +1,271 @@
+\documentclass[11pt,a4paper,landscape]{article}
+\usepackage[top=13mm,bottom=14mm,left=15mm,right=15mm]{geometry}
+\usepackage{xeCJK,xcolor,fvextra,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\setmainfont{TeX Gyre Heros}
+\setmonofont{DejaVu Sans Mono}[Scale=0.94]
+\setCJKmainfont{Noto Sans CJK SC}
+\setCJKmonofont{Noto Sans CJK SC}
+\definecolor{Ink}{HTML}{18253A}
+\definecolor{Muted}{HTML}{46556B}
+\definecolor{Rule}{HTML}{CBD5E1}
+\definecolor{Accent}{HTML}{14645C}
+\color{Ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{Muted} 左栏展开原定理的 \texttt{Spec.*} 命题。两栏均省略证明体。}
+\fancyfoot[R]{\footnotesize\color{Muted}\thepage\ / 5}
+\DefineVerbatimEnvironment{LeanCode}{Verbatim}{
+ fontsize=\fontsize{8.8pt}{10.2pt}\selectfont,breaklines,breakanywhere,breaksymbolleft={},
+ xleftmargin=0pt,xrightmargin=0pt,baselinestretch=1,formatcom=\color{Ink}}
+\newcommand{\pagetopic}[2]{%
+ {\color{Accent}\small\bfseries LeanWrite 规格对照}\par
+ {\LARGE\bfseries #1\enspace #2}\par
+ \medskip
+}
+\newcommand{\columnheading}[2]{%
+ {\large\bfseries\color{#1}#2}\par
+ {\color{Rule}\rule{\linewidth}{0.5pt}}\par
+}
+\newcommand{\sourcefile}[1]{\par{\footnotesize\color{Muted}#1}\par}
+\begin{document}
+\pdfbookmark[0]{C1 命令处理与派发}{C1}
+\pagetopic{C1}{命令处理与派发}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有的三个定理}
+入口规格说明程序先调用 \texttt{handle}，再调用 \texttt{dispatchReply}。下面两条规格说明派发收到成功或错误结果后该怎么做。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean}{\nolinkurl{Correctness/Protocol.lean}}}
+\begin{LeanCode}
+theorem main_uses_dispatch :
+    main = (do
+    let input ← IO.getStdin
+    let output ← IO.getStdout
+    let _ ← forIn ({} : Lean.Loop) ({} : Editor) fun _ editor => do
+      let line ← input.getLine
+      if line.isEmpty then pure (.done editor)
+      else
+        let result := do
+          if line.utf8ByteSize > 12000000 then throw "Request exceeds the protocol size limit."
+          handle editor (← Lean.Json.parse line)
+        dispatchReply editor result fun reply next => do
+          output.putStrLn reply.compress
+          output.flush
+          pure (.yield next)
+    pure ())
+
+theorem rejected_command_preserves_state :
+  ∀ {α : Type} (e : Editor)
+    (result : Except String (Editor × Lean.Json)) (message : String)
+    (k : Lean.Json → Editor → IO α) (_h : result = .error message),
+    dispatchReply e result k =
+      k (obj [("ok", Lean.toJson false), ("error", Lean.toJson message)]) e
+
+theorem accepted_command_uses_next :
+  ∀ {α : Type} (e next : Editor) (reply : Lean.Json)
+    (k : Lean.Json → Editor → IO α),
+    dispatchReply e (.ok (next, reply)) k = k reply next
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟新增的第 4 个定理}
+\textbf{\texttt{handle\_replace\_result}}\quad 给 \texttt{handle} 一条合法的普通替换请求，它必须返回成功回复和新的编辑器状态。新文档应是「选区前的原文＋插入文字＋选区后的原文」，插入文字先统一换行格式。选区应收拢到插入文字末尾，回复里的两个选区端点也都要指向那里。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+theorem handle_replace_result :
+  ∀ (e : Editor) (a b : Nat) (input : String),
+    ValidProtocolReplace e a b input →
+    let inserted := normalizeNewlines input
+    (a < b ∨ inserted ≠ "\n") →
+      let cursor := a + inserted.length
+      ∃ next reply,
+        handle e (replaceRequest a b input) = .ok (next, reply) ∧
+        reply.getObjValAs? Bool "ok" = .ok true ∧
+        reply.getObjValAs? Nat "first" = .ok cursor ∧
+        reply.getObjValAs? Nat "last" = .ok cursor ∧
+        plainText next.now.doc = expectedReplaceText e a b inserted ∧
+        next.now.first = cursor ∧ next.now.last = cursor
+\end{LeanCode}
+\textbf{规格在哪里，证明在哪里}
+\par
+左栏把现有定理的命题展开显示。正式证明在
+\href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\texttt{Verified.lean}}。
+例如，左栏第三条的证明以这一行开头。
+\begin{LeanCode}
+theorem accepted_command_uses_next : Spec.accepted_command_uses_next := by
+\end{LeanCode}
+右栏是拟证明的新定理。将来证明它后，可以与上面的成功派发定理合用，推出正确的替换结果会被转交。
+\par
+\textbf{覆盖范围}\quad 普通替换是 C1 的一个示例。若要覆盖整个 \texttt{handle}，要按命令写出各自的保证。例如，\texttt{select} 要检查选区和输入样式，\texttt{undo} 要检查恢复到了哪个状态，\texttt{mailMerge} 要检查返回的文档及顺序。还应写明应当拒绝哪些请求。同属 \texttt{replace} 的列表续写或结束情形也需要对应的规格。
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 把「甲乙丙」中的「乙」换成「丁」。右栏要求 \texttt{handle} 算出「甲丁丙」，左栏约束派发怎样转交结果。若处理器算成「甲戊丙」却返回成功，左栏的命题仍然成立，右栏的命题就会被违反。}
+\clearpage
+\pdfbookmark[0]{C2 页面与批注校验}{C2}
+\pagetopic{C2}{页面与批注校验}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+页面通过校验时，尺寸和正文区域满足限制。批注通过校验时，两个端点有序并且没有超出文档。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Validation.lean}{\nolinkurl{Stability/Validation.lean}}}
+\begin{LeanCode}
+theorem validatePage_dimensions :
+  ∀ (p : PageSettings) (_h : validatePage p = .ok ()),
+    144 ≤ p.width ∧ p.width ≤ 2880 ∧ 144 ≤ p.height ∧ p.height ≤ 2880 ∧
+    p.left + p.right + 72 ≤ p.width ∧ p.top + p.bottom + 72 ≤ p.height
+
+theorem validateAnnotation_range :
+  ∀ (d : Document) (m : Annotation)
+    (_h : validateAnnotation d m = .ok ()),
+    m.first ≤ m.last ∧ m.last ≤ d.size
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟证明的定理}
+\textbf{\texttt{validatePage\_iff}}\quad 页面设置当且仅当满足尺寸、正文空间、页眉页脚、页码和文字规则时才通过校验。
+\par
+\textbf{\texttt{validateAnnotation\_iff}}\quad 给定一份文档，批注当且仅当其位置、类型、字段和该类型的额外规则都合规时才通过校验。比如，链接批注的地址还要用允许的格式。
+\par
+两条定理都要求合规输入必定通过，任一规则不满足就拒绝。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+def PageOK (p : PageSettings) : Prop :=
+  144 ≤ p.width ∧ p.width ≤ 2880 ∧
+  144 ≤ p.height ∧ p.height ≤ 2880 ∧
+  p.left + p.right + 72 ≤ p.width ∧
+  p.top + p.bottom + 72 ≤ p.height ∧
+  (p.header.isEmpty = false → 36 ≤ p.top) ∧
+  (p.footer.isEmpty = false → 36 ≤ p.bottom) ∧
+  (p.numbers = true → 24 ≤ p.bottom) ∧
+  p.header.length ≤ 256 ∧ p.footer.length ≤ 256 ∧
+  TextOK p.header ∧ TextOK p.footer
+
+def AnnotationOK (d : Document) (m : Annotation) : Prop :=
+  m.first ≤ m.last ∧ m.last ≤ d.size ∧
+  SupportedAnnotationKind m.kind ∧
+  0 < m.id ∧ m.text.length ≤ 10000 ∧
+  m.data.utf8ByteSize ≤ 4000000 ∧ 0 < m.level ∧ m.level ≤ 1000 ∧
+  TextOK m.text ∧ AnnotationKindRules d m
+
+theorem validatePage_iff :
+  ∀ p, validatePage p = .ok () ↔ PageOK p
+
+theorem validateAnnotation_iff :
+  ∀ d m, validateAnnotation d m = .ok () ↔ AnnotationOK d m
+\end{LeanCode}
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{怎么读}\quad 一律拒绝的校验器仍能满足左栏。右栏的 \texttt{TextOK} 表示字符规则，\texttt{AnnotationKindRules} 表示标题、链接、图片和表格各自的额外规则。}
+\clearpage
+\pdfbookmark[0]{C3 加粗、斜体与下划线}{C3}
+\pagetopic{C3}{加粗、斜体与下划线}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+现有定理保证设置后能读到请求值，以及连续设两次与设一次相同。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean}{\nolinkurl{Correctness/Formatting.lean}}}
+\begin{LeanCode}
+theorem setStyle_value :
+  ∀ (s : Style) (kind : String) (v : Bool),
+    styleValue (setStyle s kind v) kind = v
+
+theorem setStyle_idempotent :
+  ∀ (s : Style) (kind : String) (v : Bool),
+    setStyle (setStyle s kind v) kind v = setStyle s kind v
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟证明的定理}
+\textbf{\texttt{setStyle\_updates\_only\_flag}}\quad 指定加粗、斜体或下划线中的一个，并给出开或关，只有指定的字段会按请求设置，其他字段保持原样。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+theorem setStyle_updates_only_flag :
+  ∀ (s : Style) (v : Bool),
+    setStyle s "bold" v = { s with bold := v } ∧
+    setStyle s "italic" v = { s with italic := v } ∧
+    setStyle s "underline" v = { s with underline := v }
+\end{LeanCode}
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 给红色斜体文字加粗，结果仍然是红色斜体。左栏的两条定理无法排除加粗时顺手清除颜色，右栏通过比较整个样式排除了这种情况。}
+\clearpage
+\pdfbookmark[0]{C4 撤销与重做历史}{C4}
+\pagetopic{C4}{撤销与重做历史}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+原说明说「持久化内容未变时，提交会保留撤销和重做历史」。命题的前提具体比较文档和 \texttt{snapshotExtras}。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean}{\nolinkurl{Correctness/History.lean}}}
+\begin{LeanCode}
+theorem unchanged_commit_history :
+  ∀ (e : Editor) (s : Snapshot)
+    (_h : (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = true),
+    (e.commit s).past = e.past ∧ (e.commit s).future = e.future
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{仅修订规格注释}
+把原注释里的「持久化内容未变」改成定理实际比较的条件，即文档和 \texttt{snapshotExtras} 的结果都与当前快照相同。沿用现有定理及其证明。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}建议替换的注释}
+\begin{LeanCode}
+/--PRIMARY SPEC
+When the document and the result of snapshotExtras are unchanged,
+commit leaves both undo and redo history stacks unchanged.
+-/
+\end{LeanCode}
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{怎么读}\quad 例如，原生文件包含 \texttt{nextId}，而 \texttt{snapshotExtras} 未包含它。这里要让说明准确反映已证明的前提。}
+\clearpage
+\pdfbookmark[0]{C5 选区与后续输入样式}{C5}
+\pagetopic{C5}{选区与后续输入样式}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+现有规格分别给出邻近下标的算术界、选区成功的条件，以及成功时会更新的选区和应保留的字段。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean}{\nolinkurl{Stability/Editing.lean}}}
+\begin{LeanCode}
+theorem select_indices_safe :
+  ∀ (e : Editor) (a b : Nat)
+    (_h : checkRange e.now.doc a b = .ok ()),
+    (a < e.now.doc.size ∨ (a > 0 ∧ a - 1 < e.now.doc.size) ∨ a = 0)
+
+theorem select_succeeds_iff :
+  ∀ (e : Editor) (a b : Nat),
+    (∃ next, e.select a b = .ok next) ↔ a ≤ b ∧ b ≤ e.now.doc.size
+\end{LeanCode}
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean}{\nolinkurl{Correctness/Editing.lean}}}
+\begin{LeanCode}
+theorem select_spec :
+  ∀ (e next : Editor) (a b : Nat)
+    (_h : e.select a b = .ok next),
+    a ≤ b ∧ b ≤ e.now.doc.size ∧ next.now.first = a ∧ next.now.last = b ∧
+    next.now.doc = e.now.doc ∧ next.now.annotations = e.now.annotations ∧
+    next.now.revisions = e.now.revisions ∧ next.now.page = e.now.page ∧
+    next.now.styles = e.now.styles ∧ next.now.tracking = e.now.tracking ∧
+    next.now.nextId = e.now.nextId ∧ next.past = e.past ∧ next.future = e.future ∧
+    next.saved = e.saved ∧ next.savedExtras = e.savedExtras ∧
+    next.fontCatalog = e.fontCatalog
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟证明的定理}
+\textbf{\texttt{select\_updates\_range\_and\_typing}}\quad 给定一个端点顺序正确且位于文档范围内的选区，\texttt{select} 必须成功，记录这两个端点，并按以下规则设置接下来打字时使用的样式。
+\par
+起点在正文内时，取起点字符的样式。起点在非空文档末尾时，取前一个字符的样式。文档为空时，沿用编辑器原有的输入样式。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+def expectedTyping (e : Editor) (a : Nat)
+    (ha : a ≤ e.now.doc.size) : Style :=
+  if h : a < e.now.doc.size then
+    (e.now.doc[a]'h).style
+  else if hPos : 0 < a then
+    have hPrev : a - 1 < e.now.doc.size := by omega
+    (e.now.doc[a - 1]'hPrev).style
+  else
+    e.now.typing
+
+theorem select_updates_range_and_typing :
+  ∀ (e : Editor) (a b : Nat) (hab : a ≤ b) (hb : b ≤ e.now.doc.size),
+    ∃ next, e.select a b = .ok next ∧
+      next.now.first = a ∧ next.now.last = b ∧
+      next.now.typing = expectedTyping e a (Nat.le_trans hab hb)
+\end{LeanCode}
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 文档只有「甲乙」，光标移到「乙」后面时，下一次打字沿用「乙」的样式。右栏参考定义用带界下标写出这个读取位置。}
+\end{document}
