@@ -1,6 +1,7 @@
+% !TeX program = xelatex
 \documentclass[11pt,a4paper,landscape]{article}
 \usepackage[top=13mm,bottom=14mm,left=15mm,right=15mm]{geometry}
-\usepackage{xeCJK,xcolor,fvextra,fancyhdr}
+\usepackage{xeCJK,xcolor,fvextra,fancyhdr,lastpage}
 \usepackage[hidelinks]{hyperref}
 \setmainfont{TeX Gyre Heros}
 \setmonofont{DejaVu Sans Mono}[Scale=0.94]
@@ -17,8 +18,8 @@
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\color{Muted} 左栏展开原定理的 \texttt{Spec.*} 命题。两栏均省略证明体。}
-\fancyfoot[R]{\footnotesize\color{Muted}\thepage\ / 5}
+\fancyfoot[L]{\footnotesize\color{Muted} 左栏为现有 \texttt{Spec.*} 命题。右栏为拟议规格或注释。}
+\fancyfoot[R]{\footnotesize\color{Muted}\thepage\ / \pageref*{LastPage}}
 \DefineVerbatimEnvironment{LeanCode}{Verbatim}{
  fontsize=\fontsize{8.8pt}{10.2pt}\selectfont,breaklines,breakanywhere,breaksymbolleft={},
  xleftmargin=0pt,xrightmargin=0pt,baselinestretch=1,formatcom=\color{Ink}}
@@ -33,12 +34,14 @@
 }
 \newcommand{\sourcefile}[1]{\par{\footnotesize\color{Muted}#1}\par}
 \begin{document}
-\pdfbookmark[0]{C1 命令处理与派发}{C1}
-\pagetopic{C1}{命令处理与派发}
+\pdfbookmark[0]{C1 / R4 / R5 替换结果与命令派发}{C1}
+\pagetopic{C1 / R4 / R5}{替换结果与命令派发}
 \noindent\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Ink}{现有的三个定理}
-入口规格说明程序先调用 \texttt{handle}，再调用 \texttt{dispatchReply}。下面两条规格说明派发收到成功或错误结果后该怎么做。
-\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean}{\nolinkurl{Correctness/Protocol.lean}}}
+\columnheading{Ink}{现有定理}
+入口先处理命令，再派发回复。替换引擎已有字符顺序、长度和光标保证，前提是替换成功。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean}{\nolinkurl{Protocol.lean}}\quad
+\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean}{\nolinkurl{Editing.lean}}\quad
+\href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\nolinkurl{Verified.lean}}}
 \begin{LeanCode}
 theorem main_uses_dispatch :
     main = (do
@@ -62,7 +65,8 @@ theorem rejected_command_preserves_state :
     (result : Except String (Editor × Lean.Json)) (message : String)
     (k : Lean.Json → Editor → IO α) (_h : result = .error message),
     dispatchReply e result k =
-      k (obj [("ok", Lean.toJson false), ("error", Lean.toJson message)]) e
+      k (obj [("ok", Lean.toJson false),
+              ("error", Lean.toJson message)]) e
 
 theorem accepted_command_uses_next :
   ∀ {α : Type} (e next : Editor) (reply : Lean.Json)
@@ -70,10 +74,20 @@ theorem accepted_command_uses_next :
     dispatchReply e (.ok (next, reply)) k = k reply next
 \end{LeanCode}
 \end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Accent}{拟新增的第 4 个定理}
-\textbf{\texttt{handle\_replace\_result}}\quad 给 \texttt{handle} 一条合法的普通替换请求，它必须返回成功回复和新的编辑器状态。新文档应是「选区前的原文＋插入文字＋选区后的原文」，插入文字先统一换行格式。选区应收拢到插入文字末尾，回复里的两个选区端点也都要指向那里。
+\columnheading{Accent}{拟补上替换的成功与结果保证}
+引擎和协议共用 \texttt{ReplaceResult}。它比较原前缀、插入文字和原后缀，并把光标收拢到插入末尾。普通文字请求先统一换行，回复也要给出同一个光标位置。
 \sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
 \begin{LeanCode}
+def ReplaceResult (e next : Editor) (a b : Nat) (ins : String) : Prop :=
+  plainText next.now.doc = expectedReplaceText e a b ins ∧
+  next.now.first = a + ins.length ∧ next.now.last = a + ins.length
+
+theorem replaceRich_result :
+  ∀ (e : Editor) (a b : Nat) (added : Document),
+    ValidReplace e a b added →
+    ∃ next, e.replaceRich a b added = .ok next ∧
+      ReplaceResult e next a b (plainText added)
+
 theorem handle_replace_result :
   ∀ (e : Editor) (a b : Nat) (input : String),
     ValidProtocolReplace e a b input →
@@ -85,26 +99,15 @@ theorem handle_replace_result :
         reply.getObjValAs? Bool "ok" = .ok true ∧
         reply.getObjValAs? Nat "first" = .ok cursor ∧
         reply.getObjValAs? Nat "last" = .ok cursor ∧
-        plainText next.now.doc = expectedReplaceText e a b inserted ∧
-        next.now.first = cursor ∧ next.now.last = cursor
+        ReplaceResult e next a b inserted
 \end{LeanCode}
-\textbf{规格在哪里，证明在哪里}
-\par
-左栏把现有定理的命题展开显示。正式证明在
-\href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\texttt{Verified.lean}}。
-例如，左栏第三条的证明以这一行开头。
-\begin{LeanCode}
-theorem accepted_command_uses_next : Spec.accepted_command_uses_next := by
-\end{LeanCode}
-右栏是拟证明的新定理。将来证明它后，可以与上面的成功派发定理合用，推出正确的替换结果会被转交。
-\par
-\textbf{覆盖范围}\quad 普通替换是 C1 的一个示例。若要覆盖整个 \texttt{handle}，要按命令写出各自的保证。例如，\texttt{select} 要检查选区和输入样式，\texttt{undo} 要检查恢复到了哪个状态，\texttt{mailMerge} 要检查返回的文档及顺序。还应写明应当拒绝哪些请求。同属 \texttt{replace} 的列表续写或结束情形也需要对应的规格。
+\texttt{ValidReplace} 规定范围、大小、修订跟踪及批注或修订重叠限制。协议层还检查 JSON 结构及大小。列表分支、错误回复和文件、剪贴板、打印等系统效果还需各自的规格。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
 {\small\textbf{例子}\quad 把「甲乙丙」中的「乙」换成「丁」。右栏要求 \texttt{handle} 算出「甲丁丙」，左栏约束派发怎样转交结果。若处理器算成「甲戊丙」却返回成功，左栏的命题仍然成立，右栏的命题就会被违反。}
 \clearpage
-\pdfbookmark[0]{C2 页面与批注校验}{C2}
-\pagetopic{C2}{页面与批注校验}
+\pdfbookmark[0]{C2 / R4 页面与批注校验}{C2}
+\pagetopic{C2 / R4}{页面与批注校验}
 \noindent\begin{minipage}[t]{0.482\textwidth}
 \columnheading{Ink}{现有定理}
 页面通过校验时，尺寸和正文区域满足限制。批注通过校验时，两个端点有序并且没有超出文档。
@@ -157,11 +160,12 @@ theorem validateAnnotation_iff :
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
 {\small\textbf{怎么读}\quad 一律拒绝的校验器仍能满足左栏。右栏的 \texttt{TextOK} 表示字符规则，\texttt{AnnotationKindRules} 表示标题、链接、图片和表格各自的额外规则。}
 \clearpage
-\pdfbookmark[0]{C3 加粗、斜体与下划线}{C3}
-\pagetopic{C3}{加粗、斜体与下划线}
+\pdfbookmark[0]{C3 / R2 格式请求与样式字段}{C3}
+\pagetopic{C3 / R2}{格式请求与样式字段}
 \noindent\begin{minipage}[t]{0.482\textwidth}
 \columnheading{Ink}{现有定理}
 现有定理保证设置后能读到请求值，以及连续设两次与设一次相同。
+格式命令成功时保留纯文本和字数，下面以 \texttt{setInline} 为例。
 \sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean}{\nolinkurl{Correctness/Formatting.lean}}}
 \begin{LeanCode}
 theorem setStyle_value :
@@ -171,10 +175,24 @@ theorem setStyle_value :
 theorem setStyle_idempotent :
   ∀ (s : Style) (kind : String) (v : Bool),
     setStyle (setStyle s kind v) kind v = setStyle s kind v
+
+theorem setInline_plainText_and_size :
+  ∀ (e next : Editor) (patch : Lean.Json)
+    (_h : e.setInline patch = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧
+    next.now.doc.size = e.now.doc.size
+
+theorem copyParagraph_preserves_inline :
+  ∀ (target source : Style),
+    let result := copyParagraph target source
+    result.bold = target.bold ∧ result.italic = target.italic ∧
+    result.underline = target.underline ∧ result.font = target.font ∧
+    result.size = target.size ∧ result.color = target.color ∧
+    result.colorSpace = target.colorSpace
 \end{LeanCode}
 \end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
 \columnheading{Accent}{拟证明的定理}
-\textbf{\texttt{setStyle\_updates\_only\_flag}}\quad 指定加粗、斜体或下划线中的一个，并给出开或关，只有指定的字段会按请求设置，其他字段保持原样。
+用同一字段更新规则比较单个样式、选区内每个字符和后续输入样式。选区外的字符样式要原样保留，只有光标时只更新输入样式。
 \sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
 \begin{LeanCode}
 theorem setStyle_updates_only_flag :
@@ -182,10 +200,29 @@ theorem setStyle_updates_only_flag :
     setStyle s "bold" v = { s with bold := v } ∧
     setStyle s "italic" v = { s with italic := v } ∧
     setStyle s "underline" v = { s with underline := v }
+
+theorem setInline_bold_result :
+  ∀ e, ValidBoldSelection e →
+    ∃ next, e.setInline boldTruePatch = .ok next ∧
+      plainText next.now.doc = plainText e.now.doc ∧
+      next.now.doc.size = e.now.doc.size ∧
+      (∀ i, i < e.now.doc.size →
+        styleAt next i = if e.now.first ≤ i ∧ i < e.now.last
+          then { styleAt e i with bold := true } else styleAt e i) ∧
+      next.now.typing = { e.now.typing with bold := true }
+
+theorem copyParagraph_result :
+  ∀ target source,
+    paragraphFields (copyParagraph target source) = paragraphFields source ∧
+    inlineFields (copyParagraph target source) = inlineFields target
+
+theorem normalizeParagraphs_uniform :
+  ∀ d, ParagraphFieldsUniform (normalizeParagraphs d)
 \end{LeanCode}
+\texttt{ValidBoldSelection} 涵盖合法选区及受影响样式的有效性，要求已有字体、颜色等字段符合规范形式。切换格式和应用命名样式也需规定生效范围与字段。段落命令按受影响的整段规定范围。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
-{\small\textbf{例子}\quad 给红色斜体文字加粗，结果仍然是红色斜体。左栏的两条定理无法排除加粗时顺手清除颜色，右栏通过比较整个样式排除了这种情况。}
+{\small\textbf{例子}\quad 给选中的红色斜体文字加粗，红色和斜体都要保留。将居中段落的设置复制到使用 12 磅字的段落，目标应居中，字号仍为 12 磅。}
 \clearpage
 \pdfbookmark[0]{C4 撤销与重做历史}{C4}
 \pagetopic{C4}{撤销与重做历史}
@@ -268,4 +305,153 @@ theorem select_updates_range_and_typing :
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
 {\small\textbf{例子}\quad 文档只有「甲乙」，光标移到「乙」后面时，下一次打字沿用「乙」的样式。右栏参考定义用带界下标写出这个读取位置。}
+\clearpage
+\pdfbookmark[0]{R1 原生文件保存并重开}{R1}
+\pagetopic{R1}{原生文件保存并重开}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+原生格式有意省略选区及后续输入样式。补充平面 Unicode 字符的定理覆盖单个字符的 RTF 编码或恢复。下面列出关于原生保存的两条规格。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy/Serialization.lean}{\nolinkurl{Privacy/Serialization.lean}}}
+\begin{LeanCode}
+theorem nativeFile_omits_selection :
+  ∀ (s : Snapshot) (a b : Nat),
+    nativeFile {s with first := a, last := b} = nativeFile s
+
+theorem nativeFile_omits_typing :
+  ∀ (s : Snapshot) (st : Style),
+    nativeFile {s with typing := st} = nativeFile s
+\end{LeanCode}
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean}{\nolinkurl{Correctness/Serialization.lean}}}
+\texttt{no\_full\_snapshot\_decoder} 证明了省略选区的结果：同一个文件可以来自选区不同的两个快照，因此完整快照无法总被还原。
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟证明的定理}
+对每个满足保存条件的快照，原生格式必须能解码，并保留约定持久化的字段。可以先证明纯文本相等，再把比较扩展到支持的样式、页面、批注、命名样式、修订、修订跟踪状态和下一可用 ID。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+theorem nativeFile_roundtrip :
+  ∀ (s : Snapshot), Saveable s →
+    ∃ reopened, readNative (nativeFile s) = .ok reopened ∧
+      persistentContent reopened = persistentContent s
+\end{LeanCode}
+\texttt{Saveable} 独立规定有效内容、受支持样式、元数据限制和字节上限。正文的 RTF 和每条修订的旧文字 RTF 各有 2 MB 上限，原生文件有 10 MB 上限。持久化投影排除选区、后续输入样式和撤销历史。
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 保存「你好」再重开，文件应可读且仍包含「你好」。只写 JSON \texttt{null} 的替代保存器仍满足左栏两个等式，却无法满足右栏的往返保证。}
+\clearpage
+\pdfbookmark[0]{R3 批注的保留、移动与删除}{R3}
+\pagetopic{R3}{批注的保留、移动与删除}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+批注数量不会增加。留下的批注要有合法位置，且能在原数组中找到具有相同 ID、类型、文字、数据和级别的批注。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Anchors.lean}{\nolinkurl{Stability/Anchors.lean}}}
+\begin{LeanCode}
+theorem moveAnnotations_count :
+  ∀ (marks : Array Annotation) (a b n : Nat),
+    (moveAnnotations marks a b n).size ≤ marks.size
+
+theorem moveAnnotations_bounds :
+  ∀ (marks : Array Annotation) (a b n size : Nat),
+    a ≤ b → b ≤ size →
+    (∀ m ∈ marks, m.first ≤ m.last ∧ m.last ≤ size) →
+    ∀ out ∈ moveAnnotations marks a b n,
+      out.first ≤ out.last ∧ out.last ≤ size - (b-a) + n
+\end{LeanCode}
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean}{\nolinkurl{Correctness/Anchors.lean}}}
+\begin{LeanCode}
+theorem moveAnnotations_preserves_identity :
+  ∀ (marks : Array Annotation) (a b n : Nat),
+    ∀ out ∈ moveAnnotations marks a b n,
+      ∃ original ∈ marks, out.id = original.id ∧
+        out.kind = original.kind ∧ out.text = original.text ∧
+        out.data = original.data ∧ out.level = original.level
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟证明的定理}
+独立定义何时删除、怎样移动端点。符合删除规则的恰好被移除，其余按原顺序保留一份，只更新位置。空编辑保持整个批注数组。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+theorem moveAnnotations_result :
+  ∀ marks size a b n, ValidAnnotationEdit marks size a b n →
+    moveAnnotations marks a b n =
+      marks.filterMap (fun m =>
+        if ShouldDelete m a b then none
+        else some (withRange m (expectedRange m a b n)))
+
+theorem moveAnnotations_empty :
+  ∀ marks size a, ValidAnnotationEdit marks size a a 0 →
+    moveAnnotations marks a a 0 = marks
+\end{LeanCode}
+\texttt{ValidAnnotationEdit} 要求批注 ID 唯一、端点有效、编辑范围合法。\texttt{expectedRange} 需交代零宽批注和表格等特殊边界。例如，在表格起点插入时，表格起点留在原处。
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 在书签前插入两个字，书签应向后移两格，ID 不变。如果插入零个字且没有删字，整个批注数组应逐项相同。}
+\clearpage
+\pdfbookmark[0]{R4 邮件合并的成功与输出}{R4-merge}
+\pagetopic{R4}{邮件合并的成功与输出}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+批量合并成功时，输入有 1 至 1000 条记录。单条记录合并成功时，模板没有待处理的修订，且修订跟踪已关闭。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Validation.lean}{\nolinkurl{Stability/Validation.lean}}}
+\begin{LeanCode}
+theorem mergeFiles_record_limit :
+  ∀ (s : Snapshot) (records : Array Lean.Json)
+    (out : Lean.Json) (_h : mergeFiles s records = .ok out),
+    0 < records.size ∧ records.size ≤ 1000
+\end{LeanCode}
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean}{\nolinkurl{Correctness/Validation.lean}}}
+\begin{LeanCode}
+theorem mergeRecord_requires_resolved_tracking :
+  ∀ (s out : Snapshot) (record : Lean.Json)
+    (_h : mergeRecord s record = .ok out),
+    s.revisions.isEmpty = true ∧ s.tracking = false
+\end{LeanCode}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟证明的定理}
+合格批次必须成功。每条输入记录生成一份原生文件，顺序与输入一致。用原模板及单条记录独立计算预期输出。
+\sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
+\begin{LeanCode}
+theorem mergeFiles_result :
+  ∀ s records, ValidMergeBatch s records →
+    ∃ files, mergeFiles s records = .ok (.arr files) ∧
+      files.size = records.size ∧
+      ∀ i, i < records.size →
+        MatchesRenderedRecord files[i]! s records[i]!
+\end{LeanCode}
+\texttt{ValidMergeBatch} 要明确模板、字段、替换大小、批量条数和总计 10 MB 的上限。\texttt{MatchesRenderedRecord} 要规定原模板占位符的替换规则、换行规范化，以及样式和元数据如何保留或更新。记录值中的占位符样文字按字面插入。
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 用「你好，\texttt{\{\{姓名\}\}}」合并「张三」和「李四」，应按顺序生成「你好，张三」和「你好，李四」两份文件。}
+\clearpage
+\pdfbookmark[0]{R6 标记已保存与清除未保存状态}{R6}
+\pagetopic{R6}{标记已保存与清除未保存状态}
+\noindent\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Ink}{现有定理}
+现有证明要求 \texttt{snapshotExtras} 产生的字符串非空。在这一前提下，\texttt{markSaved} 会清除未保存标记。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean}{\nolinkurl{Correctness/History.lean}}}
+\begin{LeanCode}
+theorem markSaved_clean :
+  ∀ (e : Editor) (_h : (snapshotExtras e.now).isEmpty = false),
+    e.markSaved.dirty = false
+\end{LeanCode}
+\sourcefile{\href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\nolinkurl{LeanWriteProof/Verified.lean}}}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
+\columnheading{Accent}{拟补上的证明}
+先证明附加信息序列化结果非空，再用现有定理消去调用者需要提供的前提。可以同时写明标记已保存时使用的两项比较基准。
+\sourcefile{\href{run:specification-review.md}{\nolinkurl{specification-review.md}}\hspace{0.65em}R6，Lean 伪代码}
+\begin{LeanCode}
+theorem snapshotExtras_nonempty :
+  ∀ s : Snapshot, (snapshotExtras s).isEmpty = false
+
+theorem markSaved_baseline :
+  ∀ e : Editor,
+    e.markSaved.saved = e.now.doc ∧
+    e.markSaved.savedExtras = snapshotExtras e.now
+
+theorem markSaved_clean_unconditional :
+  ∀ e : Editor, e.markSaved.dirty = false
+\end{LeanCode}
+\texttt{snapshotExtras} 调用库的 JSON 压缩序列化。非空引理需要证明序列化 JSON 对象的结果非空。这里检查编辑器的内存标记，写入文件的行为需要各自的规格。
+\end{minipage}\par
+\medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{例子}\quad 修改页面设置后，将当前编辑器标记为已保存。右栏要求更新文档和附加信息两项基准，并清除未保存标记。}
 \end{document}
