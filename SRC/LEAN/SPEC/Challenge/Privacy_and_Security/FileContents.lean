@@ -1,0 +1,20 @@
+import Challenge.Definitions.Privacy_and_Security.FileContents
+
+namespace LeanWrite.Proofs
+
+/-- A saved LeanWrite file holds only the listed content. The file is computed from seven things and nothing else: the text with its formatting, the page settings, the attached items (comments, bookmarks and the like), the named styles, whether Track Changes is on, the tracked changes not yet accepted or rejected, and the counter used to number attached items. Two documents that agree on these seven give the same file. So the cursor position, the formatting chosen for the next typed text, the Undo history, the clipboard and the preferences cannot be in it. That the file gives each of the seven back when opened is the specification `save_and_reopen_loses_nothing`. -/
+theorem file_holds_only_the_listed_content : Spec.file_holds_only_the_listed_content := sorry
+
+/-- Nesting limits are enforced. The RTF reader refuses to open a group when 128 groups are already open. The ODT reader allows a fixed number of nesting levels for the text of a paragraph, and refuses the text whenever it contains spans nested that many deep; the engine reads every paragraph with 64 levels, so a paragraph holding 64 spans one inside another is always refused. Not proved here: how long reading takes. -/
+theorem nesting_limits_are_enforced : Spec.nesting_limits_are_enforced := sorry
+
+/-- Text cannot add structure to an ODT file. The ODT writer passes every font name and alignment name through one escaping function, and its output never contains a less-than sign, a greater-than sign or a double quote, whatever the text. Each character of document text is written as the element for a space, the element for a tab, or that same escaped form of the character. So text cannot open or close an XML element or end an attribute. That the writer uses these two functions at every place where text enters the file is `odt_file_is_built_from_escaped_text`. -/
+theorem odt_text_is_escaped : Spec.odt_text_is_escaped := sorry
+
+/-- Text cannot add structure to an RTF file. This holds for every document, with no conditions. The RTF writer writes each character of text in one of six ways: a newline as the paragraph command; a tab as the tab command; a backslash or a brace with a backslash put in front of it; any other printable ASCII character as itself; and every other character as one or two Unicode escapes, each of which is a backslash, the letter u, a whole number and a question mark. So a brace or backslash in the text never reaches the file without a backslash in front of it. What is written for a character is its paragraph commands if it starts a paragraph, its character commands if its formatting changed, and then that escaped form (or the page-break command). A font name is written the same way, character by character, with a semicolon written as a Unicode escape. Not proved here: a statement about the whole file, such as that its braces balance; for documents that meet the conditions of `rtf_export_reads_back` that follows from reading the file back. -/
+theorem rtf_text_is_escaped : Spec.rtf_text_is_escaped := sorry
+
+/-- Every piece of an ODT file is fixed text, a number, or escaped text. Whenever the ODT writer produces a file, the file is exactly: a fixed header; two style definitions for each formatting the document uses; a fixed line; what each character of the document adds, in order; and a fixed ending. A style definition consists of fixed text, whole numbers, and the font name, the alignment name and the colour, each passed through the escaping function `Odt.xml`. What a character adds is some of four tags (open paragraph, open run, close run, close paragraph), which contain only fixed text and a whole number, followed for every character except a paragraph end by the character itself in the escaped form `Odt.textXml`. Together with `odt_text_is_escaped` this says no text from the document reaches the file unescaped. Not proved: that the result is a valid ODT file. -/
+theorem odt_file_is_built_from_escaped_text : Spec.odt_file_is_built_from_escaped_text := sorry
+
+end LeanWrite.Proofs

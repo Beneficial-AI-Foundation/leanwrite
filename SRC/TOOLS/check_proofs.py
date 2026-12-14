@@ -32,6 +32,11 @@ def inventory():
         if path.suffix == '.lean':
             raise RuntimeError('Lean source outside SRC/LEAN: ' + str(path))
     for path in (ROOT / 'SRC').rglob('*.lean'):
+        # The VeriApps Challenge (SRC/LEAN/SPEC/Challenge.lean and SPEC/Challenge/) restates the
+        # proved theorems for VeriLib's certificate; it is not part of the app's layers.
+        rel = path.relative_to(ROOT / 'SRC/LEAN').as_posix() if path.is_relative_to(ROOT / 'SRC/LEAN') else ''
+        if rel == 'SPEC/Challenge.lean' or rel.startswith('SPEC/Challenge/'):
+            continue
         if path not in {p for _, p in modules.values()}:
             raise RuntimeError('Lean source outside CODE/SPECS/PROOFS: ' + str(path))
     edges = {}
