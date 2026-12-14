@@ -7,7 +7,7 @@ in the sibling [SECONDARY_SPECS](../SECONDARY_SPECS/README.md) folder.
 
 | Category | Primary roots |
 | --- | ---: |
-| [Privacy & Security](Privacy%20%26%20Security/README.md) | 20 |
+| [Privacy & Security](PrivacyAndSecurity/README.md) | 20 |
 | [Stability](Stability/README.md) | 11 |
 | [Correctness](Correctness/README.md) | 34 |
 

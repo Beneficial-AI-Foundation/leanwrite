@@ -18,6 +18,8 @@ GRAPH_DIR = ROOT / 'SRC/LEAN/SPECS'
 
 
 CATEGORIES = ['Privacy & Security', 'Stability', 'Correctness']
+# The folder of each category under SPECS_FOR_HUMAN: Lean module names, so no spaces or '&'.
+CATEGORY_FOLDERS = {'PrivacyAndSecurity': 'Privacy & Security', 'Stability': 'Stability', 'Correctness': 'Correctness'}
 FOLDERS = {'PRIMARY': 'SPECS_FOR_HUMAN', 'SECONDARY': 'SECONDARY_SPECS'}
 MARKED = re.compile(r'^/--(\w+) SPEC\n(.*?)\n-/\ndef (\w+) : Prop :=', re.M | re.S)
 
@@ -35,7 +37,7 @@ def load_catalogue():
         for path in sorted(base.rglob('*.lean')):
             parts = path.relative_to(base).parts
             if kind == 'PRIMARY':
-                if len(parts) != 2 or parts[0] not in CATEGORIES:
+                if len(parts) != 2 or parts[0] not in CATEGORY_FOLDERS:
                     raise RuntimeError('Missing or invalid specification category: ' + path.as_posix())
             elif len(parts) != 1:
                 raise RuntimeError('Specification in wrong audience directory: ' + path.as_posix())
@@ -53,7 +55,7 @@ def load_catalogue():
                         'spec': 'LeanWrite.Spec.' + name, 'proof': 'LeanWrite.Proofs.' + name,
                         'kind': kind, 'source': path.relative_to(ROOT).as_posix()}
                 if kind == 'PRIMARY':
-                    item['category'] = parts[0]
+                    item['category'] = CATEGORY_FOLDERS[parts[0]]
                 catalogue.append(item)
     return catalogue
 
