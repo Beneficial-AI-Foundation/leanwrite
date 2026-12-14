@@ -37,74 +37,49 @@
 \pdfbookmark[0]{C1 / R4 / R5 替换结果与命令派发}{C1}
 \pagetopic{C1 / R4 / R5}{替换结果与命令派发}
 \noindent\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Ink}{现有定理}
-入口先处理命令，再派发回复。替换引擎已有字符顺序、长度和光标保证，前提是替换成功。
-\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean}{\nolinkurl{Protocol.lean}}\quad
-\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean}{\nolinkurl{Editing.lean}}\quad
+\columnheading{Ink}{现有规格：替换成功后保证什么}
+两条结果规格都从已经返回 \texttt{.ok next} 出发，分别规定长度、光标和字符顺序。
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean}{\nolinkurl{Correctness/Editing.lean}}\quad
 \href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\nolinkurl{Verified.lean}}}
 \begin{LeanCode}
-theorem main_uses_dispatch :
-    main = (do
-    let input ← IO.getStdin
-    let output ← IO.getStdout
-    let _ ← forIn ({} : Lean.Loop) ({} : Editor) fun _ editor => do
-      let line ← input.getLine
-      if line.isEmpty then pure (.done editor)
-      else
-        let result := do
-          if line.utf8ByteSize > 12000000 then throw "Request exceeds the protocol size limit."
-          handle editor (← Lean.Json.parse line)
-        dispatchReply editor result fun reply next => do
-          output.putStrLn reply.compress
-          output.flush
-          pure (.yield next)
-    pure ())
+theorem replaceRich_size_and_caret :
+  ∀ (e next : Editor) (a b : Nat) (added : Document)
+    (_h : e.replaceRich a b added = .ok next),
+    next.now.doc.size = e.now.doc.size - (b - a) + added.size ∧
+    next.now.first = a + added.size ∧
+    next.now.last = a + added.size ∧
+    next.now.first ≤ next.now.last ∧
+    next.now.last ≤ next.now.doc.size ∧
+    next.now.doc.size ≤ maxCharacters
 
-theorem rejected_command_preserves_state :
-  ∀ {α : Type} (e : Editor)
-    (result : Except String (Editor × Lean.Json)) (message : String)
-    (k : Lean.Json → Editor → IO α) (_h : result = .error message),
-    dispatchReply e result k =
-      k (obj [("ok", Lean.toJson false),
-              ("error", Lean.toJson message)]) e
-
-theorem accepted_command_uses_next :
-  ∀ {α : Type} (e next : Editor) (reply : Lean.Json)
-    (k : Lean.Json → Editor → IO α),
-    dispatchReply e (.ok (next, reply)) k = k reply next
+theorem replaceRich_characters :
+  ∀ (e next : Editor) (a b : Nat) (added : Document)
+    (_h : e.replaceRich a b added = .ok next),
+    next.now.doc.toList.map (·.char) =
+      (e.now.doc.toList.take a).map (·.char) ++
+      added.toList.map (·.char) ++
+      (e.now.doc.toList.drop b).map (·.char)
 \end{LeanCode}
+\sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean}{\nolinkurl{Stability/Editing.lean}}}
+另外两条规格要求拒绝无效选区和超出字数上限的替换。现有规格仍允许引擎对合法输入返回错误。
 \end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Accent}{拟补上替换的成功与结果保证}
-引擎和协议共用 \texttt{ReplaceResult}。它比较原前缀、插入文字和原后缀，并把光标收拢到插入末尾。普通文字请求先统一换行，回复也要给出同一个光标位置。
+\columnheading{Accent}{拟新增规格：合法替换必须成功}
+引擎层只需补上成功保证。取得 \texttt{.ok next} 后，直接用左栏得到文字和光标。
 \sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
 \begin{LeanCode}
-def ReplaceResult (e next : Editor) (a b : Nat) (ins : String) : Prop :=
-  plainText next.now.doc = expectedReplaceText e a b ins ∧
-  next.now.first = a + ins.length ∧ next.now.last = a + ins.length
-
-theorem replaceRich_result :
+theorem replaceRich_succeeds :
   ∀ (e : Editor) (a b : Nat) (added : Document),
     ValidReplace e a b added →
-    ∃ next, e.replaceRich a b added = .ok next ∧
-      ReplaceResult e next a b (plainText added)
-
-theorem handle_replace_result :
-  ∀ (e : Editor) (a b : Nat) (input : String),
-    ValidProtocolReplace e a b input →
-    let inserted := normalizeNewlines input
-    (a < b ∨ inserted ≠ "\n") →
-      let cursor := a + inserted.length
-      ∃ next reply,
-        handle e (replaceRequest a b input) = .ok (next, reply) ∧
-        reply.getObjValAs? Bool "ok" = .ok true ∧
-        reply.getObjValAs? Nat "first" = .ok cursor ∧
-        reply.getObjValAs? Nat "last" = .ok cursor ∧
-        ReplaceResult e next a b inserted
+    ∃ next, e.replaceRich a b added = .ok next
 \end{LeanCode}
-\texttt{ValidReplace} 规定范围、大小、修订跟踪及批注或修订重叠限制。协议层还检查 JSON 结构及大小。列表分支、错误回复和文件、剪贴板、打印等系统效果还需各自的规格。
+\texttt{ValidReplace} 独立规定合法选区、替换后的字数上限、修订跟踪开启时与批注的重叠限制，以及与已有修订的重叠限制。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
-{\small\textbf{例子}\quad 把「甲乙丙」中的「乙」换成「丁」。右栏要求 \texttt{handle} 算出「甲丁丙」，左栏约束派发怎样转交结果。若处理器算成「甲戊丙」却返回成功，左栏的命题仍然成立，右栏的命题就会被违反。}
+{\small\textbf{例子}\quad 把「甲乙丙」中的「乙」换成「丁」。只要这次替换符合条件，右栏就要求引擎成功，左栏随即保证结果是「甲丁丙」，光标在「丁」之后。}\par
+{\small\textbf{C1 / R5 协议与派发}\quad
+如果还要验证 JSON 命令，应另行证明现有的 \texttt{handle} 会按请求中的文字完成替换，并返回与编辑器状态一致的选区端点。现有的
+\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean}{通用派发规格}
+说明如何把回复和状态转交给输出及下一轮。}
 \clearpage
 \pdfbookmark[0]{C2 / R4 页面与批注校验}{C2}
 \pagetopic{C2 / R4}{页面与批注校验}
