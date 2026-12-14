@@ -200,6 +200,126 @@ def AfterR5 : Prop :=
 | C4 历史 | 将说明改为“文档和 `snapshotExtras` 未变时，`commit` 保留撤销和重做历史”。这对应现有假设。 |
 | C5 选择 | 对合法选区直接陈述 `select` 会成功并更新选区。若起点在文档内，后续输入样式取自起点字符。若在非空文档末尾，取自前一个字符。空文档保留原输入样式。证明中用带界下标描述被读取的字符。 |
 
+以下 Lean 伪代码展示建议的命题。辅助谓词表示需要单独定义的规则，证明留待实现时补上。
+
+#### C1 为实际命令写结果规格
+
+保留派发规格，另为 `handle` 增加命令级规格。以下用普通文字替换说明。满足前提的请求必须成功，回复中的成功标志和选区须与预期一致，编辑器也须返回预期的文字和选区。
+
+```lean
+def handle_replace_result : Prop :=
+  ∀ (e : Editor) (a b : Nat) (input : String),
+    ValidProtocolReplace e a b input →
+    let inserted := normalizeNewlines input
+    (a < b ∨ inserted ≠ "\n") →
+      let cursor := a + inserted.length
+      ∃ next reply,
+        handle e (replaceRequest a b input) = .ok (next, reply) ∧
+        reply.getObjValAs? Bool "ok" = .ok true ∧
+        reply.getObjValAs? Nat "first" = .ok cursor ∧
+        reply.getObjValAs? Nat "last" = .ok cursor ∧
+        plainText next.now.doc = expectedReplaceText e a b inserted ∧
+        next.now.first = cursor ∧ next.now.last = cursor
+```
+
+`replaceRequest` 构造带 `op = "replace"`、`first`、`last` 和 `text` 的 JSON。合法性由请求格式、范围、大小和编辑限制定义。预期文字由原前缀、规范化后的插入文字和原后缀拼接得出。合法性和预期结果均独立于 `handle` 的返回值。额外前提将光标处插入单个换行的情形留给单独的规格，因为它可能续写或结束列表。这条规格从已解析的 JSON 开始，协议循环的输入解析和行大小限制仍由循环层描述。
+
+#### C2 给验证器写出双向接受条件
+
+```lean
+def PageOK (p : PageSettings) : Prop :=
+  144 ≤ p.width ∧ p.width ≤ 2880 ∧
+  144 ≤ p.height ∧ p.height ≤ 2880 ∧
+  p.left + p.right + 72 ≤ p.width ∧
+  p.top + p.bottom + 72 ≤ p.height ∧
+  (p.header.isEmpty = false → 36 ≤ p.top) ∧
+  (p.footer.isEmpty = false → 36 ≤ p.bottom) ∧
+  (p.numbers = true → 24 ≤ p.bottom) ∧
+  p.header.length ≤ 256 ∧ p.footer.length ≤ 256 ∧
+  TextOK p.header ∧ TextOK p.footer
+
+def AnnotationOK (d : Document) (m : Annotation) : Prop :=
+  m.first ≤ m.last ∧ m.last ≤ d.size ∧
+  SupportedAnnotationKind m.kind ∧
+  0 < m.id ∧ m.text.length ≤ 10000 ∧
+  m.data.utf8ByteSize ≤ 4000000 ∧ 0 < m.level ∧ m.level ≤ 1000 ∧
+  TextOK m.text ∧ AnnotationKindRules d m
+
+def validatePage_iff : Prop :=
+  ∀ p, validatePage p = .ok () ↔ PageOK p
+
+def validateAnnotation_iff : Prop :=
+  ∀ d m, validateAnnotation d m = .ok () ↔ AnnotationOK d m
+```
+
+`TextOK` 使用 `checkText_iff` 右侧的字符规则。`SupportedAnnotationKind` 列出允许的类型，`AnnotationKindRules` 写出标题、链接、图片和表格的额外限制。批注总数和书签唯一性属于 `Editor.annotate` 的规则。这两条 `↔` 同时要求接受的输入合规和合规的输入被接受。
+
+#### C3 将强调样式规格限定到受支持的名字
+
+```lean
+inductive Emphasis where
+  | bold | italic | underline
+
+def Emphasis.name : Emphasis → String
+  | .bold => "bold"
+  | .italic => "italic"
+  | .underline => "underline"
+
+def expectedStyle (s : Style) (flag : Emphasis) (v : Bool) : Style :=
+  match flag with
+  | .bold      => { s with bold := v }
+  | .italic    => { s with italic := v }
+  | .underline => { s with underline := v }
+
+def setStyle_updates_only_flag : Prop :=
+  ∀ (s : Style) (flag : Emphasis) (v : Bool),
+    setStyle s flag.name v = expectedStyle s flag v
+
+def setStyle_supported_idempotent : Prop :=
+  ∀ (s : Style) (flag : Emphasis) (v : Bool),
+    setStyle (setStyle s flag.name v) flag.name v = setStyle s flag.name v
+
+def format_rejects_unknown : Prop :=
+  ∀ (e : Editor) (kind : String),
+    (¬ ∃ flag : Emphasis, flag.name = kind) →
+    e.format kind = .error "Unknown formatting command."
+```
+
+比较整个 `Style`，可以同时约束目标字段和其余字段。`format` 对合法名字执行切换。这里的布尔值赋值规格针对内部辅助函数 `setStyle`。
+
+#### C4 让历史规格的文字对应实际前提
+
+这里只改说明。将注释写为“当文档和 `snapshotExtras` 均未变化时，`commit` 保留撤销和重做历史”，保留下面的命题。
+
+```lean
+def unchanged_commit_history : Prop :=
+  ∀ (e : Editor) (s : Snapshot),
+    (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = true →
+    (e.commit s).past = e.past ∧ (e.commit s).future = e.future
+```
+
+#### C5 直接约束选区命令所用的输入样式
+
+```lean
+def expectedTyping (e : Editor) (a : Nat)
+    (ha : a ≤ e.now.doc.size) : Style :=
+  if h : a < e.now.doc.size then
+    (e.now.doc[a]'h).style
+  else if hPos : 0 < a then
+    have hPrev : a - 1 < e.now.doc.size := by omega
+    (e.now.doc[a - 1]'hPrev).style
+  else
+    e.now.typing
+
+def select_updates_range_and_typing : Prop :=
+  ∀ (e : Editor) (a b : Nat) (hab : a ≤ b) (hb : b ≤ e.now.doc.size),
+    ∃ next, e.select a b = .ok next ∧
+      next.now.first = a ∧ next.now.last = b ∧
+      next.now.typing = expectedTyping e a (Nat.le_trans hab hb)
+```
+
+这条命题补足 `select_spec` 中的样式来源，并沿用 `select_succeeds_iff` 的合法范围。起点在正文内就读当前位置，位于非空文档末尾就读前一个字符，空文档沿用原输入样式。若要让实现本身也携带越界检查的证明，可将 `Editor.select` 的两处 `doc[i]!` 换成同样的带界读取，复用范围检查来取得上界。
+
 ## 原审查偏宽松的五处
 
 ### C1 R5 说得太轻：三条协议规格不约束任何命令行为
