@@ -88,6 +88,12 @@ command('undo');check('Alpha title' in text(command('state')),'updating all fiel
 command('new');command('insertTable',rows=2,columns=3)
 state=command('state');check(state['annotations'][0]['kind']=='table' and text(state).count('Cell ')==6,'table has six editable cells')
 check(rejected('insertTable',rows=101,columns=1),'oversized table rejected')
+command('new');command('replace',first=0,last=0,text='ab');command('select',first=2,last=2)
+state=command('insertTable',rows=1,columns=2)
+check(text(state)=='ab\nCell 1,1\nCell 1,2\n' and state['annotations'][0]['first']==3 and state['first']==3,'a table asked for at the end of a line starts a new paragraph')
+state=command('undo');check(text(state)=='ab','that table and its paragraph break are one undo step')
+command('select',first=1,last=1);state=command('insertTable',rows=1,columns=1)
+check(text(state)=='a\nCell 1,1\nb' and state['annotations'][0]['first']==2 and state['annotations'][0]['last']==11,'a table asked for inside a line splits the line')
 command('new');command('replace',first=0,last=0,text='a\fb')
 rtf=command('export')['rtf'];check('\\page ' in rtf,'explicit page break writes standard RTF control')
 check(text(command('open',rtf=rtf))=='a\fb','RTF page break round trip')
@@ -117,5 +123,42 @@ Path('tmp/phase-work/recovery-test.leanwrite').write_text(json.dumps(snapshot))
 c.process.kill();c.process.wait(timeout=5)
 c=Core();state=command('recoverNative',file=json.loads(Path('tmp/phase-work/recovery-test.leanwrite').read_text()))
 check(state['dirty'] and command('exportNative')['file']==snapshot,'persisted recovery snapshot survives forced engine termination')
+old=json.loads(Path('SRC/TEST/native_fixtures/version1.leanwrite').read_text());new=json.loads(Path('SRC/TEST/native_fixtures/version2.leanwrite').read_text())
+def upgraded(value):
+    # Files written before strikethrough, superscript/subscript and highlight
+    # existed hold 15 values per formatting; they are read with those three
+    # at their defaults. The list setting came later still. All are written
+    # back with 19 values.
+    if isinstance(value,dict): return {k:(v+[False,0,0,0] if k=='style' and isinstance(v,list) and len(v)==15 else v+[0] if k=='style' and isinstance(v,list) and len(v)==18 else upgraded(v)) for k,v in value.items()}
+    if isinstance(value,list): return [upgraded(v) for v in value]
+    return value
+earlier=new;new=upgraded(earlier)
+# Tracked changes written before author and date were recorded get empty ones.
+new['revisions']=[dict(r,author=r.get('author',''),date=r.get('date','')) for r in new['revisions']]
+# Page settings written before tab stops existed are read as having none.
+new['page']=dict(new['page'],tabs=new['page'].get('tabs'))
+# Items written before images had rotation, crop and wrap settings get none.
+new['annotations']=[dict(m,options=m.get('options')) for m in new['annotations']]
+check(earlier!=new and command('openNative',file=earlier) and command('exportNative')['file']==new,'a file written before the newer formatting and revision details existed opens as the same document')
+state=command('openNative',file=old);resaved=command('exportNative')['file']
+check(old['version']==1 and 'rtf' in old and resaved==new and resaved['version']==2 and 'rtf' not in resaved,'a version 1 LeanWrite file opens and is saved as the same document in version 2')
+state=command('openNative',file=resaved)
+check(text(state)=='Alpha 😀 café\nBeta\nDelta' and not state['dirty'] and command('exportNative')['file']==resaved,'a version 2 LeanWrite file reopens to the identical file')
+check(rejected('openNative',file=dict(resaved,runs=[{'text':'x','style':[True]}])) and rejected('openNative',file=dict(resaved,runs='x')),'malformed text runs are rejected')
+# A run of typing with Track Changes on is one tracked change once stamped.
+command('new');command('type',first=0,last=0,text='Start. End.');command('tracking',enabled=True)
+for i,ch in enumerate('Inserted. '):
+    command('type',first=7+i,last=7+i,text=ch);state=command('stampRevisions',author='Tester',date='2026-12-13 11:30')
+check(len(state['revisions'])==1 and (state['revisions'][0]['first'],state['revisions'][0]['last'])==(7,17),'a run of tracked typing is one tracked change')
+command('type',first=17,last=17,text='x');state=command('stampRevisions',author='Other',date='2026-12-13 11:31')
+check(len(state['revisions'])==2,'typing by another author is a separate tracked change')
+command('replace',first=0,last=1,text='');state=command('stampRevisions',author='Other',date='2026-12-13 11:32')
+check(len(state['revisions'])==3,'a tracked deletion is never joined to typing')
+state=command('review',id=state['revisions'][0]['id'],accept=False)
+check(text(state)=='tart. xEnd.','rejecting the joined change removes the whole run')
+command('new');command('tracking',enabled=True)
+for i in range(1100):
+    command('type',first=i,last=i,text='a');state=command('stampRevisions',author='Tester',date='d')
+check(state['characters']==1100 and len(state['revisions'])==1,'more than 1000 tracked characters can be typed')
 c.close()
 print('Extended protocol checks passed.')

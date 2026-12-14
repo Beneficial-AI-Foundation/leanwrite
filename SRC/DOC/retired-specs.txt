@@ -1,0 +1,764 @@
+Retired LeanWrite specifications, with their proofs.
+
+Removed from SRC/LEAN/SPECS and SRC/LEAN/PROOFS on 13 December 2026 at the user's request,
+because no proof of a current specification uses them. Listed in the guide under
+Maintenance notes, "Specs no longer used". Each proof was checked by Lean on that day,
+against the engine as it then was. This file is a record; it is not built or checked.
+
+==============================================================================
+checkRange_iff
+  was: SECONDARY, SECONDARY_SPECS/Editing.lean
+
+/--SECONDARY SPEC
+The range checker succeeds exactly for ordered selection endpoints inside the document.
+-/
+def checkRange_iff : Prop :=
+  ∀ (d : Document) (a b : Nat),
+    checkRange d a b = .ok () ↔ a ≤ b ∧ b ≤ d.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem checkRange_iff : Spec.checkRange_iff := by
+  unfold Spec.checkRange_iff
+  intro d a b
+  unfold checkRange; split <;> simp_all
+
+==============================================================================
+commit_history_bound
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+If there are at most 100 undo steps, recording an edit keeps that limit.
+-/
+def commit_history_bound : Prop :=
+  ∀ (e : State) (s : Snapshot) (_h : e.history.past.length ≤ 100),
+    (e.commit s).history.past.length ≤ 100
+
+-- proof (namespace LeanWrite.Proofs)
+theorem commit_history_bound : Spec.commit_history_bound := by
+  unfold Spec.commit_history_bound
+  intro e s h
+  unfold State.commit; split <;> simp_all; omega
+
+==============================================================================
+commit_preserves_saved
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Recording an edit leaves the remembered last-saved content and the available font list unchanged.
+-/
+def commit_preserves_saved : Prop :=
+  ∀ (e : State) (s : Snapshot),
+    (e.commit s).saved = e.saved ∧
+    (e.commit s).system.fontCatalog = e.system.fontCatalog
+
+-- proof (namespace LeanWrite.Proofs)
+theorem commit_preserves_saved : Spec.commit_preserves_saved := by
+  unfold Spec.commit_preserves_saved
+  intro e s
+  unfold State.commit; split <;> exact ⟨rfl, rfl⟩
+
+==============================================================================
+commit_total_history_bound
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+If undo and redo steps total at most 100, recording an edit keeps their combined total within 100.
+-/
+def commit_total_history_bound : Prop :=
+  ∀ (e : State) (s : Snapshot)
+    (_h : e.history.past.length + e.history.future.length ≤ 100),
+    (e.commit s).history.past.length + (e.commit s).history.future.length ≤ 100
+
+-- proof (namespace LeanWrite.Proofs)
+theorem commit_total_history_bound : Spec.commit_total_history_bound := by
+  unfold Spec.commit_total_history_bound
+  intro e s h
+  unfold State.commit
+  split <;> simp_all <;> omega
+
+==============================================================================
+copyParagraph_idempotent
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+Copying the same paragraph settings twice has the same effect as copying them once.
+-/
+def copyParagraph_idempotent : Prop :=
+  ∀ (target source : Style),
+    copyParagraph (copyParagraph target source) source = copyParagraph target source
+
+-- proof (namespace LeanWrite.Proofs)
+theorem copyParagraph_idempotent : Spec.copyParagraph_idempotent := by
+  unfold Spec.copyParagraph_idempotent
+  intro target source
+  exact rfl
+
+==============================================================================
+copyParagraph_preserves_inline
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+Copying paragraph settings leaves the receiving text's font, size, color, bold, italic and underline settings unchanged.
+-/
+def copyParagraph_preserves_inline : Prop :=
+  ∀ (target source : Style),
+    let result := copyParagraph target source
+    result.bold = target.bold ∧ result.italic = target.italic ∧
+    result.underline = target.underline ∧ result.font = target.font ∧
+    result.size = target.size ∧ result.color = target.color ∧
+    result.colorSpace = target.colorSpace
+
+-- proof (namespace LeanWrite.Proofs)
+theorem copyParagraph_preserves_inline : Spec.copyParagraph_preserves_inline := by
+  unfold Spec.copyParagraph_preserves_inline
+  intro target source
+  simp [copyParagraph]
+
+==============================================================================
+format_characters
+  was: SECONDARY, SECONDARY_SPECS/Formatting.lean
+
+/--SECONDARY SPEC
+A successful built-in formatting action preserves the exact ordered character sequence.
+-/
+def format_characters : Prop :=
+  ∀ (e next : State) (kind : String)
+    (_h : e.format kind = .ok next),
+    next.now.doc.toList.map (·.char) = e.now.doc.toList.map (·.char)
+
+-- proof (namespace LeanWrite.Proofs)
+-- Formatting is permitted only after range checking; no ASCII restriction.
+theorem format_characters : Spec.format_characters := by
+  unfold Spec.format_characters
+  intro e next kind h
+  unfold State.format at h
+  split at h
+  · simp only [except_pure] at h
+    cases hr : checkRange e.now.doc e.now.first e.now.last with
+    | error msg => simp [hr] at h
+    | ok u =>
+      cases u
+      have bounds := (checkRange_iff _ _ _).mp hr
+      simp only [hr, except_bind_ok] at h
+      split at h
+      · simp only [Except.ok.injEq] at h
+        subst next; rfl
+      · simp only [Except.ok.injEq] at h
+        subst next
+        simp only [commit_snapshot_eq]
+        simp [List.map_append, List.map_map, Function.comp_def]
+        rw [List.take_of_length_le (show (List.drop e.now.last
+          (e.now.doc.toList.map (·.char))).length ≤ e.now.doc.size - e.now.last by simp)]
+        rw [← List.append_assoc, ← List.take_add]
+        rw [show e.now.first + (e.now.last - e.now.first) = e.now.last by omega]
+        exact List.take_append_drop _ _
+  · simp at h
+
+==============================================================================
+format_plainText_and_size
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+Successfully changing bold, italic or underline leaves the text and its character count unchanged.
+-/
+def format_plainText_and_size : Prop :=
+  ∀ (e next : State) (kind : String)
+    (_h : e.format kind = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem format_plainText_and_size : Spec.format_plainText_and_size := by
+  unfold Spec.format_plainText_and_size
+  intro e next kind h
+  have hc := format_characters e next kind h
+  constructor
+  · exact congrArg String.ofList hc
+  · have := congrArg List.length hc; simpa using this
+
+==============================================================================
+markSaved_idempotent
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Marking the document as saved twice has the same effect as doing it once.
+-/
+def markSaved_idempotent : Prop :=
+  ∀ (e : State),
+    e.markSaved.markSaved = e.markSaved
+
+-- proof (namespace LeanWrite.Proofs)
+theorem markSaved_idempotent : Spec.markSaved_idempotent := by
+  unfold Spec.markSaved_idempotent
+  intro e
+  exact rfl
+
+==============================================================================
+markSaved_preserves_state
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Marking the document as saved leaves its current content, settings, selection, undo and redo histories, and available font list unchanged.
+-/
+def markSaved_preserves_state : Prop :=
+  ∀ (e : State),
+    e.markSaved.now = e.now ∧ e.markSaved.history.past = e.history.past ∧
+    e.markSaved.history.future = e.history.future ∧ e.markSaved.system.fontCatalog = e.system.fontCatalog
+
+-- proof (namespace LeanWrite.Proofs)
+theorem markSaved_preserves_state : Spec.markSaved_preserves_state := by
+  unfold Spec.markSaved_preserves_state
+  intro e
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+==============================================================================
+moveAnnotations_bounds
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/TextAttachmentPositions.lean
+
+/--PRIMARY SPEC
+If attached items and the edited range start and end in order within the document, every remaining item does so after the edit.
+-/
+def moveAnnotations_bounds : Prop :=
+  ∀ (marks : Array Annotation) (a b n size : Nat)
+    (_hab : a ≤ b) (_hb : b ≤ size)
+    (_valid : ∀ m ∈ marks, m.first ≤ m.last ∧ m.last ≤ size)
+    (out : Annotation) (_h : out ∈ moveAnnotations marks a b n),
+    out.first ≤ out.last ∧ out.last ≤ size - (b-a) + n
+
+-- proof (namespace LeanWrite.Proofs)
+theorem moveAnnotations_bounds : Spec.moveAnnotations_bounds := by
+  unfold Spec.moveAnnotations_bounds
+  intro marks a b n size hab hb valid out h
+  simp only [moveAnnotations, Array.mem_filterMap] at h
+  obtain ⟨m, hm, heq⟩ := h
+  have hv := valid m hm
+  have hfirst := moveBoundary_bounded m.first a b n size hab hb (by omega)
+  have hlast := moveBoundary_bounded m.last a b n size hab hb hv.2
+  by_cases hd : (a < b && a ≤ m.first &&
+      (if m.first == m.last then m.first < b else m.last ≤ b)) = true
+  · simp only [ite_eq_left hd] at heq; contradiction
+  · simp only [ite_eq_right hd, Option.some.injEq] at heq
+    subst out
+    simp only
+    split <;> split <;> simp_all [moveBoundary] <;> omega
+
+==============================================================================
+moveAnnotations_count
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/TextAttachmentPositions.lean
+
+/--PRIMARY SPEC
+Updating attached items, such as comments and bookmarks, after an edit never increases their number. Items covered by a deletion may be removed.
+-/
+def moveAnnotations_count : Prop :=
+  ∀ (marks : Array Annotation) (a b n : Nat),
+    (moveAnnotations marks a b n).size ≤ marks.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem moveAnnotations_count : Spec.moveAnnotations_count := by
+  unfold Spec.moveAnnotations_count
+  intro marks a b n
+  exact Array.size_filterMap_le
+
+==============================================================================
+moveAnnotations_preserves_identity
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/TextAttachmentPositions.lean
+
+/--PRIMARY SPEC
+Every attached item that remains after an edit retains its original identity, type, text, stored information and level, such as a heading level.
+-/
+def moveAnnotations_preserves_identity : Prop :=
+  ∀ (marks : Array Annotation) (a b n : Nat)
+    (out : Annotation) (_h : out ∈ moveAnnotations marks a b n),
+    ∃ original ∈ marks, out.id = original.id ∧ out.kind = original.kind ∧
+      out.text = original.text ∧ out.data = original.data ∧ out.level = original.level
+
+-- proof (namespace LeanWrite.Proofs)
+theorem moveAnnotations_preserves_identity : Spec.moveAnnotations_preserves_identity := by
+  unfold Spec.moveAnnotations_preserves_identity
+  intro marks a b n out h
+  simp only [moveAnnotations, Array.mem_filterMap] at h
+  obtain ⟨m, hm, heq⟩ := h
+  by_cases hd : (a < b && a ≤ m.first &&
+      (if m.first == m.last then m.first < b else m.last ≤ b)) = true
+  · simp only [ite_eq_left hd] at heq; contradiction
+  · simp only [ite_eq_right hd, Option.some.injEq] at heq
+    subst out
+    exact ⟨m, hm, rfl, rfl, rfl, rfl, rfl⟩
+
+==============================================================================
+moveBoundary_bounded
+  was: SECONDARY, SECONDARY_SPECS/Anchors.lean
+
+/--SECONDARY SPEC
+A valid old boundary remains inside the new document after replacing a valid range.
+-/
+def moveBoundary_bounded : Prop :=
+  ∀ (p a b n size : Nat)
+    (_hab : a ≤ b) (_hb : b ≤ size) (_hp : p ≤ size),
+    moveBoundary p a b n ≤ size - (b - a) + n
+
+-- proof (namespace LeanWrite.Proofs)
+theorem moveBoundary_bounded : Spec.moveBoundary_bounded := by
+  unfold Spec.moveBoundary_bounded
+  intro p a b n size hab hb hp
+  unfold moveBoundary; split <;> (try split) <;> omega
+
+==============================================================================
+no_full_snapshot_decoder
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/FileContents.lean
+
+/--PRIMARY SPEC
+A LeanWrite file cannot always restore the complete editing state because it does not record which text was selected. This proves a limitation, not that all document content survives saving and reopening.
+-/
+def no_full_snapshot_decoder : Prop :=
+    ¬ ∃ decode : Lean.Json → Except String Snapshot,
+    ∀ (s : Snapshot), (s.first ≤ s.last ∧ s.last ≤ s.doc.size) →
+      decode (nativeFile s) = .ok s
+
+-- proof (namespace LeanWrite.Proofs)
+-- Even valid selections on a one-character document cannot both be recovered.
+theorem no_full_snapshot_decoder : Spec.no_full_snapshot_decoder := by
+  unfold Spec.no_full_snapshot_decoder
+  rintro ⟨decode, h⟩
+  let left : Snapshot := {doc := #[⟨'x', {}⟩], first := 0, last := 0}
+  let right : Snapshot := {doc := #[⟨'x', {}⟩], first := 1, last := 1}
+  have hl := h left (by decide)
+  have hr := h right (by decide)
+  have same : nativeFile left = nativeFile right := rfl
+  rw [same, hr] at hl
+  have eq : right = left := Except.ok.inj hl
+  have impossible := congrArg Snapshot.first eq
+  change 1 = 0 at impossible
+  contradiction
+
+==============================================================================
+normalizeParagraphs_size
+  was: SECONDARY, SECONDARY_SPECS/Formatting.lean
+
+/--SECONDARY SPEC
+Paragraph normalization preserves the number of glyphs.
+-/
+def normalizeParagraphs_size : Prop :=
+  ∀ (d : Document),
+    (normalizeParagraphs d).size = d.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem normalizeParagraphs_size : Spec.normalizeParagraphs_size := by
+  unfold Spec.normalizeParagraphs_size
+  intro d
+  have := congrArg List.length (normalizeParagraphs_characters d)
+  simpa using this
+
+==============================================================================
+plainText_length
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Editing.lean
+
+/--PRIMARY SPEC
+The text has exactly one character component per stored text entry. A visible symbol may use several components, such as a letter and a separate accent.
+-/
+def plainText_length : Prop :=
+  ∀ (d : Document),
+    (plainText d).length = d.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem plainText_length : Spec.plainText_length := by
+  unfold Spec.plainText_length
+  intro d
+  simp [plainText]
+
+==============================================================================
+redo_empty
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+When there is nothing to redo, Redo leaves the stored editing state unchanged.
+-/
+def redo_empty : Prop :=
+  ∀ (e : State) (_h : e.history.future = []),
+    e.redo = e
+
+-- proof (namespace LeanWrite.Proofs)
+theorem redo_empty : Spec.redo_empty := by
+  unfold Spec.redo_empty
+  intro e h
+  simp [State.redo, h]
+
+==============================================================================
+redo_history_total
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Redo keeps the combined number of undo and redo steps unchanged.
+-/
+def redo_history_total : Prop :=
+  ∀ (e : State),
+    e.redo.history.past.length + e.redo.history.future.length = e.history.past.length + e.history.future.length
+
+-- proof (namespace LeanWrite.Proofs)
+theorem redo_history_total : Spec.redo_history_total := by
+  unfold Spec.redo_history_total
+  intro e
+  unfold State.redo
+  split <;> simp_all <;> omega
+
+==============================================================================
+redo_preserves_saved
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Redo leaves the remembered last-saved content and the available font list unchanged.
+-/
+def redo_preserves_saved : Prop :=
+  ∀ (e : State),
+    e.redo.saved = e.saved ∧
+    e.redo.system.fontCatalog = e.system.fontCatalog
+
+-- proof (namespace LeanWrite.Proofs)
+theorem redo_preserves_saved : Spec.redo_preserves_saved := by
+  unfold Spec.redo_preserves_saved
+  intro e
+  unfold State.redo; split <;> exact ⟨rfl, rfl⟩
+
+==============================================================================
+redo_undo
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+When Redo is available, Redo followed by Undo restores the entire stored editing state, including the text, settings and history.
+-/
+def redo_undo : Prop :=
+  ∀ (e : State) (s : Snapshot) (rest : List Snapshot)
+    (_h : e.history.future = s :: rest),
+    e.redo.undo = e
+
+-- proof (namespace LeanWrite.Proofs)
+theorem redo_undo : Spec.redo_undo := by
+  unfold Spec.redo_undo
+  intro e s rest h
+  obtain ⟨now, ⟨past, future⟩, saved, preferences, system⟩ := e; simp_all [State.undo, State.redo]
+
+==============================================================================
+replaceRich_rejects_range
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/Editing.lean
+
+/--PRIMARY SPEC
+Replacing text is rejected if the selection starts after it ends or extends beyond the document.
+-/
+def replaceRich_rejects_range : Prop :=
+  ∀ (e : State) (a b : Nat) (added : Document)
+    (_h : ¬ (a ≤ b ∧ b ≤ e.now.doc.size)),
+    e.replaceRich a b added = .error "Selection is outside the document."
+
+-- proof (namespace LeanWrite.Proofs)
+theorem replaceRich_rejects_range : Spec.replaceRich_rejects_range := by
+  unfold Spec.replaceRich_rejects_range
+  intro e a b added h
+  simp [State.replaceRich, checkRange_rejects _ _ _ h]
+
+==============================================================================
+replaceRich_rejects_size
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/Editing.lean
+
+/--PRIMARY SPEC
+For a selection within the document with its start no later than its end, replacement is rejected if it would exceed 10 million character components. A visible symbol can contain several components, such as a letter and a separate accent.
+-/
+def replaceRich_rejects_size : Prop :=
+  ∀ (e : State) (a b : Nat) (added : Document)
+    (_hr : a ≤ b ∧ b ≤ e.now.doc.size)
+    (_hs : maxCharacters < e.now.doc.size - (b - a) + added.size),
+    e.replaceRich a b added = .error "Documents are limited to 10 million Unicode characters."
+
+-- proof (namespace LeanWrite.Proofs)
+theorem replaceRich_rejects_size : Spec.replaceRich_rejects_size := by
+  unfold Spec.replaceRich_rejects_size
+  intro e a b added hr hs
+  simp [State.replaceRich, (checkRange_iff _ _ _).mpr hr, hs]
+
+==============================================================================
+select_succeeds_iff
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/Editing.lean
+
+/--PRIMARY SPEC
+The editing logic accepts a selection exactly when its start is no later than its end and both are within the document. This does not rule out crashes or running out of memory.
+-/
+def select_succeeds_iff : Prop :=
+  ∀ (e : State) (a b : Nat),
+    (∃ next, e.select a b = .ok next) ↔ a ≤ b ∧ b ≤ e.now.doc.size
+
+-- proof (namespace LeanWrite.Proofs)
+-- Logical success and index safety for this operation, not whole-app safety.
+theorem select_succeeds_iff : Spec.select_succeeds_iff := by
+  unfold Spec.select_succeeds_iff
+  intro e a b
+  unfold State.select checkRange
+  split <;> simp_all
+
+==============================================================================
+setInline_plainText_and_size
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+Successfully changing character formatting, such as font or color, leaves the text and its character count unchanged.
+-/
+def setInline_plainText_and_size : Prop :=
+  ∀ (e next : State) (patch : Lean.Json)
+    (_h : e.setInline patch = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem setInline_plainText_and_size : Spec.setInline_plainText_and_size := by
+  unfold Spec.setInline_plainText_and_size
+  intro e next patch h
+  have hc := setInline_characters e next patch h
+  constructor
+  · simpa [plainText] using congrArg (fun d => String.ofList d.toList) hc
+  · simpa using congrArg Array.size hc
+
+==============================================================================
+setParagraph_plainText_and_size
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+Successfully changing paragraph formatting, such as alignment or spacing, leaves the text and its character count unchanged.
+-/
+def setParagraph_plainText_and_size : Prop :=
+  ∀ (e next : State) (patch : Lean.Json)
+    (_h : e.setParagraph patch = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem setParagraph_plainText_and_size : Spec.setParagraph_plainText_and_size := by
+  unfold Spec.setParagraph_plainText_and_size
+  intro e next patch h
+  have hc := setParagraph_characters e next patch h
+  constructor
+  · simpa [plainText] using congrArg (fun d => String.ofList d.toList) hc
+  · simpa using congrArg Array.size hc
+
+==============================================================================
+setStyle_idempotent
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+Setting bold, italic or underline to the same on or off value twice has the same effect as doing it once.
+-/
+def setStyle_idempotent : Prop :=
+  ∀ (s : Style) (kind : String) (v : Bool),
+    setStyle (setStyle s kind v) kind v = setStyle s kind v
+
+-- proof (namespace LeanWrite.Proofs)
+theorem setStyle_idempotent : Spec.setStyle_idempotent := by
+  unfold Spec.setStyle_idempotent
+  intro s kind v
+  unfold setStyle; split <;> (try split) <;> simp_all
+
+==============================================================================
+setStyle_value
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Formatting.lean
+
+/--PRIMARY SPEC
+After setting bold, italic or underline on or off, reading that setting returns the chosen value.
+-/
+def setStyle_value : Prop :=
+  ∀ (s : Style) (kind : String) (v : Bool),
+    styleValue (setStyle s kind v) kind = v
+
+-- proof (namespace LeanWrite.Proofs)
+theorem setStyle_value : Spec.setStyle_value := by
+  unfold Spec.setStyle_value
+  intro s kind v
+  simp only [styleValue, setStyle]; split <;> (try split) <;> simp_all
+
+==============================================================================
+textDocument_plainText
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Editing.lean
+
+/--PRIMARY SPEC
+Preparing text for formatting and then reading back just its characters returns exactly the original text.
+-/
+def textDocument_plainText : Prop :=
+  ∀ (s : String) (style : Style),
+    plainText (textDocument s style) = s
+
+-- proof (namespace LeanWrite.Proofs)
+theorem textDocument_plainText : Spec.textDocument_plainText := by
+  unfold Spec.textDocument_plainText
+  intro s style
+  simp [plainText, textDocument, List.map_map, Function.comp_def]
+
+==============================================================================
+textDocument_size
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/Editing.lean
+
+/--PRIMARY SPEC
+Preparing text for formatting creates one stored entry per character component, such as a letter or a separate accent. A single visible symbol can contain several components.
+-/
+def textDocument_size : Prop :=
+  ∀ (s : String) (style : Style),
+    (textDocument s style).size = s.length
+
+-- proof (namespace LeanWrite.Proofs)
+theorem textDocument_size : Spec.textDocument_size := by
+  unfold Spec.textDocument_size
+  intro s style
+  simp [textDocument, String.length]
+
+==============================================================================
+undo_empty
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+When there is nothing to undo, Undo leaves the stored editing state unchanged.
+-/
+def undo_empty : Prop :=
+  ∀ (e : State) (_h : e.history.past = []),
+    e.undo = e
+
+-- proof (namespace LeanWrite.Proofs)
+theorem undo_empty : Spec.undo_empty := by
+  unfold Spec.undo_empty
+  intro e h
+  simp [State.undo, h]
+
+==============================================================================
+undo_history_total
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Undo keeps the combined number of undo and redo steps unchanged.
+-/
+def undo_history_total : Prop :=
+  ∀ (e : State),
+    e.undo.history.past.length + e.undo.history.future.length = e.history.past.length + e.history.future.length
+
+-- proof (namespace LeanWrite.Proofs)
+theorem undo_history_total : Spec.undo_history_total := by
+  unfold Spec.undo_history_total
+  intro e
+  unfold State.undo
+  split <;> simp_all <;> omega
+
+==============================================================================
+undo_preserves_saved
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+Undo leaves the remembered last-saved content and the available font list unchanged.
+-/
+def undo_preserves_saved : Prop :=
+  ∀ (e : State),
+    e.undo.saved = e.saved ∧
+    e.undo.system.fontCatalog = e.system.fontCatalog
+
+-- proof (namespace LeanWrite.Proofs)
+theorem undo_preserves_saved : Spec.undo_preserves_saved := by
+  unfold Spec.undo_preserves_saved
+  intro e
+  unfold State.undo; split <;> exact ⟨rfl, rfl⟩
+
+==============================================================================
+undo_redo
+  was: PRIMARY, SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean
+
+/--PRIMARY SPEC
+When Undo is available, Undo followed by Redo restores the entire stored editing state, including the text, settings and history.
+-/
+def undo_redo : Prop :=
+  ∀ (e : State) (s : Snapshot) (rest : List Snapshot)
+    (_h : e.history.past = s :: rest),
+    e.undo.redo = e
+
+-- proof (namespace LeanWrite.Proofs)
+-- These two results restore the entire State, stronger than just its snapshot.
+theorem undo_redo : Spec.undo_redo := by
+  unfold Spec.undo_redo
+  intro e s rest h
+  obtain ⟨now, ⟨past, future⟩, saved, preferences, system⟩ := e; simp_all [State.undo, State.redo]
+
+==============================================================================
+utf16_high_unit
+  was: SECONDARY, SECONDARY_SPECS/Serialization.lean
+
+/--SECONDARY SPEC
+A valid high surrogate is stored as pending state with one fallback character in the default Unicode-unit decoder.
+-/
+def utf16_high_unit : Prop :=
+  ∀ (hi : Nat) (_hlo : 0xd800 ≤ hi) (_hhi : hi ≤ 0xdbff),
+    Rtf.unicode {} ((hi : Int)) = .ok {highSurrogate := some (hi, {}), fallback := 1}
+
+-- proof (namespace LeanWrite.Proofs)
+/-! Stronger-guarantee investigation: explicit limits and Unicode codec results. -/
+theorem utf16_high_unit : Spec.utf16_high_unit := by
+  unfold Spec.utf16_high_unit
+  intro hi hlo hhi
+  simp [Rtf.unicode, show ¬ ((hi : Int) < -32768 ∨ (hi : Int) > 65535) by omega,
+    show ¬ (hi : Int) < 0 by omega, hlo, hhi]
+
+==============================================================================
+utf16_pair_decodes
+  was: SECONDARY, SECONDARY_SPECS/Serialization.lean
+
+/--SECONDARY SPEC
+A valid surrogate pair denoting a supplementary character decodes to exactly that character with default style.
+-/
+def utf16_pair_decodes : Prop :=
+  ∀ (hi lo : Nat) (_hh : 0xd800 ≤ hi ∧ hi ≤ 0xdbff) (_hl : 0xdc00 ≤ lo ∧ lo ≤ 0xdfff)
+    (c : Char) (_hc : 0x10000 + (hi - 0xd800) * 1024 + lo - 0xdc00 = c.toNat)
+    (_large : 65536 ≤ c.toNat),
+    (do
+      let high ← Rtf.unicode {} (hi : Int)
+      let done ← Rtf.unicode high (lo : Int)
+      pure done.doc) = (Except.ok #[⟨c, {}⟩] : Except String Document)
+
+-- proof (namespace LeanWrite.Proofs)
+theorem utf16_pair_decodes : Spec.utf16_pair_decodes := by
+  unfold Spec.utf16_pair_decodes
+  intro hi lo hh hl c hc large
+  rw [utf16_high_unit hi hh.1 hh.2]
+  simp only [except_bind_ok]
+  have hn : c ≠ '\n' := by
+    intro heq
+    have hc10 : c.toNat = 10 := by rw [heq]; rfl
+    omega
+  simp [Rtf.unicode, show ¬ ((lo : Int) < -32768 ∨ (lo : Int) > 65535) by omega,
+    show ¬ (lo : Int) < 0 by omega, show ¬ lo ≤ 0xdbff by omega, hl.1, hl.2,
+    hc, Rtf.emit, Rtf.emitted, Rtf.fontName, maxCharacters, show ¬ c.toNat < 32 by omega, hn]
+
+==============================================================================
+utf16_signed_unit
+  was: SECONDARY, SECONDARY_SPECS/Serialization.lean
+
+/--SECONDARY SPEC
+For a 16-bit unit in the upper half, its signed RTF representation decodes exactly like the unsigned value.
+-/
+def utf16_signed_unit : Prop :=
+  ∀ (p : Rtf.Parser) (n : Nat) (_hlo : 32768 ≤ n) (_hhi : n ≤ 65535),
+    Rtf.unicode p ((n : Int) - 65536) = Rtf.unicode p ((n : Int))
+
+-- proof (namespace LeanWrite.Proofs)
+theorem utf16_signed_unit : Spec.utf16_signed_unit := by
+  unfold Spec.utf16_signed_unit
+  intro p n hlo hhi
+  unfold Rtf.unicode
+  simp [show ¬ ((n : Int) - 65536 < -32768 ∨ (n : Int) - 65536 > 65535) by omega,
+    show ¬ ((n : Int) < -32768 ∨ (n : Int) > 65535) by omega,
+    show (n : Int) - 65536 < 0 by omega, show ¬ (n : Int) < 0 by omega]
+
+==============================================================================
+validateAnnotation_range
+  was: PRIMARY, SPECS_FOR_HUMAN/Stability/InputChecks.lean
+
+/--PRIMARY SPEC
+An accepted attached item, such as a comment or bookmark, starts no later than it ends, with both positions within the document.
+-/
+def validateAnnotation_range : Prop :=
+  ∀ (d : Document) (m : Annotation)
+    (_h : validateAnnotation d m = .ok ()),
+    m.first ≤ m.last ∧ m.last ≤ d.size
+
+-- proof (namespace LeanWrite.Proofs)
+theorem validateAnnotation_range : Spec.validateAnnotation_range := by
+  unfold Spec.validateAnnotation_range
+  intro d m h
+  by_cases hr : m.first ≤ m.last ∧ m.last ≤ d.size
+  · exact hr
+  · simp [validateAnnotation, checkRange_rejects _ _ _ hr] at h

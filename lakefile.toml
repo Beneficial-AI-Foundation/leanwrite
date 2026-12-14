@@ -9,11 +9,11 @@ srcDir = "SRC/LEAN/CODE"
 
 [[lean_lib]]
 name = "LeanWriteSpec"
-srcDir = "SRC/LEAN/SPEC"
+srcDir = "SRC/LEAN/SPECS"
 
 [[lean_lib]]
 name = "LeanWriteProof"
-srcDir = "SRC/LEAN/PROOF"
+srcDir = "SRC/LEAN/PROOFS"
 
 [[lean_exe]]
 name = "leanwriteCore"

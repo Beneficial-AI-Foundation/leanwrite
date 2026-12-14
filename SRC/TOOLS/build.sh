@@ -10,10 +10,14 @@ bundle="$app_stage/LeanWrite.app/Contents"
 mkdir -p "$bundle/MacOS" "$bundle/Resources"
 xcrun clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter \
   -framework Cocoa -framework UniformTypeIdentifiers -framework PDFKit -lz \
-  SRC/NATIVE/App.m SRC/NATIVE/Bridge.m SRC/NATIVE/Layout.m SRC/NATIVE/Features.m SRC/NATIVE/Interchange.m SRC/NATIVE/Office.m SRC/NATIVE/Smoke.m -o "$bundle/MacOS/LeanWrite"
+  SRC/NATIVE/App.m SRC/NATIVE/Bridge.m SRC/NATIVE/Layout.m SRC/NATIVE/Features.m SRC/NATIVE/Interface.m SRC/NATIVE/Interchange.m SRC/NATIVE/Office.m SRC/NATIVE/Smoke.m -o "$bundle/MacOS/LeanWrite"
 cp .lake/build/bin/leanwriteCore "$bundle/MacOS/leanwriteCore"
 cp SRC/NATIVE/Info.plist "$bundle/Info.plist"
 cp SRC/NATIVE/PagesConvert.applescript "$bundle/Resources/PagesConvert.applescript"
+# Word list for the spelling checker built into the Lean engine: SCOWL (see
+# SRC/DATA/README.md) plus this project's additions. SCOWL's notice ships with it.
+cat SRC/DATA/words.txt SRC/DATA/words-extra.txt > "$bundle/Resources/words.txt"
+cp SRC/DATA/SCOWL-Copyright.txt "$bundle/Resources/SCOWL-Copyright.txt"
 if [[ -f LeanWrite.pdf ]]; then cp LeanWrite.pdf "$bundle/Resources/LeanWrite.pdf"; fi
 if [[ -f assets/icons/LeanWrite.icns ]]; then
   cp assets/icons/LeanWrite.icns "$bundle/Resources/LeanWrite.icns"

@@ -18,11 +18,11 @@ verification evidence; assets and example documents remain data directories.
 SRC/
   LEAN/
     CODE/    LeanWrite implementation library and Lean unit tests
-    SPEC/    LeanWriteSpec library: documented statements and their vocabulary
+    SPECS/   LeanWriteSpec library: documented statements and their vocabulary
       LeanWriteSpec/
-        SPECS_FOR_HUMANS/  38 primary user-facing guarantees and documented limits
-        SECONDARY_SPECS/   33 internal supporting specifications
-    PROOF/   LeanWriteProof library: proofs and proof-only helper definitions
+        SPECS_FOR_HUMAN/   65 primary specifications (proof-graph roots), by category
+        SECONDARY_SPECS/   14 supporting specifications used by other proofs
+    PROOFS/  LeanWriteProof library: proofs and proof-only helper definitions
   NATIVE/    Objective-C/AppKit adapter, native tests, packaging resources
   TEST/      Python integration tests and fixtures
   TOOLS/     Build, release, icon, and verification tools
@@ -30,24 +30,26 @@ SRC/
 ```
 
 Dependencies point from `LeanWriteProof` to `LeanWriteSpec` to `LeanWrite`.
-CODE imports neither other library; SPEC imports no PROOF. The small dispatch
-continuation model lives in SPEC because it is vocabulary for the statements;
+CODE imports neither other library; SPECS imports no PROOFS. The small dispatch
+continuation model lives in SPECS because it is vocabulary for the statements;
 helper lemmas, auxiliary proof functions and proof-only equality instances live
-in PROOF. `lakefile.toml` declares these libraries with distinct source roots.
+in PROOFS. `lakefile.toml` declares these libraries with distinct source roots.
 
 `make app` builds only `leanwriteCore` and the native adapter. It does not compile
 or link the specification/proof libraries or the unit-test executable. A clean
-application build confirmed that only the seven production Lean modules were
+application build confirmed that only the production Lean modules (now ten) were
 compiled. To build a library directly, use `bash SRC/TOOLS/lake.sh build
 LeanWriteSpec` or `bash SRC/TOOLS/lake.sh build LeanWriteProof` on one shell line.
 
-The [specification index](SRC/LEAN/SPEC/README.md) explains the seven groups in
-priority order. Its **38 primary specifications** live in `SPECS_FOR_HUMANS`,
-with descriptions beginning `/--PRIMARY SPEC`; **33 supporting specifications**
-live in `SECONDARY_SPECS`, marked `/--SECONDARY SPEC`. Every one of the 71
-statements retains its original meaning and corresponding proof. Primary
+The [specification index](SRC/LEAN/SPECS/README.md) explains the seven groups in
+priority order. Its **65 primary specifications** live in `SPECS_FOR_HUMAN`,
+with descriptions beginning `/--PRIMARY SPEC`; **14 supporting specifications**
+live in `SECONDARY_SPECS`, marked `/--SECONDARY SPEC`. Every one of the original 71
+statements retains its original meaning and corresponding proof; 4 about
+Private mode and preferences were added on 12 December 2026, making 75. Primary
 statements include documented limitations, not just positive guarantees.
-`catalog.json` records the classification, source path and English description.
+There is no separate catalogue file: folder, file name, docstring and definition
+name in the Lean sources are the inventory, and `specs.csv` is generated from them.
 `make test-proofs` checks comment markers and directory placement, rejects missing
 proofs or reversed layer imports,
 checks each proof against its specification, and audits its axioms after a fresh
@@ -68,10 +70,8 @@ code are compatibility checks and protected-notes exclusions. Original release
 binaries are archived as history. The notes file was renamed to
 `leanwrite_notes.txt` without opening it; it stays excluded from GitHub.
 
-The enclosing workspace folder still has its old name because this session's
-sandbox denied renaming that parent directory entry. Rename it to `CODEX_LEANWRITE`
-in Finder and reopen the workspace. Scripts resolve their root from their own
-location, so that move does not require source edits.
+The enclosing workspace folder is now `CLAUDE_LEANWRITE`. Scripts resolve their root from their own
+location, so moving or renaming the folder does not require source edits.
 
 ## Beta fixes (0.3.1)
 
@@ -81,7 +81,7 @@ family first; dropdown selection has an explicit notification handler. Also
 fixed stale-selection capture in Define Named Style and an out-of-bounds
 alignment-control action when no segment is selected.
 
-`make test` passes 405 checks, including 57 tests of production controller
+`make test` passes 460 checks, including 80 tests of production controller
 actions with simulated controls and the real engine/renderer. These tests
 reproduced the font failure before the fix. The GUI harness still aborts in
 this managed session; no mouse-driven desktop pass is claimed. Quit and reopen
@@ -111,13 +111,12 @@ open dist/LeanWrite.app
 
 Quit the older running version and reopen to use the extended preview. The app is for Apple
 Silicon, macOS 14 or later; Lean is bundled and need not be installed to run it.
-The application is locally ad-hoc signed. Earlier release artifacts are kept in
-`archive/pre-rename-20261127/` as historical binaries, not rebuilt releases.
+The application is locally ad-hoc signed. Earlier release artifacts are no longer kept in this folder.
 
 **The full roadmap is not complete.** Pages/PDF and basic native structures are
 implemented, while broad ODT/Writer compatibility, advanced structures/review,
 other desktop platforms, accessibility/IME and desktop acceptance remain open.
-See Section 4 of `LeanWrite.pdf` for the complete audit.
+See the Feature requests section of `LeanWrite.pdf` (feature requests and remaining acceptance checks).
 
 ## Everyday editing
 
@@ -141,6 +140,24 @@ See Section 4 of `LeanWrite.pdf` for the complete audit.
   removes recognized markers and hanging indents. These are basic text lists;
   conversion is currently refused with annotations or tracking; automatic renumbering of existing items and multilevel list styles are not
   implemented. Reapplying Numbered List renumbers the selected paragraphs.
+- **Private mode:** LeanWrite → Preferences… (Cmd-,). When it is on, Copy and
+  Cut keep text inside LeanWrite (pasteable into any open LeanWrite document,
+  not into other apps), and recovery copies, dragging text out, Services, Look
+  Up and opening web links are off. A green lock shows at the top right of each
+  window. Save and Print work as usual. Three Lean specifications about the
+  engine's part are proved; the macOS part is tested only. Section 6.8 of
+  `LeanWrite.pdf` lists what is and is not covered.
+- **Spelling:** on by default; Review → Check Spelling or Preferences turns it
+  off. The checker is written
+  in Lean and runs inside the app, so no text goes to the system spelling
+  service. Unknown words get a dotted red underline; right-click one for
+  suggestions. English only. The word list is `SRC/DATA/words.txt`, derived
+  from SCOWL by Kevin Atkinson; its notice is `SRC/DATA/SCOWL-Copyright.txt`
+  and ships inside the app. See `SRC/DATA/README.md`.
+- **Settings file:** `~/Library/Application Support/LeanWrite/Preferences.json`.
+  Its contents are produced by the Lean engine from the preferences alone.
+  Anything AppKit stores under LeanWrite's name in the system settings store
+  is erased at launch, on change, after file panels and at quit.
 - **Clipboard:** Cmd-C/X copies/cuts both Lean-generated RTF and plain text.
   Cmd-V prefers rich text. Shift-Option-Cmd-V (Paste and Match Style) uses plain
   text with the destination insertion style. Unsupported rich content reports
@@ -169,7 +186,7 @@ at the start of each match. An empty query is rejected.
 
 - **Native files:** save as `.leanwrite` (older native extensions also work) to retain page settings, structures,
   named styles, annotations, generated fields and review state. Unsupported RTF saves are refused. Office formats are converted and may simplify features; native files retain the full app model. Save As chooses the format
-  from the filename extension. Files are versioned JSON, bounded to 10 MB.
+  from the filename extension. Files are versioned JSON, bounded to 1 GB.
 - **Pages and PDF:** File → Page Layout, Print Preview, Export PDF, and Print
   (Cmd-P). Insert → Page Break. Page dimensions, margins, running header/footer,
   page numbers, and pagination are supported. Preview/print/export share a PDF;
@@ -187,7 +204,7 @@ at the start of each match. An empty query is rejected.
 - **Notes/review:** page-bottom footnotes, endnotes in an appendix, comments,
   navigation sections, tracked text edits and undoable accept/reject. Resolve
   overlapping changes before editing their ranges; annotations cannot overlap
-  tracked edits. Formatting changes are not tracked. Spelling uses macOS services.
+  tracked edits. Formatting changes are not tracked. Spelling uses the built-in Lean checker.
 - **Recovery/backups:** dirty windows write atomic snapshots every ten seconds
   under `~/Library/Application Support/LeanWrite/Recovery/`. Relaunch offers
   Recover, Keep for Later, or Discard Recovery; recovered content opens unsaved.
@@ -232,7 +249,7 @@ The editor fixes its 48-point writing inset and prevents horizontal scrolling fr
 hiding it during opening and resizing. The GUI smoke harness checks this geometry,
 but the managed session still aborts before the UI checks; visual acceptance is open.
 
-`make test` passes all 405 finite checks and rechecks all 71 existing Lean theorems
+`make test` passes all 460 finite checks and rechecks all 79 Lean theorems
 against fresh production dependencies. `SRC/TEST/guarantees.py` also passes its three
 finite checks. New native converters and Pages automation are not formally verified;
 whole-file round trips, whole-app crash freedom and exclusive local privacy remain
@@ -259,7 +276,7 @@ only when doing so preserves the same font and intrinsic bold/italic traits.
 Images, tables, embedded objects, fields, tracked changes, advanced list tables,
 custom tab stops, distinct underline colors, and unsupported font encodings or
 controls are rejected. The original file and current document remain intact.
-Limits: 100,000 Unicode scalar values; 128 nested groups; 2 MB RTF; 256 font and
+Limits: 10 million Unicode scalar values; 128 nested groups; 200 MB RTF; 256 font and
 color-table entries (the writer reserves a color entry for automatic ink).
 Edits that would exceed the saved-format limits are rejected before changing
 state. Empty-document insertion-only formatting is not persisted until text is
@@ -279,7 +296,7 @@ make docs      # compile answers.pdf and LeanWrite.pdf
 make release   # docs/tests, signed app ZIP and checksum in RELEASES/
 ```
 
-`SRC/LEAN/PROOF/LeanWriteProof/Verified.lean` supplies 71 public kernel-checked theorems about the production
+`SRC/LEAN/PROOFS/LeanWriteProof/Verified.lean` supplies 79 public kernel-checked theorems about the production
 implementation: ranges, selection, history, rejection handling, replacement,
 annotation movement, Unicode text, formatting, and selected validation gates.
 The clean-saved-state theorem explicitly assumes nonempty serialized metadata.
@@ -303,7 +320,7 @@ explicitly selected. Generated C is in `.lake/build/ir/`; the resulting engine i
 14.0 and constructs/signs a staging bundle before replacing `dist/LeanWrite.app`.
 A failed build leaves the previous application in place.
 
-The automated suite retains 164 Lean checks, 40 original protocol groups, and
+The automated suite has 196 Lean checks, 40 original protocol groups, and
 55 original native checks, and adds extended protocol/native cases plus an
 independent ZIP/XML reader. See `answers.pdf` for final totals and
 `tmp/phase-work/all-tests.log` for results. New coverage includes structured
@@ -322,7 +339,7 @@ are repeatable; bit-identical binaries and notarization are not claimed.
 ## Icons and project notes
 
 **Writer's Quill (C)** is the selected icon. The original **Folded Page (A)** is
-preserved in Section 6 of `LeanWrite.pdf`, as requested. Original PNGs and updated
+preserved in Section 4 of `LeanWrite.pdf`, as requested. Original PNGs and updated
 built-in image-generation prompts remain under `assets/icons/`.
 
 ```sh
@@ -336,5 +353,5 @@ resamples platform icon sizes with `sips`, and encodes a standard ICNS container
 `SRC/DOC/answers.tex` is overwritten with each turn's status.
 `SRC/DOC/LeanWrite.tex` maintains
 the user guide, tests, staged roadmap, and icon archive, with a clickable
-front-page contents list. Section 3 distinguishes existing proof evidence from candidate properties; Section 5 compares shared Google Docs and Microsoft Word features, and 5.3 records the new I/O support and its limits. Notes text files
+front-page contents list. Its High-level specifications section lists the proved specifications and distinguishes existing proof evidence from candidate properties; its Feature requests section holds the ranked feature requests, the remaining acceptance checks and the comparisons with LibreOffice Writer, Pages, Google Docs and Microsoft Word. Notes text files
 are not read.

@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 import spec_dependencies
 
 ROOT = Path(__file__).resolve().parents[2]
-LAYERS = {name: ROOT / 'SRC/LEAN' / name for name in ['CODE', 'SPEC', 'PROOF']}
+LAYERS = {name: ROOT / 'SRC/LEAN' / name for name in ['CODE', 'SPECS', 'PROOFS']}
 TOOLCHAIN = (ROOT / 'lean-toolchain').read_text().strip()
 TOOLCHAIN_DIR = Path(os.environ.get('LEANWRITE_TOOLCHAIN', Path.home() / '.elan/toolchains' / TOOLCHAIN.replace('/', '--').replace(':', '---')))
 LEAN = TOOLCHAIN_DIR / 'bin/lean'
@@ -33,11 +33,12 @@ def inventory():
             raise RuntimeError('Lean source outside SRC/LEAN: ' + str(path))
     for path in (ROOT / 'SRC').rglob('*.lean'):
         if path not in {p for _, p in modules.values()}:
-            raise RuntimeError('Lean source outside CODE/SPEC/PROOF: ' + str(path))
+            raise RuntimeError('Lean source outside CODE/SPECS/PROOFS: ' + str(path))
     edges = {}
-    ranks = {'CODE': 0, 'SPEC': 1, 'PROOF': 2}
+    ranks = {'CODE': 0, 'SPECS': 1, 'PROOFS': 2}
     for name, (layer, path) in modules.items():
-        imports = [i for line in re.findall(r'^import\s+([^\n]+)', path.read_text(), re.M) for i in line.split()]
+        # One module per import line; «...» quotes a path component containing spaces.
+        imports = [i.replace('«', '').replace('»', '') for i in re.findall(r'^import\s+([^\n]+?)\s*$', path.read_text(), re.M)]
         edges[name] = [i for i in imports if i in modules]
         for dependency in edges[name]:
             if ranks[modules[dependency][0]] > ranks[layer]:
@@ -55,37 +56,19 @@ def inventory():
         visiting.remove(name)
         order.append(name)
     visit('LeanWriteProof')
-    catalogue = json.loads((LAYERS['SPEC'] / 'catalog.json').read_text())
+    catalogue = spec_dependencies.load_catalogue()
     names = [item['name'] for item in catalogue]
-    specs = [n for layer, p in modules.values() if layer == 'SPEC'
+    specs = [n for layer, p in modules.values() if layer == 'SPECS'
              for n in re.findall(r'^def\s+(\w+)\s*:\s*Prop\s*:=', p.read_text(), re.M)]
-    proofs = [n for layer, p in modules.values() if layer == 'PROOF'
+    proofs = [n for layer, p in modules.values() if layer == 'PROOFS'
               for n in re.findall(r'^theorem\s+(\w+)\s*:\s*Spec\.\1\s*:=', p.read_text(), re.M)]
-    public = [n for layer, p in modules.values() if layer == 'PROOF'
+    public = [n for layer, p in modules.values() if layer == 'PROOFS'
               for n in re.findall(r'^theorem\s+(\w+)', p.read_text(), re.M)]
     if not names or any(len(x) != len(set(x)) for x in [names, specs, proofs, public]):
         raise RuntimeError('Empty or duplicate spec/proof inventory')
+    # Every Prop definition anywhere in SPECS must be a marked specification in an audience folder.
     if not set(names) == set(specs) == set(proofs) == set(public):
         raise RuntimeError('Every specification must have exactly one directly typed public proof')
-    for item in catalogue:
-        if not item['description'] or item['spec'] != 'LeanWrite.Spec.' + item['name'] or item['proof'] != 'LeanWrite.Proofs.' + item['name']:
-            raise RuntimeError('Invalid specification catalogue entry')
-        kind = item.get('kind')
-        folders = {'PRIMARY': 'SPECS_FOR_HUMAN', 'SECONDARY': 'SECONDARY_SPECS'}
-        if kind not in folders:
-            raise RuntimeError('Missing specification audience: ' + item['name'])
-        directory = LAYERS['SPEC'] / 'LeanWriteSpec' / folders[kind]
-        if kind == 'PRIMARY':
-            category = item.get('category')
-            if category not in {'Security', 'Privacy', 'Stability', 'Correctness'}:
-                raise RuntimeError('Missing or invalid specification category: ' + item['name'])
-            directory = directory / category
-        source = directory / (item['group'] + '.lean')
-        if item.get('source') != source.relative_to(ROOT).as_posix():
-            raise RuntimeError('Specification in wrong audience directory: ' + item['name'])
-        comment = '/--' + kind + ' SPEC\n' + item['description'] + '\n-/\ndef ' + item['name'] + ' : Prop :='
-        if comment not in source.read_text():
-            raise RuntimeError('Missing or inconsistent marked English description: ' + item['name'])
     for name, dependencies in edges.items():
         if '.SPECS_FOR_HUMAN.' in name and any('.SECONDARY_SPECS.' in dep for dep in dependencies):
             raise RuntimeError('User-facing statements import helper specifications: ' + name)
@@ -98,10 +81,10 @@ def main():
     evidence.unlink(missing_ok=True)
     modules, edges, order, catalogue = inventory()
     inputs = [p.relative_to(ROOT).as_posix() for _, p in modules.values()] + [
-        'SRC/LEAN/SPEC/catalog.json', 'lakefile.toml', 'lean-toolchain', 'SRC/TOOLS/check_proofs.py',
-        'SRC/TOOLS/spec_dependencies.py', 'SRC/LEAN/SPEC/dependencies.json',
-        'SRC/LEAN/SPEC/dependencies.dot', 'SRC/LEAN/SPEC/dependencies.svg',
-        'SRC/LEAN/SPEC/DEPENDENCIES.md']
+        'lakefile.toml', 'lean-toolchain', 'SRC/TOOLS/check_proofs.py',
+        'SRC/TOOLS/spec_dependencies.py', 'SRC/LEAN/SPECS/dependencies.json',
+        'SRC/LEAN/SPECS/dependencies.dot', 'SRC/LEAN/SPECS/dependencies.svg',
+        'SRC/LEAN/SPECS/DEPENDENCIES.md']
     def hashes():
         return {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in inputs}
     before = hashes()
@@ -159,7 +142,7 @@ def main():
             'specification_dependency_edge_count': graph['edge_count'],
             'primary_category_counts': {
                 category: sum(item.get('category') == category for item in catalogue if item['kind'] == 'PRIMARY')
-                for category in ['Security', 'Privacy', 'Stability', 'Correctness']
+                for category in ['Privacy & Security', 'Stability', 'Correctness']
             },
             'primary_specification_count': sum(item['kind'] == 'PRIMARY' for item in catalogue),
             'secondary_specification_count': sum(item['kind'] == 'SECONDARY' for item in catalogue),
@@ -170,7 +153,7 @@ def main():
         }
         evidence.write_text(json.dumps(record, indent=2) + '\n')
         print(f'PASS: {len(catalogue)} specifications; {len(found)} public proofs; fresh dependencies; standard axioms only.')
-        print('PASS: CODE imports no SPEC/PROOF; SPEC imports no PROOF; every specification has a proof.')
+        print('PASS: CODE imports no SPECS/PROOFS; SPECS imports no PROOFS; every specification has a proof.')
         print(f"PASS: {record['primary_specification_count']} primary and {record['secondary_specification_count']} secondary specifications; directory placement and English markers checked.")
         print('Evidence: verification.json; transcript: tmp/proofs/audit.log')
         print(f"PASS: proof dependency graph, {graph['edge_count']} edges; root/dependency classifications and graph artifacts checked.")

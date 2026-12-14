@@ -4,6 +4,7 @@ NSDictionary *LWReadODT(NSURL *url, NSError **error);
 BOOL LWIsNativeExtension(NSString *extension);
 BOOL LWIsOfficeExtension(NSString *extension);
 NSDictionary *LWReadOffice(NSURL *url, NSError **error);
+NSDictionary *LWReadForeignRTF(NSURL *url, NSError **error);
 BOOL LWWriteOffice(NSURL *url, NSDictionary *state, NSError **error);
 BOOL LWIsUnchangedOwnFile(NSURL *url);
 void LWMarkOwnFile(NSURL *url);

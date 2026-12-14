@@ -70,7 +70,12 @@ static LWTestController *controller(NSString *engine){
 static void seed(LWTestController *c){[c command:@{@"op":@"new"} render:YES];[c command:@{@"op":@"replace",@"first":@0,@"last":@0,@"text":@"Hello 😀 world\nSecond paragraph"} render:YES];}
 static NSFont *fontAt(LWController *c,NSUInteger index){return index<c.textView.textStorage.length?[c.textView.textStorage attribute:NSFontAttributeName atIndex:index effectiveRange:NULL]:nil;}
 int main(int argc,const char *argv[]){@autoreleasepool{
-    if(argc!=2)return 2;LWTestController *c=controller([NSString stringWithUTF8String:argv[1]]);
+    if(argc!=2)return 2;
+    // A small word list for the built-in spelling checker.
+    NSString *wordFile=[NSTemporaryDirectory() stringByAppendingPathComponent:@"leanwrite-test-words.txt"];
+    [@"a\ncat\nsat\nthe\n" writeToFile:wordFile atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+    setenv("LEANWRITE_WORDS",wordFile.UTF8String,1);
+    LWTestController *c=controller([NSString stringWithUTF8String:argv[1]]);
     seed(c);
     // Reproduce selecting text and immediately using the font control before
     // the pending selection notification has reached Lean.
@@ -129,7 +134,19 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     check([fontAt(other,0).familyName isEqual:@"Courier"] && [fontAt(c,0).familyName isEqual:@"Georgia"],@"font changes remain isolated between document controllers");
     c.lastError=nil;NSDictionary *unchanged=c.state;url=[url URLByDeletingLastPathComponent];
     check(![c saveURL:url error:&error] && [c.state isEqual:unchanged],@"failed controller save preserves current state");
-    [c toggleSpelling:nil];check(c.textView.continuousSpellCheckingEnabled,@"spelling action toggles the text-view setting");
+    [c command:@{@"op":@"new"} render:YES];[c command:@{@"op":@"replace",@"first":@0,@"last":@0,@"text":@"A 😀 catt sat. Teh cat"} render:YES];
+    check([c.state[@"preferences"][@"checkSpelling"] boolValue],@"spelling checks are on by default");
+    [c toggleSpelling:nil];
+    check(c.spellingRanges.count==0,@"no words are marked while spelling checks are off");
+    [c toggleSpelling:nil];
+    check([c.state[@"preferences"][@"checkSpelling"] boolValue] && !c.textView.continuousSpellCheckingEnabled,@"spelling action turns on the built-in checker, never the system one");
+    check(c.spellingRanges.count==2 && NSEqualRanges(c.spellingRanges[0].rangeValue,NSMakeRange(5,4)) && NSEqualRanges(c.spellingRanges[1].rangeValue,NSMakeRange(15,3)),@"unknown words are marked at the right UTF-16 positions after an emoji");
+    {NSMenu *menu=[NSMenu new];[c addSpellingSuggestionsAt:6 toMenu:menu];
+     check(menu.numberOfItems==2 && [[menu itemAtIndex:0].title isEqual:@"cat"],@"context menu offers the Lean checker's suggestion");
+     [c performSelector:@selector(useSuggestion:) withObject:[menu itemAtIndex:0]];
+     check([c.textView.string isEqual:@"A 😀 cat sat. Teh cat"] && c.spellingRanges.count==1,@"choosing a suggestion replaces the word and clears its mark");
+     NSMenu *plain=[NSMenu new];[c addSpellingSuggestionsAt:9 toMenu:plain];check(plain.numberOfItems==0,@"no suggestions are offered on a known word");}
+    [c toggleSpelling:nil];check(c.spellingRanges.count==0 && ![c.state[@"preferences"][@"checkSpelling"] boolValue],@"turning spelling checks off removes the marks");
     c.alignmentChooser.selectedSegment=-1;
     @try{[c changeAlignment:c.alignmentChooser];check(YES,@"unset alignment selection does not crash");}
     @catch(NSException *exception){check(NO,@"unset alignment selection does not crash");}
@@ -188,6 +205,85 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     [NSFileManager.defaultManager createDirectoryAtURL:[blocked URLByAppendingPathExtension:@"bak"] withIntermediateDirectories:NO attributes:nil error:NULL];
     c.foreignDecision=1;
     check(![c saveURL:blocked error:&error] && [[NSData dataWithContentsOfURL:blocked] isEqual:foreignBytes],@"failed interchange backup prevents destination overwrite");
+    // Private mode. These checks never write to the system clipboard; they
+    // assert that its change counter stays where it was.
+    {
+        NSString *engine=[NSString stringWithUTF8String:argv[1]];
+        LWApplication *app=[LWApplication new];app.smokeMode=YES;
+        app.settingsURL=[NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"json"]]];
+        LWTestController *p1=controller(engine),*p2=controller(engine);
+        p1.application=app;p2.application=app;[app.documents addObject:p1];[app.documents addObject:p2];
+        seed(p1);
+        check(![p1 privateMode],@"Private mode is off by default");
+        [app setPrivateModeEnabled:YES];
+        check([p1 privateMode] && [p2 privateMode],@"Private mode reaches the Lean state of every open document");
+        check([p1.status.stringValue containsString:@"Private mode"],@"status line shows Private mode");
+        NSInteger systemClipboard=NSPasteboard.generalPasteboard.changeCount;
+        p1.textView.selectedRange=NSMakeRange(0,5);p1.lastError=nil;[p1 copySelection:nil];
+        check(!p1.lastError && NSPasteboard.generalPasteboard.changeCount==systemClipboard,@"Private mode Copy leaves the system clipboard untouched");
+        check([app.internalClipboard[@"text"] isEqual:@"Hello"],@"Private mode Copy fills the internal buffer");
+        p2.textView.selectedRange=NSMakeRange(0,0);[p2 pasteSelection:nil];
+        check([p2.textView.string hasPrefix:@"Hello"],@"internal buffer pastes into another open document");
+        p1.textView.selectedRange=NSMakeRange(0,6);p1.lastError=nil;[p1 cutSelection:nil];
+        check(!p1.lastError && NSPasteboard.generalPasteboard.changeCount==systemClipboard && [app.internalClipboard[@"text"] isEqual:@"Hello "] && ![p1.textView.string hasPrefix:@"Hello"],@"Private mode Cut removes the text and keeps it internal");
+        p2.textView.selectedRange=NSMakeRange(0,0);[p2 pastePlain:nil];
+        check([p2.textView.string hasPrefix:@"Hello Hello"],@"internal buffer pastes as plain text");
+        NSError *refused=nil;
+        check(!LWCopySelection(p1.core,nil,&refused) && [refused.localizedDescription containsString:@"Private mode"],@"Lean refuses a system-clipboard copy in Private mode");
+        NSURL *recovery=[NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"leanwrite"]]];
+        [@"stale" writeToURL:recovery atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+        p1.recoveryURL=recovery;[p1 writeRecovery];
+        check([p1.state[@"dirty"] boolValue] && ![NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"Private mode writes no recovery copy and removes an earlier one");
+        [app setPreference:@"checkSpelling" enabled:NO];[p1 toggleSpelling:nil];
+        check([p1.state[@"preferences"][@"checkSpelling"] boolValue] && [p2.state[@"preferences"][@"checkSpelling"] boolValue] && !p1.textView.continuousSpellCheckingEnabled,@"Private mode allows the built-in spelling checker, in every document");
+        NSString *settings=[NSString stringWithContentsOfURL:app.settingsURL encoding:NSUTF8StringEncoding error:NULL];
+        check([settings isEqual:@"{\"author\":\"\",\"checkSpelling\":true,\"defaultFont\":\"Helvetica\",\"defaultPage\":{\"bottom\":72,\"footer\":\"\",\"header\":\"\",\"height\":792,\"left\":72,\"numbers\":true,\"right\":72,\"tabs\":null,\"top\":72,\"width\":612},\"defaultSize\":24,\"privateMode\":true,\"recentFiles\":[],\"smartDashes\":false,\"smartQuotes\":false}"],@"settings file holds exactly the preferences and no document text");
+        LWApplication *relaunched=[LWApplication new];relaunched.smokeMode=YES;relaunched.settingsURL=app.settingsURL;
+        LWTestController *p3=controller(engine);p3.application=relaunched;[relaunched.documents addObject:p3];[relaunched loadSettings];
+        check([relaunched privateMode] && [p3 privateMode] && [relaunched.preferences[@"checkSpelling"] boolValue],@"settings file restores the preferences at the next launch");
+        [@"{\"privateMode\":\"yes\",\"notes\":\"x\"}" writeToURL:app.settingsURL atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+        LWApplication *damaged=[LWApplication new];damaged.smokeMode=YES;damaged.settingsURL=app.settingsURL;
+        LWTestController *p4=controller(engine);p4.application=damaged;[damaged.documents addObject:p4];[damaged loadSettings];
+        check(![damaged privateMode] && ![p4 privateMode],@"a damaged settings file is ignored");
+        [p1 toggleSpelling:nil];
+        p1.lastError=nil;
+        check([p1 textView:(id)p1.textView clickedOnLink:@"https://example.com" atIndex:0] && p1.lastError,@"Private mode does not hand links to other applications");
+        [app setPrivateModeEnabled:NO];[p1 writeRecovery];
+        check(![p1 privateMode] && [NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"turning Private mode off restores recovery copies");
+        [NSFileManager.defaultManager removeItemAtURL:recovery error:NULL];
+    }
+    // RTF written by another program uses control words the engine's reader
+    // refuses; the app opens such a file through the macOS converter instead.
+    NSURL *foreignRTF=[officeDir URLByAppendingPathComponent:@"foreign.rtf"];
+    [@"{\\rtf1\\ansi\\deftab720\\adeflang1025{\\fonttbl{\\f0 Helvetica;}}\\f0\\fs24 Foreign {\\b bold} text}" writeToURL:foreignRTF atomically:YES encoding:NSASCIIStringEncoding error:NULL];
+    error=nil;
+    check([c openURL:foreignRTF error:&error] && [c.textView.string hasPrefix:@"Foreign bold text"],@"RTF written by another program opens as an import");
+    NSURL *badRTF=[officeDir URLByAppendingPathComponent:@"nested.rtf"];
+    [[[@"{\\rtf1 " stringByAppendingString:[@"" stringByPaddingToLength:500 withString:@"{" startingAtIndex:0]] stringByAppendingString:[@"x" stringByPaddingToLength:502 withString:@"}" startingAtIndex:0]] writeToURL:badRTF atomically:YES encoding:NSASCIIStringEncoding error:NULL];
+    NSDictionary *beforeBadRTF=c.state;error=nil;
+    check(![c openURL:badRTF error:&error] && error && [c.state isEqual:beforeBadRTF],@"deeply nested RTF is still refused and leaves the document alone");
+    // A new table must not stay selected as a whole, nor a new footnote marker:
+    // the next key pressed would replace it.
+    seed(c);c.textView.selectedRange=NSMakeRange(c.textView.string.length,0);[c syncSelection];
+    [c command:@{@"op":@"replace",@"first":c.state[@"first"],@"last":c.state[@"last"],@"text":@"\n"} render:YES];
+    NSUInteger tableStart=[c.state[@"first"] unsignedIntegerValue];
+    c.answers=@[@"3",@"2"];[c insertTable:nil];
+    check([c.state[@"first"] unsignedIntegerValue]==tableStart && [c.state[@"last"] unsignedIntegerValue]==tableStart+8 && [[c.textView.string substringWithRange:c.textView.selectedRange] isEqual:@"Cell 1,1"],@"Insert Table selects only the first cell's placeholder");
+    [c command:@{@"op":@"type",@"first":c.state[@"first"],@"last":c.state[@"last"],@"text":@"A"} render:YES];
+    check([c.textView.string containsString:@"A\nCell 1,2\nCell 2,1"],@"typing after Insert Table fills the first cell and keeps the table");
+    // Insert Table with the cursor at the end of a line of text makes its own paragraph.
+    seed(c);c.textView.selectedRange=NSMakeRange(c.textView.string.length,0);[c syncSelection];
+    NSUInteger lineEnd=[c.state[@"first"] unsignedIntegerValue];
+    c.answers=@[@"2",@"2"];[c insertTable:nil];
+    check(lineEnd>0 && [c.state[@"first"] unsignedIntegerValue]==lineEnd+1 && [[c.textView.string substringWithRange:c.textView.selectedRange] isEqual:@"Cell 1,1"],@"Insert Table at the end of a line starts a new paragraph and selects the first cell");
+    // An unsupported file is named by its own extension, not always as Numbers.
+    NSURL *odd=[[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:@"leanwrite-odd.xyz"];
+    [@"x" writeToURL:odd atomically:YES encoding:NSUTF8StringEncoding error:NULL];error=nil;
+    check(![c openURL:odd error:&error] && [error.localizedDescription containsString:@".xyz"] && ![error.localizedDescription containsString:@"Numbers"],@"an unsupported file is named by its own extension");
+    seed(c);c.textView.selectedRange=NSMakeRange(5,0);[c syncSelection];
+    c.answers=@[@"A note"];[c addFootnote:nil];
+    NSUInteger notes=0;for(NSDictionary *m in c.state[@"annotations"])if([m[@"kind"] isEqual:@"footnote"])notes++;
+    check(notes==1 && [c.state[@"first"] isEqual:c.state[@"last"]] && [c.state[@"first"] unsignedIntegerValue]>5,@"Insert Footnote leaves the caret after the marker");
     if(getenv("LEANWRITE_TEST_PAGES")){
         seed(c);NSURL *pages=[officeDir URLByAppendingPathComponent:@"Roundtrip.pages"];error=nil;
         BOOL pagesOK=[c saveURL:pages error:&error];
