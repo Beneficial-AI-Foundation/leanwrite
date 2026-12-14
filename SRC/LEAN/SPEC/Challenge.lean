@@ -1,0 +1,12 @@
+import Challenge.Privacy.File_contents
+import Challenge.Stability.Text_attachment_positions
+import Challenge.Stability.Editing
+import Challenge.Stability.Undo_and_redo
+import Challenge.Stability.Input_checks
+import Challenge.Correctness.Text_attachment_positions
+import Challenge.Correctness.Editing
+import Challenge.Correctness.Formatting
+import Challenge.Correctness.Undo_and_redo
+import Challenge.Correctness.Command_handling
+import Challenge.Correctness.File_contents
+import Challenge.Correctness.Input_checks
