@@ -13,11 +13,11 @@ import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.CommandHandling
 import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.FileContents
 import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.FindAndReplace
 import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.InputChecks
-import LeanWriteSpec.SPECS_FOR_HUMAN.PrivacyAndSecurity.EngineIsolation
-import LeanWriteSpec.SPECS_FOR_HUMAN.PrivacyAndSecurity.FileContents
-import LeanWriteSpec.SPECS_FOR_HUMAN.PrivacyAndSecurity.PrivateMode
+import LeanWriteSpec.SPECS_FOR_HUMAN.«Privacy & Security».EngineIsolation
+import LeanWriteSpec.SPECS_FOR_HUMAN.«Privacy & Security».FileContents
+import LeanWriteSpec.SPECS_FOR_HUMAN.«Privacy & Security».PrivateMode
 import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.Invariants
 import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.Queries
 import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.Spelling
-import LeanWriteSpec.SPECS_FOR_HUMAN.PrivacyAndSecurity.DocumentOnly
+import LeanWriteSpec.SPECS_FOR_HUMAN.«Privacy & Security».DocumentOnly
 import LeanWriteSpec.SPECS_FOR_HUMAN.Stability.InputChecks

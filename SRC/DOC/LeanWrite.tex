@@ -841,7 +841,7 @@ purpose before producing any content.
 
 \sloppy \textbf{What is proved.} Four specifications were added, with proofs checked
 by Lean. Three are primary, in
-\path{SPECS_FOR_HUMAN/PrivacyAndSecurity/PrivateMode.lean}; one is secondary,
+\path{SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean}; one is secondary,
 in \path{SECONDARY_SPECS/PrivateMode.lean}.
 \begin{itemize}
 \item \path{private_mode_confines_content} (primary). If Private mode is on
@@ -4946,7 +4946,7 @@ replies shows the same three known differences and no others.
 \item Secondary, \path{engine_only_reads_requests_and_writes_replies}: the
 running program \texttt{main} is \texttt{engineLoop} connected to that
 channel. Proved by Lean checking that the two are the same definition.
-\item Primary, in \path{PrivacyAndSecurity/EngineIsolation.lean}:
+\item Primary, in \path{Privacy & Security/EngineIsolation.lean}:
 \path{engine_never_uses_camera}, \path{engine_never_uses_microphone},
 \path{engine_has_no_network_or_file_access},
 \path{engine_opening_never_runs_anything},

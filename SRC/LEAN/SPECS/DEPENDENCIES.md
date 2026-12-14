@@ -40,44 +40,44 @@ hypotheses are retained.
 | [`commands_run_the_named_functions`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean) | PRIMARY | None |
 | [`commit_snapshot`](LeanWriteSpec/SECONDARY_SPECS/History.lean) | SECONDARY | None |
 | [`consistency_check_never_refuses_an_edit`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean) | PRIMARY | `editing_commands_keep_state_sound`, `engine_states_are_sound` |
-| [`copy_takes_exactly_the_selection`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
-| [`deleted_text_is_gone`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
+| [`copy_takes_exactly_the_selection`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
+| [`deleted_text_is_gone`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
 | [`editing_commands_keep_state_sound`](LeanWriteSpec/SECONDARY_SPECS/Invariants.lean) | SECONDARY | `checkRange_rejects` |
-| [`engine_document_cannot_touch_other_files`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
-| [`engine_has_no_network_or_file_access`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
-| [`engine_never_uses_camera`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
-| [`engine_never_uses_microphone`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
+| [`engine_document_cannot_touch_other_files`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
+| [`engine_has_no_network_or_file_access`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
+| [`engine_never_uses_camera`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
+| [`engine_never_uses_microphone`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
 | [`engine_only_reads_requests_and_writes_replies`](LeanWriteSpec/SECONDARY_SPECS/EngineIsolation.lean) | SECONDARY | None |
-| [`engine_opening_never_runs_anything`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
+| [`engine_opening_never_runs_anything`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/EngineIsolation.lean) | PRIMARY | `engine_only_reads_requests_and_writes_replies` |
 | [`engine_states_are_sound`](LeanWriteSpec/SECONDARY_SPECS/Invariants.lean) | SECONDARY | `checkRange_rejects` |
 | [`engine_states_pass_check`](LeanWriteSpec/SECONDARY_SPECS/Invariants.lean) | SECONDARY | `engine_step_keeps_well_formed` |
 | [`engine_step_keeps_well_formed`](LeanWriteSpec/SECONDARY_SPECS/Invariants.lean) | SECONDARY | `accepted_request_is_well_formed` |
 | [`every_kept_document_reopens`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | `file_decodes_to_stored_document` |
-| [`export_depends_only_on_document`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
+| [`export_depends_only_on_document`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
 | [`export_refuses_what_it_cannot_hold`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | None |
 | [`file_decodes_to_stored_document`](LeanWriteSpec/SECONDARY_SPECS/FileContents.lean) | SECONDARY | None |
-| [`file_holds_only_the_listed_content`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/FileContents.lean) | PRIMARY | None |
+| [`file_holds_only_the_listed_content`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean) | PRIMARY | None |
 | [`find_misses_no_occurrence`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean) | PRIMARY | None |
 | [`find_reports_only_real_occurrences`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean) | PRIMARY | None |
 | [`invariants_always_hold`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean) | PRIMARY | `engine_states_pass_check` |
 | [`kept_documents_fit_rtf`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | None |
 | [`list_commands_never_change_the_text`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean) | PRIMARY | None |
-| [`mail_merge_does_not_leak`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
+| [`mail_merge_does_not_leak`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
 | [`mergeFiles_record_limit`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean) | PRIMARY | None |
 | [`mergeRecord_requires_resolved_tracking`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/InputChecks.lean) | PRIMARY | None |
-| [`nesting_limits_are_enforced`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/FileContents.lean) | PRIMARY | None |
+| [`nesting_limits_are_enforced`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean) | PRIMARY | None |
 | [`no_path_bypasses_text_checks`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean) | PRIMARY | `engine_states_pass_check` |
 | [`normalizeParagraphs_characters`](LeanWriteSpec/SECONDARY_SPECS/Formatting.lean) | SECONDARY | None |
-| [`odt_file_is_built_from_escaped_text`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/FileContents.lean) | PRIMARY | None |
-| [`odt_text_is_escaped`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/FileContents.lean) | PRIMARY | None |
-| [`only_preferences_command_changes_preferences`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/PrivateMode.lean) | PRIMARY | None |
+| [`odt_file_is_built_from_escaped_text`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean) | PRIMARY | None |
+| [`odt_text_is_escaped`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean) | PRIMARY | None |
+| [`only_preferences_command_changes_preferences`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean) | PRIMARY | None |
 | [`opened_files_pass_the_consistency_check`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean) | PRIMARY | None |
-| [`opening_leaves_nothing_of_previous_document`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
+| [`opening_leaves_nothing_of_previous_document`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
 | [`oversized_files_are_refused`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean) | PRIMARY | None |
 | [`paragraph_formatting_sets_the_named_settings`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean) | PRIMARY | None |
 | [`paragraph_formatting_touches_only_the_selected_paragraphs`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean) | PRIMARY | None |
 | [`pattern_search_reports_only_real_matches`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean) | PRIMARY | None |
-| [`private_mode_confines_content`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/PrivateMode.lean) | PRIMARY | `private_mode_refuses_outbound_queries` |
+| [`private_mode_confines_content`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean) | PRIMARY | `private_mode_refuses_outbound_queries` |
 | [`private_mode_refuses_outbound_queries`](LeanWriteSpec/SECONDARY_SPECS/PrivateMode.lean) | SECONDARY | None |
 | [`queries_never_change_state`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Queries.lean) | PRIMARY | None |
 | [`recovery_copy_is_what_save_writes`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Queries.lean) | PRIMARY | None |
@@ -88,16 +88,16 @@ hypotheses are retained.
 | [`request_names_select_the_listed_commands`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean) | PRIMARY | None |
 | [`rtf_character_reads_back`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | None |
 | [`rtf_export_reads_back`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | None |
-| [`rtf_text_is_escaped`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/FileContents.lean) | PRIMARY | None |
+| [`rtf_text_is_escaped`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean) | PRIMARY | None |
 | [`save_and_reopen_loses_nothing`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | `file_decodes_to_stored_document` |
-| [`saved_file_depends_only_on_document`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
+| [`saved_file_depends_only_on_document`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
 | [`saved_file_reopens`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean) | PRIMARY | `file_decodes_to_stored_document` |
 | [`select_spec`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean) | PRIMARY | None |
 | [`setInline_characters`](LeanWriteSpec/SECONDARY_SPECS/Formatting.lean) | SECONDARY | None |
 | [`setParagraph_characters`](LeanWriteSpec/SECONDARY_SPECS/Formatting.lean) | SECONDARY | None |
-| [`settings_file_holds_only_preferences`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/PrivateMode.lean) | PRIMARY | None |
+| [`settings_file_holds_only_preferences`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean) | PRIMARY | None |
 | [`spelling_never_changes_the_document`](LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Spelling.lean) | PRIMARY | None |
-| [`structured_copy_takes_exactly_the_selection`](LeanWriteSpec/SPECS_FOR_HUMAN/PrivacyAndSecurity/DocumentOnly.lean) | PRIMARY | None |
+| [`structured_copy_takes_exactly_the_selection`](LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean) | PRIMARY | None |
 | [`tracked_edit_records_what_it_replaced`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean) | PRIMARY | None |
 | [`typing_list_cases_apply_exactly_when`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean) | PRIMARY | `commit_snapshot`, `normalizeParagraphs_characters` |
 | [`typing_replaces_exactly_the_selection`](LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean) | PRIMARY | None |

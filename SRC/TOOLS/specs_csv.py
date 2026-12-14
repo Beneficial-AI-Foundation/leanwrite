@@ -24,20 +24,18 @@ ROOT = Path(__file__).resolve().parents[2]
 SPECS = ROOT / 'SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN'
 # Priority order used by check_proofs.py and the specification READMEs.
 CATEGORIES = ['Privacy & Security', 'Stability', 'Correctness']
-# The folder of each category under SPECS_FOR_HUMAN: Lean module names, so no spaces or '&'.
-FOLDERS = {'Privacy & Security': 'PrivacyAndSecurity', 'Stability': 'Stability', 'Correctness': 'Correctness'}
 HEADER = ['Folder', 'Filename', 'Specification description', 'Lean name']
 SPEC = re.compile(r'/--PRIMARY SPEC\s*\n(.*?)\n\s*-/\s*\ndef\s+([A-Za-z_][A-Za-z0-9_\']*)', re.S)
 
 
 def rows():
-    unexpected = sorted(p.name for p in SPECS.iterdir() if p.is_dir() and p.name not in FOLDERS.values())
+    unexpected = sorted(p.name for p in SPECS.iterdir() if p.is_dir() and p.name not in CATEGORIES)
     if unexpected:
         raise SystemExit('Unknown category folder(s): ' + ', '.join(unexpected))
     result = [HEADER]
     for category in CATEGORIES:
         result.append([category, '', '', ''])
-        for path in sorted((SPECS / FOLDERS[category]).glob('*.lean')):
+        for path in sorted((SPECS / category).glob('*.lean')):
             source = path.read_text(encoding='utf-8')
             found = SPEC.findall(source)
             if len(found) != source.count('/--PRIMARY SPEC'):
