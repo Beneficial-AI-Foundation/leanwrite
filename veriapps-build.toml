@@ -106,10 +106,9 @@ os = "Windows Server 2022 x86_64 (Windows 10 1903+ works)"
 lean_toolchain = "leanprover/lean4:v4.35.0-rc3"   # the Windows release: lean-4.35.0-rc3-windows.zip
 toolchain = "MSYS2 base 20261120 + CLANG64 clang/lld 23.1.6, MinGW-w64 14.0.0.r757 (UCRT), make 4.4.1"
 requires = ["powershell 5.1", "tar.exe", "robocopy"]
-work_dir = 'C:\lww'           # Tcl records its install prefix in tcl90.dll; keep it fixed
+work_dir = 'C:\lww'           # a short path; the output does not depend on it
 sources = ["tcl", "tk"]         # the [[source]] archives above, plus the files below
-# {deps} and {out} are the build machine's input and output folders; the work folder is fixed
-# because Tcl records its install path in tcl90.dll (like /build on Linux).
+# {deps} and {out} are the build machine's input and output folders.
 steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\TOOLS\release_windows.ps1 -Deps "{deps}" -Out "{out}" -Work C:\lww']
 output = "LeanWrite-windows-x86_64.zip"
 reproducible = true

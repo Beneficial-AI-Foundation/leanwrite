@@ -8,8 +8,9 @@
 #
 # Installs into <work dir>/tcltk (bin/tcl90.dll, bin/tcl9tk90.dll,
 # lib/libtcl90.dll.a, lib/libtcl9tk90.dll.a, lib/tcl9.0, lib/tk9.0, lib/tcl9).
-# The work directory is part of the build environment: Tcl records its install
-# prefix in tcl90.dll (::tcl::pkgconfig), so keep it fixed for identical output.
+# Tcl records its install prefix in tcl90.dll (::tcl::pkgconfig). It is configured with
+# a fixed one, and installed into the work directory, so that the output does not
+# depend on where the work directory is.
 set -euo pipefail
 tcl_archive=$1
 tk_archive=$2
@@ -27,10 +28,11 @@ rm -rf "$work"/tcl/pkgs/*
 native_work=$(cygpath -m "$work")
 export CC="clang -ffile-prefix-map=$native_work=/build"
 export RC=windres
+fixed=C:/LeanWrite/tcltk
 link_flags='-Wl,--no-insert-timestamp -Wl,--build-id=none'
 
 cd "$work/tcl/win"
-./configure --prefix="$work/tcltk" --enable-64bit --enable-shared --disable-zipfs
+./configure --prefix="$fixed" --enable-64bit --enable-shared --disable-zipfs
 # A shared Windows build would copy the prebuilt zlib1.dll and libtommath.dll
 # that the source archive carries. Compile zlib and libtommath from their
 # sources into tcl90.dll instead (what Tcl's own static build does).
@@ -43,12 +45,12 @@ sed -i \
 grep -q 'TCL_WITH_INTERNAL_ZLIB' Makefile
 grep -q '^TCL_OBJS = .*ZLIB_OBJS.*TOMMATH_OBJS' Makefile
 make -j"$jobs" LDFLAGS_OPTIMIZE="$link_flags"
-make install LDFLAGS_OPTIMIZE="$link_flags"
+make install prefix="$work/tcltk" exec_prefix="$work/tcltk" LDFLAGS_OPTIMIZE="$link_flags"
 
 cd "$work/tk/win"
-./configure --prefix="$work/tcltk" --enable-64bit --enable-shared --disable-zipfs --with-tcl="$work/tcl/win"
+./configure --prefix="$fixed" --enable-64bit --enable-shared --disable-zipfs --with-tcl="$work/tcl/win"
 make -j"$jobs" LDFLAGS_OPTIMIZE="$link_flags"
-make install LDFLAGS_OPTIMIZE="$link_flags"
+make install prefix="$work/tcltk" exec_prefix="$work/tcltk" LDFLAGS_OPTIMIZE="$link_flags"
 
 for dll in "$work/tcltk/bin/tcl90.dll" "$work/tcltk/bin/tcl9tk90.dll"; do
     if objdump -p "$dll" | grep -qi 'DLL Name: .*\(zlib1\|libtommath\)'; then

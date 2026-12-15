@@ -27,8 +27,8 @@
 
   SOURCE_DATE_EPOCH must be set (VeriLib sets it to the commit time); without it
   the script uses the time of the source tree's git HEAD when git is available.
-  The work directory is part of the build environment (Tcl records its install
-  prefix in tcl90.dll); use the same -Work to reproduce a build byte for byte.
+  The output does not depend on -Work; keep that path short (MSYS2 and Lean have deep
+  folders).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File SRC\TOOLS\release_windows.ps1 -Deps C:\deps -Out C:\out
