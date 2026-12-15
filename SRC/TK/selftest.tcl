@@ -200,6 +200,10 @@ proc lw::test::headless {dir} {
     lw::writeRecovery target2
     set copies [glob -nocomplain -directory [lw::recoveryDir] *.leanwrite]
     check {[llength $copies] == 1} "recovery copy written for unsaved changes"
+    check {[lw_running [pid]] && ![lw_running 999999999] && [lw::orphanedCopies] eq ""} "another running LeanWrite's copies are left alone"
+    file copy [lindex $copies 0] [file join [lw::recoveryDir] 1-999999999-1.leanwrite]
+    check {[file tail [lw::orphanedCopies]] eq "1-999999999-1.leanwrite"} "copies of a LeanWrite that has stopped are offered"
+    file delete [lw::orphanedCopies]
     lw::newDoc doc6
     lw::call doc6 [lw::op recoverNative file [list r [lw::jsonLine [lw::readBounded [lindex $copies 0] 10000000 x]]]]
     check {[text doc6] eq [text target2] && [lw::state doc6 dirty]} "recovered copy opens unsaved"

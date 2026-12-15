@@ -15,6 +15,7 @@
      lw_json_raw TEXT KEY     the raw JSON text of a top-level object member, or an error
      lw_json_items TEXT       the raw JSON texts of a JSON array's elements, as a list
      lw_json_quote STRING     a JSON string literal (UTF-8, control characters escaped)
+     lw_running PID           1 if that process runs now and is this program
      lw_shell_open TARGET     Windows only: open a web address or a file with its usual program
    and lw_image_jpeg and lw_image_place (images.c). */
 #include <tcl.h>
@@ -288,6 +289,31 @@ static int tk_init_cmd(void *unused, Tcl_Interp *ip, Tcl_Size argc, Tcl_Obj *con
     return Tk_Init(ip);
 }
 
+/* Another LeanWrite process owns the recovery copies that carry its process id. */
+static int running_cmd(void *unused, Tcl_Interp *ip, Tcl_Size argc, Tcl_Obj *const argv[]) {
+    (void)unused;
+    int pid = 0, same = 0;
+    if (argc != 2) { Tcl_WrongNumArgs(ip, 1, argv, "pid"); return TCL_ERROR; }
+    if (Tcl_GetIntFromObj(ip, argv[1], &pid) != TCL_OK) return TCL_ERROR;
+#ifdef _WIN32
+    static wchar_t mine[32768], other[32768];
+    DWORD size = 32768, status = 0, n = GetModuleFileNameW(NULL, mine, 32768);
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
+    if (process) {
+        same = n && n < 32768 && GetExitCodeProcess(process, &status) && status == STILL_ACTIVE
+            && QueryFullProcessImageNameW(process, 0, other, &size) && _wcsicmp(mine, other) == 0;
+        CloseHandle(process);
+    }
+#else
+    char link[64], mine[PATH_MAX], other[PATH_MAX];
+    snprintf(link, sizeof link, "/proc/%d/exe", pid);
+    ssize_t a = readlink("/proc/self/exe", mine, sizeof mine), b = readlink(link, other, sizeof other);
+    same = a > 0 && a == b && memcmp(mine, other, (size_t)a) == 0;
+#endif
+    Tcl_SetObjResult(ip, Tcl_NewBooleanObj(same));
+    return TCL_OK;
+}
+
 #ifdef _WIN32
 /* Not through cmd.exe: a web address may contain characters that cmd.exe would act on. */
 static int shell_open_cmd(void *unused, Tcl_Interp *ip, Tcl_Size argc, Tcl_Obj *const argv[]) {
@@ -360,6 +386,7 @@ static int run(int argc, char **argv, const char *exe) {
     Tcl_CreateObjCommand2(interp, "lw_json_raw", json_raw_cmd, NULL, NULL);
     Tcl_CreateObjCommand2(interp, "lw_json_items", json_items_cmd, NULL, NULL);
     Tcl_CreateObjCommand2(interp, "lw_json_quote", json_quote_cmd, NULL, NULL);
+    Tcl_CreateObjCommand2(interp, "lw_running", running_cmd, NULL, NULL);
 #ifdef _WIN32
     Tcl_CreateObjCommand2(interp, "lw_shell_open", shell_open_cmd, NULL, NULL);
 #endif

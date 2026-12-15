@@ -659,6 +659,18 @@ proc lw::recoveryDir {} {
     return [file join [file home] .local share LeanWrite Recovery]
 }
 
+proc lw::recoveryName {} {
+    return [file join [lw::recoveryDir] "[clock milliseconds]-[pid]-[incr ::lw::serial].leanwrite"]
+}
+
+# The copies left behind: not those of another LeanWrite that is still running.
+proc lw::orphanedCopies {} {
+    return [lmap path [lsort [glob -nocomplain -types f -directory [lw::recoveryDir] *.leanwrite]] {
+        if {[regexp {^\d+-(\d{1,9})-\d+$} [file rootname [file tail $path]] all pid] && [lw_running $pid]} continue
+        set path
+    }]
+}
+
 proc lw::writeRecovery {w} {
     variable D
     if {![info exists D($w,chan)]} return
@@ -667,7 +679,7 @@ proc lw::writeRecovery {w} {
     if {[catch {
         if {$D($w,recovery) eq ""} {
             file mkdir [lw::recoveryDir]
-            set D($w,recovery) [file join [lw::recoveryDir] "[clock milliseconds]-[pid]-[incr ::lw::serial].leanwrite"]
+            set D($w,recovery) [lw::recoveryName]
         }
         lassign [lw::engineCall $D($w,chan) [lw::op exportRecovery]] reply line
         lw::writeAtomic $D($w,recovery) [encoding convertto utf-8 [lw_json_raw $line file]] 0
@@ -2807,13 +2819,16 @@ proc lw::about {w} {
 }
 
 proc lw::offerRecovery {} {
-    set files [glob -nocomplain -types f -directory [lw::recoveryDir] *.leanwrite]
-    foreach path [lsort $files] {
+    foreach path [lw::orphanedCopies] {
         set choice [tk_dialog .recover LeanWrite "An unsaved LeanWrite recovery copy is available.\n\nRecover opens a separate unsaved document. Your original file is not overwritten." questhead 0 Recover "Keep for Later" "Discard Recovery"]
         if {$choice == 0} {
             if {[catch {set file [lw::jsonLine [lw::readBounded $path $::lw::nativeLimit recovery]]} message]} { lw::showError $message; continue }
             set w [lw::newWindow]
-            if {$w ne "" && [lw::command $w [lw::op recoverNative file [list r $file]]]} { set ::lw::D($w,recovery) $path }
+            if {$w ne "" && [lw::command $w [lw::op recoverNative file [list r $file]]]} {
+                # The copy now belongs to this process.
+                set ::lw::D($w,recovery) [lw::recoveryName]
+                file rename $path $::lw::D($w,recovery)
+            }
         } elseif {$choice == 2} {
             file delete $path
         }
@@ -2835,7 +2850,7 @@ if {$::lw_mode in {--self-test --gui-self-test}} {
         lw::icon copy $source -subsample 8 8
         image delete $source
     }
-    catch {lw::offerRecovery}
+    if {[catch {lw::offerRecovery} message options]} { lw::showError $message $options }
     foreach path $argv {
         if {[string match -* $path]} continue
         lw::openFile $path
