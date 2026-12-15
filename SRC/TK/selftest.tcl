@@ -4,6 +4,7 @@
 
 namespace eval lw::test {
     variable passed 0
+    variable direct 0
     variable png iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==
     # A 64 x 32 JPEG: the left half is red, the right half is blue.
     variable jpeg /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAgAEADAREAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAcI/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABYBAQEBAAAAAAAAAAAAAAAAAAAJB//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AM6MMVTAAAQJcZHQAABfUOViwAAECXGR0AAAX1DlYsAABAlxkdAAAF9Q5WLAAAQJcZHQAAB//9k=
@@ -245,10 +246,38 @@ proc lw::test::headless {dir} {
 }
 
 proc lw::test::key {w event} {
+    variable direct
     # Key events go to the window with the focus, which the display grants a little later.
-    for {set i 0} {$i < 100 && [focus] ne "$w.text"} {incr i} { focus -force $w.text; update; after 20 }
-    event generate $w.text $event
+    for {set i 0} {$i < 100 && !$direct && [focus] ne "$w.text"} {incr i} { focus -force $w.text; update; after 20 }
+    if {!$direct && $::lw::windows && [focus] ne "$w.text"} {
+        # A Windows session without a desktop (a service, ssh) never shows the window or grants the focus.
+        puts "NOTE: no keyboard focus in this session; the key bindings are called directly"
+        set direct 1
+    }
+    if {$direct} { pressDirectly $w.text $event } else { event generate $w.text $event }
     update
+}
+# What Tk does with a key event: in each binding tag the script bound to the key, or to a
+# virtual event that the key stands for, until one of them breaks.
+proc lw::test::pressDirectly {t event} {
+    bind LwTestKey $event {#}
+    set event [lindex [bind LwTestKey] 0]
+    bind LwTestKey $event {}
+    set found 0
+    foreach tag [bindtags $t] {
+        set script [bind $tag $event]
+        if {$script eq ""} {
+            foreach virtual [event info] {
+                if {$event in [event info $virtual]} { set script [bind $tag $virtual] }
+                if {$script ne ""} break
+            }
+        }
+        if {$script eq ""} continue
+        set found 1
+        if {[catch {uplevel #0 [string map [list %W $t %% %] $script]} message options] == 1} { return -options $options $message }
+        if {[dict get $options -code] == 3} break
+    }
+    if {!$found} { error "nothing is bound to $event" }
 }
 proc lw::test::cursor {w n} {
     set real ::lw::tk$w.text

@@ -98,8 +98,8 @@ platforms = ["macos-arm64"]
 # Windows x86_64. VeriLib runs the step on its Windows builder, offline, as an ordinary user, with
 # SOURCE_DATE_EPOCH = the commit's time. SRC/TOOLS/release_windows.ps1 checks every input's sha256,
 # installs the pinned MSYS2 CLANG64 toolchain from the local package files, builds Tcl/Tk 9.0.4 from
-# source, checks the proofs, builds leanwriteCore.exe (with the Lean unit tests) and LeanWrite.exe
-# (with its --self-test), and packs a deterministic ZIP.
+# source, checks the proofs, builds leanwriteCore.exe (with the Lean unit tests and the protocol
+# tests) and LeanWrite.exe (with its --self-test), and packs a deterministic ZIP.
 [platform.windows-x86_64]
 platform = "windows/amd64"
 os = "Windows Server 2022 x86_64 (Windows 10 1903+ works)"

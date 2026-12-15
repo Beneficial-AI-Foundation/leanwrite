@@ -29,6 +29,8 @@ native_work=$(cygpath -m "$work")
 export CC="clang -ffile-prefix-map=$native_work=/build"
 export RC=windres
 fixed=C:/LeanWrite/tcltk
+# The Makefiles spell out libdir, so it is given next to the two prefixes.
+into=(prefix="$work/tcltk" exec_prefix="$work/tcltk" libdir="$work/tcltk/lib")
 link_flags='-Wl,--no-insert-timestamp -Wl,--build-id=none'
 
 cd "$work/tcl/win"
@@ -45,16 +47,19 @@ sed -i \
 grep -q 'TCL_WITH_INTERNAL_ZLIB' Makefile
 grep -q '^TCL_OBJS = .*ZLIB_OBJS.*TOMMATH_OBJS' Makefile
 make -j"$jobs" LDFLAGS_OPTIMIZE="$link_flags"
-make install prefix="$work/tcltk" exec_prefix="$work/tcltk" LDFLAGS_OPTIMIZE="$link_flags"
+make install "${into[@]}" LDFLAGS_OPTIMIZE="$link_flags"
 
 cd "$work/tk/win"
 ./configure --prefix="$fixed" --enable-64bit --enable-shared --disable-zipfs --with-tcl="$work/tcl/win"
 make -j"$jobs" LDFLAGS_OPTIMIZE="$link_flags"
-make install prefix="$work/tcltk" exec_prefix="$work/tcltk" LDFLAGS_OPTIMIZE="$link_flags"
+make install "${into[@]}" LDFLAGS_OPTIMIZE="$link_flags"
 
 for dll in "$work/tcltk/bin/tcl90.dll" "$work/tcltk/bin/tcl9tk90.dll"; do
     if objdump -p "$dll" | grep -qi 'DLL Name: .*\(zlib1\|libtommath\)'; then
         echo "$dll still imports a prebuilt zlib/libtommath DLL" >&2; exit 1
     fi
+done
+for library in libtcl90.dll.a libtcl9tk90.dll.a; do
+    [ -f "$work/tcltk/lib/$library" ] || { echo "$library was not installed in $work/tcltk/lib" >&2; exit 1; }
 done
 echo "Tcl/Tk 9.0.4 installed in $work/tcltk"

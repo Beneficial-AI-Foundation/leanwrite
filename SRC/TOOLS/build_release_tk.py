@@ -16,7 +16,7 @@ Windows: dist/LeanWrite/{LeanWrite.exe,leanwriteCore.exe,*.dll,lib,...} and the 
          --mingw-sysroot the MSYS2 CLANG64 root that built it.
 
 Before anything is packed this runs the Lean unit tests (Tests.lean), the Python protocol
-tests (Linux only: they use select() on pipes) and the packed program's own
+tests of the engine (on Windows through SRC/TK/run_test_windows.py) and the packed program's own
 `LeanWrite --self-test`; --gui-test adds `LeanWrite --gui-self-test`, which needs a display.
 """
 import argparse
@@ -69,10 +69,11 @@ def protocol_tests(core):
     """The Python tests of the engine's JSON boundary (`make test`), against this build of the engine."""
     lake_bin = ROOT / '.lake/build/bin'
     lake_bin.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(core, lake_bin / 'leanwriteCore')
+    shutil.copy2(core, lake_bin / ('leanwriteCore' + EXE))
     (ROOT / 'tmp/phase-work/native').mkdir(parents=True, exist_ok=True)
     for name in PYTHON_TESTS:
-        run(sys.executable, ROOT / 'SRC/TEST' / name)
+        runner = [TK / 'run_test_windows.py'] if WINDOWS else []
+        run(sys.executable, *runner, ROOT / 'SRC/TEST' / name)
 
 
 def install_resources(toolchain, prefix, resources, licenses):
@@ -196,6 +197,7 @@ def build_windows(options, toolchain):
             raise SystemExit(f'--tcltk-prefix must be a Tcl/Tk 9.0.4 MinGW prefix containing bin/{name}.')
     no_stamp = ['-Wl,--no-insert-timestamp', '-Wl,--build-id=none']
     core = build_engine(toolchain, no_stamp)
+    protocol_tests(core)
     tree = DIST / 'LeanWrite'
     shutil.rmtree(tree, ignore_errors=True)
     tree.mkdir(parents=True)
