@@ -1,0 +1,54 @@
+LeanWrite for Linux and Windows
+===============================
+
+A word processor whose document logic is written in Lean and compiled through C.
+The Lean engine (leanwriteCore) is the same program as in the macOS app: it owns text
+edits, formatting, search, undo history, document structure, review, fields, mail merge,
+spelling, preferences, and the RTF, ODT and .leanwrite formats. The window, menus and
+dialogs are drawn with Tcl/Tk 9.0.4 (leanwrite.tcl); the macOS app draws them with AppKit.
+Each document window starts its own engine.
+
+Run
+  Linux:    LeanWrite/bin/LeanWrite [FILE ...]
+            Needs an X11 or XWayland session with libX11, libXft and fontconfig
+            (present on desktop distributions).
+  Windows:  LeanWrite\LeanWrite.exe   (Windows 10 1903 or later; nothing to install)
+
+Files
+  .leanwrite  the native format; keeps everything (also opens .leanword and .lword)
+  .rtf        Rich Text, read and written by the Lean codec: text and formatting, without
+              tables, images, notes and other structure. RTF from other programs opens
+              only if it uses nothing but the supported subset; otherwise it is refused.
+  .odt        OpenDocument, read and written by the Lean codec, with the same limits.
+              ODT files from other programs are mostly refused, for example when they use
+              styles this codec does not know.
+  .txt        UTF-8 plain text (Save As .txt keeps only the characters)
+  Saving keeps a .bak of the previous file and replaces the file in one step.
+  Windows with unsaved changes write a recovery copy every ten seconds
+  (Linux: ~/.local/share/LeanWrite/Recovery, Windows: %LOCALAPPDATA%\LeanWrite\Recovery).
+  Preferences: ~/.config/LeanWrite (Linux), %APPDATA%\LeanWrite (Windows).
+
+Shortcuts use Ctrl where the Mac app uses Command. The menus show them. Different from
+the Mac: Ctrl+Shift+V pastes without formatting, Ctrl+Shift+C and Ctrl+Shift+P copy and
+paste a style, Ctrl+Shift+X strikes through, Ctrl+M and Ctrl+Shift+M change the indent.
+
+Not in this version (the macOS app has them)
+  - Word (DOCX), HTML and Apple Pages files
+  - printing, print preview and PDF export; with them page counts, and page number fields
+    (existing ones are kept in the document, and Update Contents and References refuses
+    to change them)
+  - the clipboard passes plain text to other programs, and on Linux also RTF; text from
+    other programs is always pasted without its formatting
+  - Show Invisibles, and dragging text
+  - on screen: table cells are shown one below the other, each labelled "row,column", not
+    as a grid; text does not flow around pictures; justified paragraphs look left-aligned.
+    The document keeps all these settings and the macOS app shows them.
+  - the program ends when its last window closes
+
+Self-tests
+  LeanWrite --self-test       engine, file, clipboard and preferences checks without a window
+  LeanWrite --gui-self-test   the editing paths of the keyboard and the menus, in windows
+
+Licences: share/licenses/leanwrite (Linux) or licenses\ (Windows): Lean and its bundled
+libraries, Tcl/Tk, the SCOWL word list, libjpeg-turbo (Linux) and the MinGW-w64 runtime
+(Windows).

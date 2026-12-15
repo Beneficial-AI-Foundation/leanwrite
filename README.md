@@ -7,6 +7,8 @@ compiled through C. The Objective-C/AppKit adapter supplies desktop services;
 Lean owns text edits, formatting, search, history, document structure, review,
 fields, merge substitutions, and RTF/native/ODT document semantics. AppKit owns
 layout and rendering; native adapters provide DOCX/ODT/TXT/HTML conversion and a local Apple Pages bridge. Each document window has its own Lean engine and undo history.
+On Linux and Windows the same Lean engine runs behind a Tcl/Tk window with fewer
+features; see [Linux and Windows](#linux-and-windows).
 
 ## Source layout and verification libraries
 
@@ -24,6 +26,7 @@ SRC/
         SECONDARY_SPECS/   14 supporting specifications used by other proofs
     PROOFS/  LeanWriteProof library: proofs and proof-only helper definitions
   NATIVE/    Objective-C/AppKit adapter, native tests, packaging resources
+  TK/        Tcl/Tk adapter for Linux and Windows, with its self-tests
   TEST/      Python integration tests and fixtures
   TOOLS/     Build, release, icon, and verification tools
   DOC/       LeanWrite.tex (the guide)
@@ -108,7 +111,8 @@ The application is locally ad-hoc signed. Earlier release artifacts are no longe
 
 **The full roadmap is not complete.** Pages/PDF and basic native structures are
 implemented, while broad ODT/Writer compatibility, advanced structures/review,
-other desktop platforms, accessibility/IME and desktop acceptance remain open.
+accessibility/IME and desktop acceptance remain open, and the Linux and Windows
+version lacks the features listed under [Linux and Windows](#linux-and-windows).
 See the Feature requests section of `LeanWrite.pdf` (feature requests and remaining acceptance checks).
 
 ## Everyday editing
@@ -326,8 +330,48 @@ session. Stage 1 is the version previously confirmed working by the user.
 `make test-gui` now includes preview, structured saves, recovery and spelling;
 run it in an ordinary desktop Terminal. Real printer dialogs, VoiceOver,
 keyboard workflows, IME, whole-application crash/restart, and installation remain
-unverified. No Linux/Windows desktop implementation is supplied. Release steps
+unverified. Release steps
 are repeatable; bit-identical binaries and notarization are not claimed.
+
+## Linux and Windows
+
+`SRC/TK` is a second window around the same Lean engine, written in Tcl/Tk 9.0.4 with a
+small C launcher. It speaks the engine's JSON protocol, as the AppKit adapter does. No
+Lean code differs between platforms. The adapter itself is tested, not proved.
+
+```sh
+# Linux x86_64: Tcl/Tk 9.0.4 installed in DIR, and gcc, libX11, libXft and libjpeg-turbo headers
+python3 SRC/TOOLS/build_release_tk.py --toolchain LEAN --tcltk-prefix DIR
+dist/LeanWrite/bin/LeanWrite                    # run it
+dist/LeanWrite/bin/LeanWrite --self-test        # engine, file, clipboard and preferences checks
+dist/LeanWrite/bin/LeanWrite --gui-self-test    # editing in real windows (needs a display)
+```
+
+On Windows, `SRC/TOOLS/release_windows.ps1` builds everything from the pinned archives in
+`veriapps-build.toml`, which also holds the Linux steps.
+
+What it has: editing and all formatting commands, paragraph styles, lists, find and replace
+with whole words and wildcards, tables, PNG and JPEG pictures (size, crop, rotate), links,
+bookmarks, contents, notes, comment threads, tracked changes with author and date, spelling
+with suggestions, smart quotes and dashes, Private mode, preferences and defaults for new
+documents, the ruler, zoom, Open Recent, Duplicate, Revert to Saved, recovery copies,
+templates and mail merge. It opens and saves `.leanwrite`, RTF, ODT and TXT.
+
+What the macOS app has and this does not:
+
+- DOCX, HTML and Apple Pages files. ODT and RTF go through the Lean codecs, which refuse most
+  files written by other programs and cannot save tables, pictures, notes or lists (ODT).
+- Printing, print preview and PDF export, and so page counts and new page number fields.
+  Updating the contents list here leaves out its page numbers (after a warning); documents
+  with page number fields are not updated at all.
+- Rich text from other programs: it is pasted as plain text. Copying gives other programs
+  plain text, and on Linux also RTF. Text cannot be dragged.
+- Show Invisibles.
+- On screen, table cells are lines labelled with their row and column instead of a grid,
+  text does not flow around pictures, and justified paragraphs look left-aligned. The
+  document keeps these settings.
+
+`SRC/TK/README.txt` ships with the program and repeats this list for its users.
 
 ## Icons and project notes
 
