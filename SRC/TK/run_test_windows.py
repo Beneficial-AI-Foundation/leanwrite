@@ -1,4 +1,4 @@
-"""Run one of the SRC/TEST protocol tests on Windows: python run_test_windows.py TEST.py
+"""Run one of the SRC/TEST protocol tests on Windows: python -X utf8 run_test_windows.py TEST.py
 
 The tests wait for the engine with select(), which Windows has only for sockets. This gives
 them one that works for pipes and then runs the unchanged test.

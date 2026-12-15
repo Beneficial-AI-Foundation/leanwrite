@@ -72,7 +72,8 @@ def protocol_tests(core):
     shutil.copy2(core, lake_bin / ('leanwriteCore' + EXE))
     (ROOT / 'tmp/phase-work/native').mkdir(parents=True, exist_ok=True)
     for name in PYTHON_TESTS:
-        runner = [TK / 'run_test_windows.py'] if WINDOWS else []
+        # The tests read their UTF-8 files with the default encoding.
+        runner = ['-X', 'utf8', TK / 'run_test_windows.py'] if WINDOWS else []
         run(sys.executable, *runner, ROOT / 'SRC/TEST' / name)
 
 
