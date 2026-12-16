@@ -22,10 +22,21 @@ LEAN = TOOLCHAIN_DIR / ('bin/lean.exe' if os.name == 'nt' else 'bin/lean')
 ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 
+# The VeriApps Challenge (SPEC/Challenge.lean, SPEC/Challenge/): restatements of the primary specs,
+# checked by VeriLib's Lean Comparator, not part of the SPEC library.
+CHALLENGE = (LAYERS['SPEC'] / 'Challenge.lean', LAYERS['SPEC'] / 'Challenge')
+
+
+def is_challenge(path):
+    return path == CHALLENGE[0] or CHALLENGE[1] in path.parents
+
+
 def inventory():
     modules = {}
     for layer, directory in LAYERS.items():
         for path in sorted(directory.rglob('*.lean')):
+            if is_challenge(path):
+                continue
             name = '.'.join(path.relative_to(directory).with_suffix('').parts)
             if name in modules:
                 raise RuntimeError('Duplicate module: ' + name)
@@ -35,7 +46,7 @@ def inventory():
         if path.suffix == '.lean':
             raise RuntimeError('Lean source outside SRC/LEAN: ' + str(path))
     for path in (ROOT / 'SRC').rglob('*.lean'):
-        if path not in {p for _, p in modules.values()}:
+        if path not in {p for _, p in modules.values()} and not is_challenge(path):
             raise RuntimeError('Lean source outside CODE/SPEC/PROOF: ' + str(path))
     edges = {}
     ranks = {'CODE': 0, 'SPEC': 1, 'PROOF': 2}

@@ -1,7 +1,6 @@
 {
   "status": "passed",
-  "checked_at_utc": "2026-12-01T05:42:40.455070+00:00",
-  "lean_version": "Lean (version 4.35.0-rc3, arm64-apple-darwin24.6.0, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
+  "lean_version": "Lean (version 4.35.0-rc3, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "fresh_production_dependencies": true,
   "warnings_as_errors": true,
@@ -163,7 +162,7 @@
     "SRC/LEAN/SPEC/catalog.json": "8bb21d1a403465fb34c60271727887d8daf1effcea6209609dc946ae2c0779d8",
     "lakefile.toml": "c0c5af57bf54adfa89e600a274509ad01b30c94bff11576db84c20932e3627ea",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
-    "SRC/TOOLS/check_proofs.py": "351df1b7314ee380d0aa20a7629a9a132fcb6f455b53d990a3105654d5211d53",
+    "SRC/TOOLS/check_proofs.py": "5579212f9880a71a3c39ee54a8456c1e53561207546ac95b1486e8d28c402598",
     "SRC/TOOLS/spec_dependencies.py": "c63c68f53259cc02ae0a39b1c4418bd56aa6266caa05f03ee107b5fadb63a87a",
     "SRC/LEAN/SPEC/dependencies.json": "c0148142b4e5d9f0a2cf15ab7f8176ada135d68e1a83c376d0736a3d74ff4d87",
     "SRC/LEAN/SPEC/dependencies.dot": "9ccbfb2f209729302ef0b5650777561e3846504bbb0499970f91f78ca0403273",
