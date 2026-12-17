@@ -20,7 +20,7 @@ try:
         ([{'text': 'x', 'style': {'size': 401}}], 'oversized font'),
         ([{'text': 'x', 'style': {'font': ''}}], 'empty font'),
         ([{'text': 'x', 'style': {'firstIndent': -1}}], 'negative first-line position'),
-        ([{'text': 'x' * 100001, 'style': {}}], 'oversized text'),
+        ([{'text': 'x' * 10000001, 'style': {}}], 'oversized text'),
         ([{'text': 'x', 'style': {'color': 'red'}}], 'invalid color'),
         ([{'text': 10, 'style': {}}], 'non-string text'),
     ]:

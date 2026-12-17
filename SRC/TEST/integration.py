@@ -51,10 +51,11 @@ def text(state):
 
 
 def style(**changes):
-    result = dict(bold=False, italic=False, underline=False, font="Helvetica",
+    result = dict(bold=False, italic=False, underline=False, strike=False, position=0,
+                  highlight=0, font="Helvetica",
                   size=24, color="auto", colorSpace="srgb", alignment="left", indent=0,
                   firstIndent=0, rightIndent=0, lineSpacing=240, lineMultiple=True,
-                  spaceBefore=0, spaceAfter=0)
+                  spaceBefore=0, spaceAfter=0, list=0)
     result.update(changes)
     return result
 
@@ -274,14 +275,14 @@ def main():
 
         core.call("new")
         before_limit = core.call("state")
-        compact = r"{\rtf1\uc0 " + (r"\b\u55357\u56832\b0\u55357\u56832" * 40000) + "}"
+        compact = r"{\rtf1 " + ("x" * 10000001) + "}"
         huge = core.raw(json.dumps(dict(op="open", rtf=compact)))
         check(not huge["ok"] and core.call("state") == before_limit,
-              "imports exceeding reserialized save limit rejected transactionally")
-        big = core.call("replace", first=0, last=0, text="x" * 100000)
-        check(big["characters"] == 100000, "100,000-character plain document handled by native executable")
+              "imports exceeding the character limit rejected transactionally")
+        big = core.call("replace", first=0, last=0, text="x" * 10000000)
+        check(big["characters"] == 10000000, "10-million-character plain document handled by native executable")
         too_many = core.raw(json.dumps(dict(op="replace", first=0, last=0, text="x")))
-        check(not too_many["ok"] and core.call("state")["characters"] == 100000,
+        check(not too_many["ok"] and core.call("state")["characters"] == 10000000,
               "character-limit failure preserves document")
         stage2(core)
         print(f"All {checks} protocol integration groups passed.")

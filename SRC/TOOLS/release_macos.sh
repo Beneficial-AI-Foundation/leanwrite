@@ -1,7 +1,7 @@
 #!/bin/bash
 # LeanWrite release build for macOS on Apple silicon (arm64), from pinned sources.
-# Follows LeanEdit's editor_lean/release_macos.sh; LeanWrite's macOS app is AppKit
-# (SRC/NATIVE), so only GMP and libuv are built here (no Tcl/Tk).
+# VeriLib's macOS builder runs it (veriapps-build.toml, [platform.macos-arm64]). The app is
+# the AppKit app of SRC/TOOLS/build.sh; only GMP and libuv are built here.
 #
 #   bash SRC/TOOLS/release_macos.sh <deps_dir> <out_dir>
 #
@@ -17,12 +17,12 @@
 #   - Xcode Command Line Tools (clang, ld, make, codesign, python3) in /usr/bin.
 #   - SOURCE_DATE_EPOCH: the commit time; taken from git when unset and in a checkout.
 #
-# Steps: build static GMP and libuv for macOS 14, check that VERILIB/ (what VeriLib
-# certifies) matches SRC/LEAN, check the proofs (regenerating verification.json; a
-# difference from the committed record is reported, not fatal), build dist/LeanWrite.app
-# with build_release.py (Lean unit tests, protocol tests, AppKit headless tests, the
-# regenerated proof record in Contents/Resources, ad-hoc signature), pack the ZIP
-# deterministically and check that the packed app still verifies.
+# Steps: build static GMP and libuv for macOS 14, check the proofs (SRC/TOOLS/check_proofs.py,
+# as `make test-proofs`; the release fails if it fails), build dist/LeanWrite.app with
+# build_release.py (Lean unit tests, protocol tests, AppKit headless tests, ad-hoc
+# signature), run the app's desktop checks (--smoke-test; the release fails on any FAIL),
+# pack the ZIP deterministically and check that the packed app still verifies.
+# VeriLib then signs the app with its Developer ID and has Apple notarize it.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -111,20 +111,11 @@ for name in LICENSE LICENSE-extra; do cp "$WORK/src/libuv/$name" "$COMPAT/licens
 
 cd "$ROOT"
 
-step "VERILIB/ (the Lake project VeriLib certifies) matches SRC/LEAN"
-python3 SRC/TOOLS/verilib_lake.py --check
-
-step "Proof check (regenerates verification.json, shipped in the app)"
-cp verification.json "$WORK/committed.json"
+step "Proof check (SRC/TOOLS/check_proofs.py)"
 LEANWRITE_TOOLCHAIN="$TOOLCHAIN" python3 SRC/TOOLS/check_proofs.py
-if cmp -s "$WORK/committed.json" verification.json; then
-    echo "proof record: same as the committed verification.json"
-else
-    echo "proof record: differs from the committed verification.json; the release ships the regenerated one"
-fi
 
-step "LeanWrite.app (self-tests, proof record, ad-hoc signature)"
-python3 SRC/TOOLS/build_release.py --toolchain "$TOOLCHAIN" --compat-libs "$COMPAT" --proof-record verification.json
+step "LeanWrite.app (self-tests, ad-hoc signature)"
+python3 SRC/TOOLS/build_release.py --toolchain "$TOOLCHAIN" --compat-libs "$COMPAT"
 
 APP=dist/LeanWrite.app
 for binary in "$APP/Contents/MacOS/LeanWrite" "$APP/Contents/MacOS/leanwriteCore"; do
@@ -133,6 +124,30 @@ for binary in "$APP/Contents/MacOS/LeanWrite" "$APP/Contents/MacOS/leanwriteCore
     fi
     otool -l "$binary" | grep -A3 LC_BUILD_VERSION | grep -q 'minos 14.0' || fail "$binary does not target macOS 14.0"
 done
+
+step "Desktop checks (LeanWrite --smoke-test)"
+# The app's own checks in a real window (SRC/NATIVE/Smoke.m, `make test-gui`). They need a
+# desktop session. Any FAIL, a non-zero exit or a run of more than ten minutes fails the
+# release. Without a desktop session they cannot run and are skipped with a notice; set
+# LEANWRITE_REQUIRE_SMOKE=1 to make that fail the release too.
+if [ "$(launchctl managername 2>/dev/null)" = Aqua ]; then
+    mkdir "$WORK/smoke"
+    "$ROOT/$APP/Contents/MacOS/LeanWrite" --smoke-test "$WORK/smoke" > "$WORK/smoke.log" 2>&1 &
+    smoke=$!
+    ( sleep 600; kill "$smoke" 2>/dev/null ) &
+    watchdog=$!
+    status=0; wait "$smoke" || status=$?
+    kill "$watchdog" 2>/dev/null || true
+    tail -n 3 "$WORK/smoke.log"
+    if [ "$status" -ne 0 ] || grep -q '^FAIL' "$WORK/smoke.log" || ! grep -q 'native integration checks passed' "$WORK/smoke.log"; then
+        grep '^FAIL' "$WORK/smoke.log" >&2 || true
+        fail "the desktop checks failed (exit status $status)"
+    fi
+elif [ "${LEANWRITE_REQUIRE_SMOKE:-0}" = 1 ]; then
+    fail "no desktop session for the desktop checks, and LEANWRITE_REQUIRE_SMOKE=1"
+else
+    echo "SKIPPED: the desktop checks need a desktop session, and this build has none."
+fi
 
 step "Packing $OUTPUT"
 python3 SRC/TOOLS/pack_zip.py "$APP" "$OUT/$OUTPUT"

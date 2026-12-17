@@ -92,7 +92,7 @@ int main(int argc, const char *argv[]) {
         }
         check(LWWriteRTF(file, changedRTF, &error), @"atomic overwrite succeeds");
         check(![[NSData dataWithContentsOfURL:file] isEqualToData:bytes], @"successful overwrite contains the new document");
-        NSString *tooLarge = [@"x" stringByPaddingToLength:2000001 withString:@"x" startingAtIndex:0];
+        NSString *tooLarge = [@"x" stringByPaddingToLength:200000001 withString:@"x" startingAtIndex:0];
         NSData *before = [NSData dataWithContentsOfURL:file];
         check(!LWWriteRTF(file, tooLarge, &error) && [[NSData dataWithContentsOfURL:file] isEqualToData:before], @"oversized export rejected before touching destination");
         NSURL *largeFile = [dir URLByAppendingPathComponent:@"large.rtf"];

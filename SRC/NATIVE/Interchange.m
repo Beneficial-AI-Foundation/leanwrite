@@ -117,3 +117,5 @@ NSDictionary *LWReadODT(NSURL *url,NSError **error){
     NSXMLDocument *document=[[NSXMLDocument alloc] initWithData:xml options:NSXMLNodeLoadExternalEntitiesNever error:error];
     if(!document)return nil;NSUInteger count=0;return xmlNode(document.rootElement,0,&count,error);
 }
+
+NSDictionary<NSString *, NSData *> *LWOfficeFiles(NSData *data, NSError **error) { return unzip(data, error); }

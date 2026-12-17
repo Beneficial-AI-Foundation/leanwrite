@@ -1,28 +1,28 @@
-# How LeanWrite is built for a release. VeriLib reads this file from the tagged commit,
-# builds the app on its own machines and signs the result; VeriApps lists the download.
-# (Modelled on LeanEdit's veriapps-build.toml.)
+# How LeanWrite is built for a VeriApps release. VeriLib reads this file at the released
+# commit, builds the app on its own machines and signs the result; VeriApps lists the
+# download. The repository and commit come from the release request, so neither is here.
 #
-# It says WHAT is needed, never where to get it: VeriLib fetches every input from its own
-# pinned list (Debian snapshot, Lean release, [[source]] archives by sha256) and checks each
-# hash. The repository and commit come from the release request (the tagged commit),
-# so neither is written here.
-#
-# The same Lean engine (leanwriteCore: SRC/LEAN/CODE compiled through C) is in every build.
-# Around it: on macOS Max's AppKit app (SRC/NATIVE); on Linux and Windows the Tcl/Tk 9.0.4
-# adapter (SRC/PORTABLE). Every build first checks that VERILIB/ (what VeriLib certifies)
-# matches SRC/LEAN and checks the proofs (SRC/TOOLS/check_proofs.py fails the build if any
-# proof, axiom, layer or spec-graph check fails). The proof record it regenerates,
-# verification.json, ships inside the release archive; it is not compared with the
-# committed verification.json (a difference is only reported in the build log).
-#
-# How VeriLib runs it:
-#   - Builder image: Debian 12 from a pinned snapshot, plus [build].system_packages, plus the
-#     Lean toolchain [app].lean_toolchain unpacked at /opt/lean.
-#   - Each [[source]] is placed in /deps/<name>; the app (git archive of the commit) in /src.
-#   - [build].steps run in order in /src, offline, as a non-root user, with TZ=UTC,
-#     LC_ALL=C.UTF-8 and SOURCE_DATE_EPOCH = the commit's time.
-#   - Only /out/<[app].output> is kept. The build runs twice; the outputs must match.
+# It says WHAT is needed, never where to get it: VeriLib fetches every [[source]] from its own
+# pinned list and checks its sha256.
 
+# The Lean engine (leanwriteCore, SRC/LEAN/CODE compiled through C) is the same program on every
+# platform. On macOS the window around it is the AppKit app (SRC/NATIVE), on Linux and Windows the
+# Tcl/Tk 9.0.4 one (SRC/TK). Every build checks the proofs (SRC/TOOLS/check_proofs.py), runs twice
+# offline, and both archives must be identical.
+#
+# The release version and build number are in SRC/DATA/version.txt (now 0.7 and
+# 8); every build shows them in its About box. Each build runs SRC/TOOLS/version.py, which fails
+# unless the Mac Info.plist, the lakefiles and the user guide agree with that file. Set
+# LEANWRITE_RELEASE_VERSION to the version of the store page and of the packages (.deb, installer,
+# disk image): the build then also fails unless that is the version in the source.
+#
+# Every archive carries LeanWrite's own MIT licence (LICENSE, as LeanWrite-LICENSE beside the
+# third-party licences) and the short user guide (SRC/DOC/UserGuide.pdf). The developer document
+# is not in the repository or in any download.
+
+# Linux x86_64. VeriLib runs [build].steps in /src, in a Debian 12 container from a pinned snapshot,
+# with the Lean toolchain in /opt/lean, each [[source]] in /deps/<name>, TZ=UTC, LC_ALL=C.UTF-8 and
+# SOURCE_DATE_EPOCH = the commit's time, as a non-root user. Only /out/<output> is kept.
 [app]
 slug = "leanwrite"
 lean_toolchain = "leanprover/lean4:v4.35.0-rc3"   # must match lean-toolchain
@@ -31,9 +31,7 @@ output = "LeanWrite-linux-x86_64.tar.gz"
 reproducible = true
 
 [build]
-# Debian 12 package names, installed from VeriLib's pinned snapshot.
-system_packages = ["gcc", "make", "python3", "libx11-dev", "libxft-dev"]
-
+system_packages = ["gcc", "make", "python3", "libx11-dev", "libxft-dev", "libjpeg62-turbo-dev"]
 steps = [
   # Tcl/Tk 9.0.4 from the pinned sources below
   "mkdir -p /build/tcl /build/tk",
@@ -42,47 +40,38 @@ steps = [
   "rm -rf /build/tcl/pkgs/*",
   "cd /build/tcl/unix && ./configure --prefix=/build/tcltk --disable-zipfs --without-system-libtommath && make && make install",
   "cd /build/tk/unix && ./configure --prefix=/build/tcltk --with-tcl=/build/tcltk/lib --disable-zipfs --enable-xft && make && make install",
-  # What VeriLib certifies (VERILIB/) must be the sources the app is built from (SRC/LEAN)
-  "python3 SRC/TOOLS/verilib_lake.py --check",
-  # The proofs must check; this regenerates verification.json (the release ships it).
-  # A difference from the committed record is reported, not fatal.
-  "cp verification.json /build/committed.json && LEANWRITE_TOOLCHAIN=/opt/lean python3 SRC/TOOLS/check_proofs.py && { cmp -s /build/committed.json verification.json && echo 'proof record: same as the committed verification.json' || echo 'proof record: differs from the committed verification.json; the release ships the regenerated one'; }",
-  # Build dist/LeanWrite (Lean unit tests, protocol tests, LeanWrite --self-test), with the
-  # regenerated proof record as dist/LeanWrite/verification.json
-  "python3 SRC/TOOLS/build_release.py --toolchain /opt/lean --tcltk-prefix /build/tcltk --proof-record verification.json",
-  # Pack it byte for byte the same on every run: sorted names, the commit's time, owner 0, no gzip timestamp
+  # The proofs must check
+  "LEANWRITE_TOOLCHAIN=/opt/lean python3 SRC/TOOLS/check_proofs.py",
+  # dist/LeanWrite, with the Lean unit tests, the protocol tests and LeanWrite --self-test
+  "python3 SRC/TOOLS/build_release_tk.py --toolchain /opt/lean --tcltk-prefix /build/tcltk",
+  # Packed the same on every run: sorted names, the commit's time, owner 0, no gzip timestamp
   "cd dist && tar --sort=name --mtime=@$SOURCE_DATE_EPOCH --owner=0 --group=0 --numeric-owner --mode=a+rX,u+w,go-w --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime -cf - LeanWrite | gzip -n -9 > /out/LeanWrite-linux-x86_64.tar.gz",
 ]
 
-# The Lean code the certificate is about: VERILIB/ holds byte-identical copies of the
-# LeanWrite (implementation), LeanWriteSpec (71 specifications) and LeanWriteProof
-# libraries at their module paths (VeriLib's atomizer ignores srcDir); see VERILIB/README.md.
+# The Lean project VeriLib certifies: SRC/LEAN, with the VeriApps Challenge in SPEC/Challenge.lean.
 [lean]
-src_dir = "VERILIB"
+src_dir = "SRC/LEAN"
 modules = ["LeanWrite", "LeanWriteSpec", "LeanWriteProof"]
 exe_root = "LeanWrite.Main"
 
-# macOS on Apple silicon. Not the Debian image: VeriLib runs it on a macOS builder with the
-# Xcode Command Line Tools and the Lean toolchain installed with elan (LEAN_TOOLCHAIN points
-# at it). Otherwise as above: [[source]] archives of this platform in /deps/<name>, the app
-# in /src, steps in /src, offline, non-root, TZ=UTC, SOURCE_DATE_EPOCH = the commit's time,
-# only /out/<output> kept, run twice, outputs must match.
-# The script builds static GMP/libuv for macOS 14 from the sources below, checks VERILIB/ and
-# the proofs like the Linux build (shipping the regenerated record as
-# LeanWrite.app/Contents/Resources/verification.json), builds LeanWrite.app (AppKit, as Max's SRC/TOOLS/build.sh;
-# Lean unit tests, protocol tests, AppKit headless tests), signs it ad hoc and packs a
-# deterministic ZIP.
+# macOS on Apple silicon. VeriLib runs the steps on its
+# macOS builder (Xcode Command Line Tools, the Lean toolchain installed with elan, LEAN_TOOLCHAIN
+# pointing at it), offline, as a non-root user, with TZ=UTC and SOURCE_DATE_EPOCH = the commit's
+# time; the [[source]] archives are in /deps, only /out/<output> is kept, and the build runs
+# twice: both ZIPs must be identical. SRC/TOOLS/release_macos.sh builds static GMP and libuv
+# for macOS 14, checks the proofs (SRC/TOOLS/check_proofs.py), builds LeanWrite.app as
+# SRC/TOOLS/build.sh does (with the Lean unit tests, the protocol tests and the AppKit headless
+# tests), signs it ad hoc and packs a deterministic ZIP.
 [platform.macos-arm64]
 platform = "darwin/arm64"
-os = "macOS 15 on Apple silicon"            # built and reproduced on 15.8.3 (24H241), mac-m4
-minimum_macos = "14.0"                      # MACOSX_DEPLOYMENT_TARGET of everything built
-xcode_clt = "26.3"                          # CLTools_Executables 26.3.0.0.1.1769666919: Apple clang 17.0.0 (clang-1700.6.4.2), ld-1230.1, SDK 26.2
+os = "macOS 15 on Apple silicon"
+minimum_macos = "14.0"
 lean_toolchain = "leanprover/lean4:v4.35.0-rc3"
 tools = ["/usr/bin/clang", "/usr/bin/make", "/usr/bin/python3", "/usr/bin/codesign", "/usr/bin/otool", "/usr/bin/ditto"]
 sources = ["gmp", "libuv"]
 output = "LeanWrite-macos-arm64.zip"
 reproducible = true
-signing = "ad hoc (codesign --sign -); VeriLib signs the release"
+signing = "ad hoc (codesign --sign -); VeriLib signs the release (Developer ID, notarized)"
 steps = [
   "bash SRC/TOOLS/release_macos.sh /deps /out",
 ]
@@ -116,34 +105,21 @@ file = "libuv-v1.53.0-dist.tar.gz"
 sha256 = "21425fa398be98b51181a1885df31428092d5435c4373a396351e427322e5f1b"
 platforms = ["macos-arm64"]
 
-# ---------------------------------------------------------------------------
-# Windows x86_64. Everything above except the tcl/tk sources is not used here.
-#
-# How it runs:
-#   - Builder: a Windows x86_64 machine (Windows Server 2022 or Windows 10 1903+), with only
-#     what Windows itself ships: PowerShell 5.1, tar.exe (bsdtar) and robocopy.
-#   - Every file listed in [[platform.windows-x86_64.source]] and the tcl/tk [[source]] archives
-#     above are placed in C:\deps; the app (git archive of the commit) in C:\src.
-#   - The command runs in C:\src, offline, with SOURCE_DATE_EPOCH = the commit's time. It checks
-#     every input's sha256, unpacks MSYS2 and installs the pinned CLANG64 toolchain from the local
-#     package files, builds Tcl/Tk 9.0.4 from source, checks VERILIB\ and the proofs (the
-#     regenerated record ships as LeanWrite\verification.json; a difference from the committed
-#     one is only reported), builds leanwriteCore.exe (Lean unit tests) and the Tcl/Tk adapter
-#     LeanWrite.exe (--self-test), and packs the zip (sorted names, fixed timestamps, no PE
-#     timestamps).
-#   - Only C:\out\<output> is kept. The build runs twice in the same work_dir; the outputs must
-#     match byte for byte.
+# Windows x86_64. VeriLib runs the step on its Windows builder, offline, as an ordinary user, with
+# SOURCE_DATE_EPOCH = the commit's time. SRC/TOOLS/release_windows.ps1 checks every input's sha256,
+# installs the pinned MSYS2 CLANG64 toolchain from the local package files, builds Tcl/Tk 9.0.4 from
+# source, checks the proofs, builds leanwriteCore.exe (with the Lean unit tests and the protocol
+# tests) and LeanWrite.exe (with its --self-test), and packs a deterministic ZIP.
 [platform.windows-x86_64]
 platform = "windows/amd64"
 os = "Windows Server 2022 x86_64 (Windows 10 1903+ works)"
 lean_toolchain = "leanprover/lean4:v4.35.0-rc3"   # the Windows release: lean-4.35.0-rc3-windows.zip
 toolchain = "MSYS2 base 20261120 + CLANG64 clang/lld 23.1.6, MinGW-w64 14.0.0.r757 (UCRT), make 4.4.1"
 requires = ["powershell 5.1", "tar.exe", "robocopy"]
-work_dir = 'C:\elw'           # Tcl records its install prefix in tcl90.dll; keep it fixed
-sources = ["tcl", "tk"]       # the [[source]] archives above, plus the files below
-# {deps} and {out} are the build machine's input and output folders; the work folder is fixed
-# because Tcl records its install path in tcl90.dll (like /build on Linux).
-steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\TOOLS\release_windows.ps1 -Deps "{deps}" -Out "{out}" -Work C:\elw']
+work_dir = 'C:\lww'           # a short path; the output does not depend on it
+sources = ["tcl", "tk"]         # the [[source]] archives above, plus the files below
+# {deps} and {out} are the build machine's input and output folders.
+steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\TOOLS\release_windows.ps1 -Deps "{deps}" -Out "{out}" -Work C:\lww']
 output = "LeanWrite-windows-x86_64.zip"
 reproducible = true
 

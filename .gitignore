@@ -24,4 +24,22 @@ __pycache__/
 *.toc
 *.fdb_latexmk
 *.fls
-/VERILIB/.lake/
+
+# Kept on the author's computer only: not needed to build or verify.
+/RELEASES/
+/answers.pdf
+/SRC/DOC/answers.tex
+/SRC/PORTABLE/
+/AGENTS.md
+/SRC/DOC/LeanWrite.tex
+/SRC/DOC/LeanWrite.pdf
+/SRC/DOC/retired-specs.txt
+/SRC/TOOLS/test_catalogue.py
+/CHANGELOG.md
+/LeanWrite_feedback.pdf
+/SRC/DATA/icons/option-a-folded-page.png
+/SRC/DATA/icons/option-b-proof-page.png
+/SRC/DATA/icons/prompts.json
+/mockup.command
+/verilib-cert-mockup.html
+/SRC/LEAN/.lake/
