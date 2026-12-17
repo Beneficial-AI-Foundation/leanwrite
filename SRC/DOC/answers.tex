@@ -6,28 +6,18 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{6pt}
 \begin{document}
-{\LARGE\bfseries Specification review branch}\par
+{\LARGE\bfseries Specification review pull request}\par
 17 December 2026
 
-The local branch \path{spec-review-20261217} incorporates \path{origin/main}
-at \path{c2b0403} and the existing local review commits. Its worktree is
-\path{/tmp/leanwrite-spec-review-20261217}. The branch tracks \path{origin/main}.
-The original worktree retains its pending changes.
+\href{https://github.com/Beneficial-AI-Foundation/leanwrite/pull/9}{Pull request \#9}
+is open for \path{spec-review-20261217} into \path{main}. The description records
+the completed changes, proof scope and validation results. The itemized review
+status is in \path{SRC/DOC/specification-review.md}.
 
-The review adds checked guarantees for emphasis, transfer of paragraph settings,
-annotation survival and empty edits, rich replacement acceptance, ordinary
-JSON replacement results, page and annotation validation, and the saved-state
-flag. The branch includes the caret typing rule and aligns the history description
-with its hypotheses. The native round-trip proof covers default metadata under
-the RTF round-trip and native size premises. Tests exercise a native file with
-metadata and a multi-record mail merge.
+The branch carries results from the specification review run: 83 public proofs,
+37 dependency edges, four graph regression tests, the Lean unit tests and the
+Python integration, extended protocol, interchange and rename suites. The full
+macOS target requires \texttt{xcrun}. No GUI checks ran.
 
-The complete RTF and native-file round trip, paragraph normalization, arbitrary
-style patches, general mail-merge correctness and additional command results
-remain open. The itemized status is in \path{SRC/DOC/specification-review.md}.
-
-The Lean proof audit covers 83 statements and 37 dependency edges. The four
-graph regression tests, Lean unit tests, and Python integration, extended protocol,
-interchange and rename suites pass. The full macOS test target stops at
-\texttt{xcrun} on this Linux host. No GUI checks ran.
+There are no open questions about submitting the pull request.
 \end{document}
