@@ -10,10 +10,52 @@ from collections import Counter
 import html
 import json
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-GRAPH_DIR = ROOT / 'SRC/LEAN/SPEC'
+GRAPH_DIR = ROOT / 'SRC/LEAN/SPECS'
+
+
+CATEGORIES = ['Privacy & Security', 'Stability', 'Correctness']
+FOLDERS = {'PRIMARY': 'SPECS_FOR_HUMAN', 'SECONDARY': 'SECONDARY_SPECS'}
+MARKED = re.compile(r'^/--(\w+) SPEC\n(.*?)\n-/\ndef (\w+) : Prop :=', re.M | re.S)
+
+
+def load_catalogue():
+    """Build the specification inventory from the Lean files themselves.
+
+    Folder gives the audience (and, for primary specs, the category), the file
+    name gives the group, the marked docstring gives the description, and the
+    definition gives the name. There is no separate catalogue file.
+    """
+    catalogue = []
+    for kind, folder in FOLDERS.items():
+        base = GRAPH_DIR / 'LeanWriteSpec' / folder
+        for path in sorted(base.rglob('*.lean')):
+            parts = path.relative_to(base).parts
+            if kind == 'PRIMARY':
+                if len(parts) != 2 or parts[0] not in CATEGORIES:
+                    raise RuntimeError('Missing or invalid specification category: ' + path.as_posix())
+            elif len(parts) != 1:
+                raise RuntimeError('Specification in wrong audience directory: ' + path.as_posix())
+            text = path.read_text()
+            declared = re.findall(r'^def\s+(\w+)\s*:\s*Prop\s*:=', text, re.M)
+            marked = MARKED.findall(text)
+            if [name for _, _, name in marked] != declared:
+                raise RuntimeError('Missing or inconsistent marked English description in ' + path.as_posix())
+            for marker, description, name in marked:
+                if marker != kind:
+                    raise RuntimeError(f'Specification in wrong audience directory: {name}')
+                if not description.strip() or '/--' in description:
+                    raise RuntimeError('Missing or inconsistent marked English description: ' + name)
+                item = {'name': name, 'group': path.stem, 'description': description,
+                        'spec': 'LeanWrite.Spec.' + name, 'proof': 'LeanWrite.Proofs.' + name,
+                        'kind': kind, 'source': path.relative_to(ROOT).as_posix()}
+                if kind == 'PRIMARY':
+                    item['category'] = parts[0]
+                catalogue.append(item)
+    return catalogue
 
 
 def extractor_source(catalogue):
@@ -116,7 +158,7 @@ def validate_classification(catalogue, graph):
         node = actual[item['name']]
         if item['kind'] != node['kind']:
             raise RuntimeError(f"Graph requires {node['kind']} classification for {item['name']}")
-        if item.get('dependencies') != node['dependencies']:
+        if 'dependencies' in item and item['dependencies'] != node['dependencies']:
             raise RuntimeError('Stale catalog dependencies: ' + item['name'])
         if node['kind'] == 'SECONDARY' and not node['primary_ancestors']:
             raise RuntimeError('Secondary spec is not reachable from a primary: ' + item['name'])
@@ -148,7 +190,7 @@ def svg_graph(graph):
         fill, stroke = ('#e6f2ff', '#2563a6') if primary else ('#fff2dc', '#9a650b')
         label = html.escape(name)
         tip = html.escape(n['description'] + ' | ' + n['kind'])
-        href = html.escape(n['source'].removeprefix('SRC/LEAN/SPEC/'))
+        href = html.escape(n['source'].removeprefix('SRC/LEAN/SPECS/'))
         parts.append(f'<a href="{href}"><g id="{label}"><title>{tip}</title><rect x="{x}" y="{row}" width="340" height="38" rx="7" fill="{fill}" stroke="{stroke}"/><text x="{x+12}" y="{row+24}" font-size="14">{label}</text></g></a>')
         positions[name] = (x, row)
     for index, component in enumerate(connected, 1):
@@ -241,7 +283,7 @@ its statement. Module imports are a separate graph in `verification.json`.
 
 Regenerate with `make spec-graph`; validate with `make test-proofs`. The fresh
 proof audit independently re-extracts the graph and rejects stale classifications,
-catalog dependencies or generated artifacts. All original propositions and their
+folder placement, markers or generated artifacts. All original propositions and their
 hypotheses are retained.
 
 ## All nodes and direct dependencies
@@ -250,7 +292,7 @@ hypotheses are retained.
 | --- | --- | --- |
 '''
     for n in graph['nodes']:
-        source = n['source'].removeprefix('SRC/LEAN/SPEC/')
+        source = n['source'].removeprefix('SRC/LEAN/SPECS/')
         md += f"| [`{n['name']}`]({source}) | {n['kind']} | {', '.join('`'+d+'`' for d in n['dependencies']) or 'None'} |\n"
     md += '\n## Mermaid source\n\n```mermaid\n' + '\n'.join(mermaid) + '\n```\n'
     return {'dependencies.json': json.dumps(graph, indent=2) + '\n', 'dependencies.dot': '\n'.join(dot) + '\n',
@@ -273,7 +315,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    catalogue = json.loads((GRAPH_DIR / 'catalog.json').read_text())
+    catalogue = load_catalogue()
     subprocess.run(['bash', 'SRC/TOOLS/lake.sh', 'build', 'LeanWriteProof'], cwd=ROOT, check=True)
     folder = ROOT / 'tmp/spec-graph'; folder.mkdir(parents=True, exist_ok=True)
     extract = folder / 'Extract.lean'; extract.write_text(extractor_source(catalogue))

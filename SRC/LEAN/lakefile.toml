@@ -1,9 +1,8 @@
-# The Lake project VeriApps certifies from SRC/LEAN (the folder VeriLib reads for an
-# app with a Challenge, SPEC/Challenge.lean): the LeanWrite implementation library and
-# its specification and proof libraries, from their source folders. The application
-# itself is still built with the root lakefile.toml.
+# The Lake project VeriLib certifies for VeriApps: the folder SRC/LEAN, with the VeriApps
+# Challenge in SPEC/Challenge.lean. It has the same three libraries as the root lakefile.toml
+# (CODE, SPECS, PROOFS). The app itself is still built with the root lakefile.toml.
 name = "leanwrite"
-version = "0.4.1"
+version = "0.7.0"
 defaultTargets = ["LeanWrite", "LeanWriteSpec", "LeanWriteProof"]
 
 [[lean_lib]]
@@ -12,8 +11,8 @@ srcDir = "CODE"
 
 [[lean_lib]]
 name = "LeanWriteSpec"
-srcDir = "SPEC"
+srcDir = "SPECS"
 
 [[lean_lib]]
 name = "LeanWriteProof"
-srcDir = "PROOF"
+srcDir = "PROOFS"

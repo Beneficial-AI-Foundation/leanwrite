@@ -1,0 +1,191 @@
+% The user guide's text. It is read by UserGuide.tex (the short guide opened
+% from the app's Help menu) and by LeanWrite.tex (the developer document), so
+% that the two cannot drift apart.
+\subsection*{Files and saving}
+\textbf{New} (Cmd+N) opens a new window. \textbf{Open} (Cmd+O) opens
+LeanWrite files (\texttt{.leanwrite}), Rich Text (\texttt{.rtf}), Word
+(\texttt{.docx}), OpenDocument (\texttt{.odt}), plain text (\texttt{.txt})
+and single-file Pages documents. File $>$ Open Recent lists the last files.
+\textbf{Save} is Cmd+S; \textbf{Save As} (Shift+Cmd+S) lets you choose the
+format in the panel: LeanWrite, Rich Text, Word, Pages, OpenDocument or
+plain text. Duplicate, Revert to Saved and Save All are in the File
+menu. Closing a window or quitting with unsaved changes asks whether to
+Save, Discard or Cancel.
+
+\textbf{Which format?} Use \texttt{.leanwrite} to keep everything LeanWrite
+can do: tables, images, comments, tracked changes, styles, page settings.
+Rich Text holds text and its formatting only, and LeanWrite refuses to save
+a document as RTF if something would be lost. Word, OpenDocument, Pages and
+plain text are converted formats: LeanWrite asks first when a document
+contains things they may simplify. A document opened from one of these shows
+``Imported'' in the status line. If a Word or OpenDocument file holds
+tables, pictures, comments, tracked changes or notes, LeanWrite says on
+opening which of them it did not bring in.
+
+\textbf{Safe saving.} Before a file is replaced, the previous version is
+kept beside it with \texttt{.bak} added to its name. If another program
+changed the file after LeanWrite opened or last saved it, Save asks before
+replacing it: Choose New Filename, Overwrite or Cancel. If a save fails, the
+document stays marked as unsaved.
+
+\textbf{Recovery.} Every ten seconds a window with unsaved changes writes a
+recovery copy. After a crash, LeanWrite offers to recover it as a separate
+unsaved document. Recovery copies are not written in Private mode.
+
+\subsection*{Writing and formatting}
+The toolbar and the Format menu set the font, size (1 to 200 points), colour,
+bold, italic, underline, strikethrough, superscript, subscript and highlight.
+With nothing selected, a change applies to what you type next. Bigger and
+Smaller change the size by one point; Clear Formatting returns the selection
+to plain text. Copy Style and Paste Style carry formatting from one place to
+another.
+
+\textbf{Paragraphs.} Format $>$ Alignment, Increase and Decrease Indent, and
+Format $>$ Paragraph (indents, space before and after, line spacing). View
+$>$ Show Ruler shows markers you can drag. Format $>$ Paragraph Style offers
+Body, Title and Heading 1 to 6.
+
+\textbf{Lists.} Format $>$ Lists makes the selected paragraphs bulleted or
+numbered, and moves them a level deeper or shallower. Numbers are kept up to
+date automatically. Return on an empty item ends the list. One ordinary
+paragraph with text in it may stand between numbered items without the
+numbering starting again; two in a row, or an empty one, end the list.
+
+\textbf{Smart Quotes and Smart Dashes} (Edit menu) turn straight quotes into
+curly ones and two hyphens into a dash as you type.
+
+\subsection*{Find and Replace}
+Cmd+F opens Find and Replace; Cmd+G and Shift+Cmd+G go to the next and
+previous match. The options are \textbf{Match Case}, \textbf{Whole words}
+and \textbf{Wildcards}: a question mark stands for any one character, an
+asterisk for a run of up to 1{,}000 characters on one line. Search wraps at
+the end of the document. Replace All changes every match in one step, which
+a single Undo takes back.
+
+\subsection*{Undo}
+Undo (Cmd+Z) and Redo (Shift+Cmd+Z) cover every change to the document.
+Typing is undone a word at a time. Each window remembers its last 100
+steps.
+
+\subsection*{Tables and images}
+Insert $>$ Table makes a table of 1 to 100 rows and 1 to 20 columns. With the
+cursor in a table, the Table menu inserts and deletes rows and columns,
+merges a cell with the next one, sets header rows, column widths, borders
+and a cell's background. Tab moves to the next cell and Shift+Tab to the
+previous one, selecting what is in it. A right-click in a table offers the
+same commands.
+
+Insert $>$ Image places a PNG or JPEG picture (at most 3 MB) in the text.
+A picture copied in another program can also be pasted. Click a picture to
+select it; a right-click on it offers the image commands.
+Click the picture or put the cursor next to it, then use Format $>$ Image:
+Crop, Rotate, Wrap.
+
+\subsection*{Headings, links, notes and contents}
+The Insert menu adds page breaks, bookmarks, links (web addresses, mail
+addresses, or a bookmark in the same document), headings, a table of
+contents, page number and page count, cross-references, footnotes and
+endnotes. Footnote markers read [1], [2] and so on in the order they stand
+in the text; adding a note earlier renumbers the later ones. Review $>$ Outline / Go To jumps to a heading or bookmark. Review
+$>$ Update Contents and References brings the table of contents and
+cross-references up to date; they do not update by themselves.
+
+\subsection*{Comments and tracked changes}
+Review $>$ Add Comment attaches a comment to the selected text; Comments:
+Reply, Resolve lists them. Review $>$ Toggle Track Text Changes records what
+you insert, delete and replace from then on. A run of typing is one change.
+Inserted text has a green background; deleted text stays visible, struck
+through in red, at the place it was deleted from. You can go on deleting
+around such a place: the struck-through texts are shown together, in their
+original order, and Reject All Changes gives back the text as it was. One
+at a time, reject the latest change first; LeanWrite says so if you pick an
+earlier deletion whose surroundings were deleted afterwards.
+Accept / Reject Next Change shows each change in turn; Accept All Changes
+and Reject All Changes deal with all of them. Name for Tracked
+Changes sets the name saved with your changes; in Private mode no name is
+recorded.
+
+\subsection*{Spelling}
+LeanWrite has its own spelling checker for English (American and British).
+It runs inside the app and sends nothing anywhere. Unknown words get a red
+dotted underline; right-click one for suggestions. Words written wholly in
+capitals, such as acronyms, and words containing digits are not checked. The
+checker does not learn new words. Review $>$ Check Spelling turns it off and
+on.
+
+\subsection*{Pages, printing and PDF}
+File $>$ Page Layout sets the paper size, margins, a header and footer and
+page numbers. The editing window shows the text as one continuous page; File
+$>$ Print Preview shows the real pages. Export PDF saves them as a PDF file,
+and Print (Cmd+P) sends them to a printer.
+
+\subsection*{Preferences and Private mode}
+LeanWrite $>$ Preferences (Cmd+comma) has three parts: \textbf{Private mode},
+\textbf{Check spelling}, and \textbf{New documents} (the font, size, paper
+and margins a new document starts with).
+
+With Private mode on, Copy and Cut keep the text inside LeanWrite: it can be
+pasted into any LeanWrite window but not into other apps. Recovery copies,
+dragging text out, Services, Look Up and opening web links are turned off.
+Save and Print work as usual. A green lock at the top right of each window
+and the words ``Private mode'' in the status line show that it is on.
+
+\subsection*{Templates and mail merge}
+Any LeanWrite file can serve as a template: File $>$ New from Template opens
+an unsaved copy of it. For a mail merge, write fields such as
+\texttt{\{\{Name\}\}} in a document and choose File $>$ Mail Merge from JSON.
+The input is a list of up to 1{,}000 records; LeanWrite writes one document
+per record into a new folder and leaves the template unchanged.
+
+\subsection*{Limits}
+A document can hold up to 10 million characters, 1{,}000 comments and other
+attached items, and 1{,}000 tracked changes. Word, OpenDocument and Pages
+files are limited to 10 MB. When a Word file is opened, text, fonts, sizes,
+colours, alignment, headings and simple bulleted and numbered lists are
+kept; tables arrive as plain lines, and pictures, comments and tracked
+changes are not carried over. Pages files need Apple's Pages app installed.
+
+\newpage
+\subsection*{LeanWrite on Windows and Linux}
+On Windows and Linux LeanWrite has a simpler window around the same engine.
+Everything above applies, with the differences listed here. The file
+\texttt{README.txt} that comes with the program has the same list.
+
+\textbf{Starting it.} Windows 10 (version 1903) or later: run
+\texttt{LeanWrite.exe}; nothing needs installing. Linux: run
+\texttt{bin/LeanWrite}. It needs glibc 2.35 or newer (Debian 12, Ubuntu
+22.04 and later) and an X11 or XWayland session.
+
+\textbf{Keys.} Use Ctrl where this guide says Cmd; the menus show the
+shortcuts. Different from the Mac: Ctrl+Shift+V pastes without formatting,
+Ctrl+Shift+C and Ctrl+Shift+P copy and paste a style, Ctrl+Shift+X strikes
+through, Ctrl+M and Ctrl+Shift+M change the indent. Preferences are in the
+File menu.
+
+\textbf{Files.} It opens and saves LeanWrite files, Rich Text, OpenDocument
+and plain text. Rich Text and OpenDocument hold text and formatting only,
+without tables, images, notes and other structure. A Rich Text or
+OpenDocument file made by another program opens only if it uses nothing but
+what LeanWrite itself writes; otherwise it is refused, and nothing is
+changed. Saving keeps a \texttt{.bak} copy, and if another program has
+changed the file LeanWrite asks: Save As, Overwrite or Cancel. Recovery
+copies work as on the Mac.
+
+\textbf{Not in this edition} (the Mac app has them):
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Word, HTML and Pages files.
+\item Printing, Print Preview and PDF export, and with them page counts.
+Page number fields already in a document are kept, and Update Contents and
+References refuses to change them.
+\item Formatted copy and paste with other programs. Text goes to other
+programs as plain text (on Linux also as Rich Text), and text from other
+programs is pasted without its formatting.
+\item Show Invisibles, and dragging text.
+\end{itemize}
+
+\textbf{Shown differently.} The cells of a table are shown one below the
+other, each labelled with its row and column, not as a grid. Text does not
+flow around pictures, and justified paragraphs look left-aligned. The
+document keeps all these settings, and the Mac app shows them.
+
+\textbf{Closing.} The program ends when its last window is closed.

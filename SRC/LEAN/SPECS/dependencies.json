@@ -1,0 +1,1271 @@
+{
+  "method": "Elaborated proof values and types; private/generated LeanWrite proof helpers expanded; stop at another catalogued public proof.",
+  "edge_direction": "specification -> specification used by its proof",
+  "classification": "PRIMARY iff in-degree is zero; SECONDARY otherwise. Isolated nodes are PRIMARY.",
+  "scope": "Dependencies of the current proofs, not mathematical necessity, module imports, or runtime calls. Library lemmas and uncatalogued helpers are not spec nodes.",
+  "node_count": 74,
+  "edge_count": 22,
+  "primary_count": 61,
+  "secondary_count": 13,
+  "nodes": [
+    {
+      "name": "accepted_command_uses_next",
+      "group": "CommandHandling",
+      "description": "When the Lean engine accepts a request, the state it keeps for the next request is the one the request produced, and the reply it writes is that request's reply.",
+      "spec": "LeanWrite.Spec.accepted_command_uses_next",
+      "proof": "LeanWrite.Proofs.accepted_command_uses_next",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "accepted_request_is_well_formed",
+      "group": "Invariants",
+      "description": "Whenever the engine accepts a request, the resulting state passes the well-formedness check.",
+      "spec": "LeanWrite.Spec.accepted_request_is_well_formed",
+      "proof": "LeanWrite.Proofs.accepted_request_is_well_formed",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Invariants.lean",
+      "dependencies": [],
+      "used_by": [
+        "engine_step_keeps_well_formed"
+      ],
+      "primary_ancestors": [
+        "invariants_always_hold",
+        "no_path_bypasses_text_checks"
+      ]
+    },
+    {
+      "name": "accepting_keeps_and_rejecting_restores",
+      "group": "Editing",
+      "description": "Accepting a tracked change keeps the edit; rejecting it puts the old text back. A successful Accept leaves the document exactly as it is and removes that one tracked change from the list. A successful Reject replaces the text the change covers by the text it had recorded: before and after that place every character is the same, with the same bold, italic, underline, font, size and colour, and in between stand the recorded characters with their recorded character formatting. Neither changes whether Track Changes is on. A Reject need not succeed: it is refused while a later tracked change that deleted across this one is still pending, because the old text belongs inside the text that later change removed. Not proved here: what a Reject does to the other tracked changes (it moves them, and puts back in its place each earlier deletion that this change had deleted across); that rejecting every change, latest first, gives back the document as it was when tracking was turned on; and what happens to alignment, indents and spacing, which are kept the same throughout each paragraph.",
+      "spec": "LeanWrite.Spec.accepting_keeps_and_rejecting_restores",
+      "proof": "LeanWrite.Proofs.accepting_keeps_and_rejecting_restores",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "applyNamedStyle_characters",
+      "group": "Formatting",
+      "description": "Successfully applying a named style preserves the exact characters, including paragraph-style applications.",
+      "spec": "LeanWrite.Spec.applyNamedStyle_characters",
+      "proof": "LeanWrite.Proofs.applyNamedStyle_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+      "dependencies": [
+        "commit_snapshot",
+        "setInline_characters",
+        "setParagraph_characters"
+      ],
+      "used_by": [
+        "applyNamedStyle_plainText_and_size"
+      ],
+      "primary_ancestors": [
+        "applyNamedStyle_plainText_and_size"
+      ]
+    },
+    {
+      "name": "applyNamedStyle_plainText_and_size",
+      "group": "Formatting",
+      "description": "Successfully applying a saved set of formatting choices by name leaves the text and its character count unchanged.",
+      "spec": "LeanWrite.Spec.applyNamedStyle_plainText_and_size",
+      "proof": "LeanWrite.Proofs.applyNamedStyle_plainText_and_size",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "applyNamedStyle_characters"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "attached_items_stay_attached",
+      "group": "TextAttachmentPositions",
+      "description": "Comments and bookmarks stay attached. After a successful replace operation (the one behind typing, deleting and pasting), every comment, bookmark, link or other attached item in the result is one of the items that was there before, with the same identifier, kind, text, data and level; an edit never invents an item or alters one's content. And every item that was there before is still present unless the edit deleted its text: an item covering a stretch of text is removed only when the deleted range is not empty and contains the whole stretch; an item at a single position, such as an image, is removed only when that position lies inside the deleted range. Where surviving items end up is not stated by any specification; that they stay inside the document is part of `invariants_always_hold`.",
+      "spec": "LeanWrite.Spec.attached_items_stay_attached",
+      "proof": "LeanWrite.Proofs.attached_items_stay_attached",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/TextAttachmentPositions.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "bold_italic_underline_touch_only_the_selection",
+      "group": "Formatting",
+      "description": "Bold, Italic and Underline touch only the selection. With a selection, the command leaves every character before and after it exactly as it was, formatting included. Each character in the selection stays the same character and keeps all its formatting except the one property, which is set to the same value for the whole selection: off if every selected character had it, otherwise on. With no selection the document is unchanged; only the formatting for the next typed text changes.",
+      "spec": "LeanWrite.Spec.bold_italic_underline_touch_only_the_selection",
+      "proof": "LeanWrite.Proofs.bold_italic_underline_touch_only_the_selection",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "character_formatting_changes_only_named_properties",
+      "group": "Formatting",
+      "description": "Character formatting changes only the properties it names. After a successful character formatting command, each character in the selection is the same character, and its new formatting is exactly what the patch gives for its old formatting (`inlinePatch`). In particular a property the command does not mention keeps its value: bold, italic, underline and size are unchanged when not named. A font that is not named is unchanged except that spaces at its ends are removed, and a colour that is not named is unchanged except that it is written in lower case. Not stated here: the colour space, which follows the colour.",
+      "spec": "LeanWrite.Spec.character_formatting_changes_only_named_properties",
+      "proof": "LeanWrite.Proofs.character_formatting_changes_only_named_properties",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "character_formatting_touches_only_the_selection",
+      "group": "Formatting",
+      "description": "Character formatting touches only the selection. A successful character formatting command (font, size, colour, bold, italic, underline given as a set of values) leaves every character before the selection and after it exactly as it was, formatting included. Inside the selection it never changes a character, and never changes alignment, indents or spacing. The selection itself, attached items, tracked changes, page settings, named styles and the Track Changes switch are unchanged. What happens inside the selection is the separate specification `character_formatting_changes_only_named_properties`. Paragraph formatting is covered by `paragraph_formatting_touches_only_the_selected_paragraphs`, and the Bold, Italic and Underline commands by `bold_italic_underline_touch_only_the_selection`.",
+      "spec": "LeanWrite.Spec.character_formatting_touches_only_the_selection",
+      "proof": "LeanWrite.Proofs.character_formatting_touches_only_the_selection",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "checkRange_rejects",
+      "group": "Editing",
+      "description": "An unordered or out-of-document selection is rejected with the stated error.",
+      "spec": "LeanWrite.Spec.checkRange_rejects",
+      "proof": "LeanWrite.Proofs.checkRange_rejects",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
+      "dependencies": [],
+      "used_by": [
+        "editing_commands_keep_state_sound",
+        "engine_states_are_sound"
+      ],
+      "primary_ancestors": [
+        "consistency_check_never_refuses_an_edit"
+      ]
+    },
+    {
+      "name": "commands_run_the_named_functions",
+      "group": "CommandHandling",
+      "description": "Each command runs exactly the engine function of that name, with the values the command carries. This is the complete table: for every command there is, carrying it out is the listed function applied to the current state. Three search commands also report what they found. The five file-opening commands first check what was read from the file (`admitDocument`, `admitSnapshot`) and refuse it if the check fails. Not covered here: the preferences guard applied afterwards, which is the subject of the Private mode specifications.",
+      "spec": "LeanWrite.Spec.commands_run_the_named_functions",
+      "proof": "LeanWrite.Proofs.commands_run_the_named_functions",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "commit_snapshot",
+      "group": "History",
+      "description": "Committing a snapshot makes precisely that snapshot the current document state.",
+      "spec": "LeanWrite.Spec.commit_snapshot",
+      "proof": "LeanWrite.Proofs.commit_snapshot",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/History.lean",
+      "dependencies": [],
+      "used_by": [
+        "applyNamedStyle_characters",
+        "replace_all_replaces_every_reported_occurrence",
+        "typing_list_cases_apply_exactly_when",
+        "typing_text_including_lists"
+      ],
+      "primary_ancestors": [
+        "applyNamedStyle_plainText_and_size",
+        "replace_all_replaces_every_reported_occurrence",
+        "typing_list_cases_apply_exactly_when",
+        "typing_text_including_lists"
+      ]
+    },
+    {
+      "name": "consistency_check_never_refuses_an_edit",
+      "group": "Invariants",
+      "description": "The engine's consistency check never refuses an editing command. Start from a new empty document and send any sequence of requests. In the state reached, take any command other than the five that open a file. If the command itself succeeds, the state it produces is well formed, so the consistency check that follows has nothing to object to. This holds for all 30 such commands: typing, deleting and pasting, formatting, lists, styles, Find and Replace, attached items, inserted objects, fields, page settings, Track Changes, Undo and Redo, and the rest. For the five commands that open a file, the check is the validation of the file: a file is accepted only if the document read from it is well formed. Other limits, such as the maximum file size, can still refuse a command.",
+      "spec": "LeanWrite.Spec.consistency_check_never_refuses_an_edit",
+      "proof": "LeanWrite.Proofs.consistency_check_never_refuses_an_edit",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean",
+      "category": "Stability",
+      "dependencies": [
+        "editing_commands_keep_state_sound",
+        "engine_states_are_sound"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "copy_takes_exactly_the_selection",
+      "group": "DocumentOnly",
+      "description": "What the Lean engine hands over for Copy or Cut is exactly the selected text: its formatted form is the RTF of the selected characters and nothing else, and its plain form is their text. Nothing from before or after the selection is included. If the selection overlaps a comment, bookmark or other attached item, the engine refuses instead.",
+      "spec": "LeanWrite.Spec.copy_takes_exactly_the_selection",
+      "proof": "LeanWrite.Proofs.copy_takes_exactly_the_selection",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "deleted_text_is_gone",
+      "group": "DocumentOnly",
+      "description": "Deleted text is really gone. With Track Changes off, a successful replace operation (the one behind typing, deleting and pasting) keeps no copy of the text it removes. The resulting document consists of the characters before the range, the new characters and the characters after the range, and nothing else is added anywhere: the tracked changes are the same ones as before, each holding the same earlier text, and no new one is recorded. Since a saved file depends only on the document (`saved_file_depends_only_on_document`), the removed text is in no file saved afterwards unless the same text also occurs elsewhere in the document. With Track Changes on, the removed text is deliberately kept as a tracked change. Removed text also stays reachable by Undo until the window is closed or another document is opened; the Undo history is never saved.",
+      "spec": "LeanWrite.Spec.deleted_text_is_gone",
+      "proof": "LeanWrite.Proofs.deleted_text_is_gone",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "editing_commands_keep_state_sound",
+      "group": "Invariants",
+      "description": "Call a state sound if it is well formed and every document that Undo or Redo could bring back is well formed too. Whenever a command other than the five that open a file succeeds on a sound state, the resulting state is sound.",
+      "spec": "LeanWrite.Spec.editing_commands_keep_state_sound",
+      "proof": "LeanWrite.Proofs.editing_commands_keep_state_sound",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Invariants.lean",
+      "dependencies": [
+        "checkRange_rejects"
+      ],
+      "used_by": [
+        "consistency_check_never_refuses_an_edit"
+      ],
+      "primary_ancestors": [
+        "consistency_check_never_refuses_an_edit"
+      ]
+    },
+    {
+      "name": "engine_only_reads_requests_and_writes_replies",
+      "group": "EngineIsolation",
+      "description": "The Lean engine's only contact with the outside world is reading requests from the app and writing replies to it. What Lean checks is one equation, which holds by definition: the running engine is exactly the request-and-reply loop, connected to the one channel the app provides. That loop is written against an interface with two operations only, read a line and write a line. The following are consequences. They are true by construction, through Lean's types, and are not themselves theorems: a function that is handed only those two operations has no other way to act. The engine has no way to use the camera or the microphone. It cannot open a network connection, and it cannot read or write a file itself, so a document can leave the engine only inside a reply to the app. Opening a document cannot make the engine start a program, run a script or fetch anything. A document cannot make the engine read or write any other file: links and images are stored as data and are never followed. All of this is about the Lean engine. It is not about the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux), which does use files and the screen, nor about the software that reads Word, HTML and Pages files before the engine sees them.",
+      "spec": "LeanWrite.Spec.engine_only_reads_requests_and_writes_replies",
+      "proof": "LeanWrite.Proofs.engine_only_reads_requests_and_writes_replies",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/EngineIsolation.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "engine_states_are_sound",
+      "group": "Invariants",
+      "description": "After any sequence of requests, starting from a new empty document, the state is sound: it is well formed, and so is every document that Undo or Redo could bring back.",
+      "spec": "LeanWrite.Spec.engine_states_are_sound",
+      "proof": "LeanWrite.Proofs.engine_states_are_sound",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Invariants.lean",
+      "dependencies": [
+        "checkRange_rejects"
+      ],
+      "used_by": [
+        "consistency_check_never_refuses_an_edit"
+      ],
+      "primary_ancestors": [
+        "consistency_check_never_refuses_an_edit"
+      ]
+    },
+    {
+      "name": "engine_states_pass_check",
+      "group": "Invariants",
+      "description": "After any sequence of requests, starting from a new empty document, the state passes the well-formedness check.",
+      "spec": "LeanWrite.Spec.engine_states_pass_check",
+      "proof": "LeanWrite.Proofs.engine_states_pass_check",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Invariants.lean",
+      "dependencies": [
+        "engine_step_keeps_well_formed"
+      ],
+      "used_by": [
+        "invariants_always_hold",
+        "no_path_bypasses_text_checks"
+      ],
+      "primary_ancestors": [
+        "invariants_always_hold",
+        "no_path_bypasses_text_checks"
+      ]
+    },
+    {
+      "name": "engine_step_keeps_well_formed",
+      "group": "Invariants",
+      "description": "One turn of the engine keeps a well-formed state well formed, whether the request is accepted or rejected.",
+      "spec": "LeanWrite.Spec.engine_step_keeps_well_formed",
+      "proof": "LeanWrite.Proofs.engine_step_keeps_well_formed",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Invariants.lean",
+      "dependencies": [
+        "accepted_request_is_well_formed"
+      ],
+      "used_by": [
+        "engine_states_pass_check"
+      ],
+      "primary_ancestors": [
+        "invariants_always_hold",
+        "no_path_bypasses_text_checks"
+      ]
+    },
+    {
+      "name": "every_kept_document_reopens",
+      "group": "FileContents",
+      "description": "Every document the engine keeps can be saved and reopened. Whenever the engine accepts a request, the document it then holds has this property: the LeanWrite file the engine writes for it is accepted when opened, and reading it gives back exactly the stored document. Save is itself a request, so this covers every file Save writes. It holds because the engine refuses any request whose result would fail the checks applied to opened files or would not fit in 1 GB; such a request leaves the document unchanged. As before, writing the content to disk and reading it back is done by the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) and the operating system, and is trusted, not proved.",
+      "spec": "LeanWrite.Spec.every_kept_document_reopens",
+      "proof": "LeanWrite.Proofs.every_kept_document_reopens",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "file_decodes_to_stored_document"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "export_depends_only_on_document",
+      "group": "DocumentOnly",
+      "description": "What the Lean engine produces for RTF or ODT export depends only on the current document and selection. Two states holding the same document produce exactly the same output, or the same refusal, whatever their Undo history, preferences, record of the last save, font list or spelling word list. The engine's output therefore cannot contain a user name, machine name, file path or time, because the engine is given none of these. This covers what the Lean engine produces. It does not cover what the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) then does with it, nor what Apple's software adds when the macOS app writes Word, HTML or Pages files.",
+      "spec": "LeanWrite.Spec.export_depends_only_on_document",
+      "proof": "LeanWrite.Proofs.export_depends_only_on_document",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "export_refuses_what_it_cannot_hold",
+      "group": "FileContents",
+      "description": "RTF and ODT export refuse what they cannot hold. The engine's RTF and ODT files hold the text and its formatting only. If the engine produces an RTF file, or an ODT file, then the document has none of the things those files leave out: the page settings are the standard ones, and there are no attached items (comments, bookmarks, links and the like), no named styles, no tracked changes, and Track Changes is off. Otherwise the export is refused with a message. For RTF the reply is then exactly the RTF text of the document. Not covered: formatting the ODT writer itself does not carry, and export to Word, HTML and Pages, which only the macOS app offers and which Apple's software writes.",
+      "spec": "LeanWrite.Spec.export_refuses_what_it_cannot_hold",
+      "proof": "LeanWrite.Proofs.export_refuses_what_it_cannot_hold",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "file_decodes_to_stored_document",
+      "group": "FileContents",
+      "description": "Decoding the LeanWrite file written for a document, before any checks are applied, gives back every stored part of that document: characters with formatting, page settings, attached items, named styles, tracked changes, the Track Changes switch and the next identifier.",
+      "spec": "LeanWrite.Spec.file_decodes_to_stored_document",
+      "proof": "LeanWrite.Proofs.file_decodes_to_stored_document",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/FileContents.lean",
+      "dependencies": [],
+      "used_by": [
+        "every_kept_document_reopens",
+        "save_and_reopen_loses_nothing",
+        "saved_file_reopens"
+      ],
+      "primary_ancestors": [
+        "every_kept_document_reopens",
+        "save_and_reopen_loses_nothing",
+        "saved_file_reopens"
+      ]
+    },
+    {
+      "name": "file_holds_only_the_listed_content",
+      "group": "FileContents",
+      "description": "A saved LeanWrite file holds only the listed content. The file is computed from seven things and nothing else: the text with its formatting, the page settings, the attached items (comments, bookmarks and the like), the named styles, whether Track Changes is on, the tracked changes not yet accepted or rejected, and the counter used to number attached items. Two documents that agree on these seven give the same file. So the cursor position, the formatting chosen for the next typed text, the Undo history, the clipboard and the preferences cannot be in it. That the file gives each of the seven back when opened is the specification `save_and_reopen_loses_nothing`.",
+      "spec": "LeanWrite.Spec.file_holds_only_the_listed_content",
+      "proof": "LeanWrite.Proofs.file_holds_only_the_listed_content",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "find_misses_no_occurrence",
+      "group": "FindAndReplace",
+      "description": "Find misses no occurrence. Every place where the search text occurs in the document is either reported, or overlaps a reported occurrence that starts earlier. The second case is unavoidable because reported occurrences never overlap: searching for \"aa\" in \"aaa\" reports position 0, and the occurrence at position 1 overlaps it. Unless Match Case is on, two characters count as the same when their lower-case forms are the same. Together with `find_reports_only_real_occurrences` this fixes the result exactly: scanning from the start, each occurrence that does not overlap the previous reported one is reported.",
+      "spec": "LeanWrite.Spec.find_misses_no_occurrence",
+      "proof": "LeanWrite.Proofs.find_misses_no_occurrence",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "find_reports_only_real_occurrences",
+      "group": "FindAndReplace",
+      "description": "Find reports only places where the search text really occurs. Every reported position lies inside the document, and the characters starting there are the characters of the search text, one for one. Unless Match Case is on, two characters count as the same when their lower-case forms are the same. The reported positions are in increasing order and never overlap: each occurrence ends before the next one begins. So searching for \"aa\" in \"aaa\" can report one occurrence, not two overlapping ones. An empty search text is refused. That Find misses no occurrence is the separate specification `find_misses_no_occurrence`.",
+      "spec": "LeanWrite.Spec.find_reports_only_real_occurrences",
+      "proof": "LeanWrite.Proofs.find_reports_only_real_occurrences",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "invariants_always_hold",
+      "group": "Invariants",
+      "description": "After any sequence of requests, starting from a new empty document, the state the Lean engine holds is well formed: the selection lies inside the document; every comment, bookmark and other attached item, and every tracked change, starts and ends inside the document, with its start not after its end; the document has at most 10 million characters; Undo and Redo together hold at most 100 steps; the text contains no control characters other than newline, tab and page break; and alignment, indents and spacing are the same throughout each paragraph. The engine enforces this itself: it checks every new state and refuses any request whose result would break one of these rules, leaving the state as it was.",
+      "spec": "LeanWrite.Spec.invariants_always_hold",
+      "proof": "LeanWrite.Proofs.invariants_always_hold",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean",
+      "category": "Stability",
+      "dependencies": [
+        "engine_states_pass_check"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "kept_documents_fit_rtf",
+      "group": "FileContents",
+      "description": "Every document the engine keeps can be saved as RTF without loss. Start from a document RTF can carry (`fitsRtf`) whose RTF file is at most 200 MB; the empty document the app starts with is one. Then after any request the engine accepts, whatever it is, the document it now holds is again one RTF can carry, with a file of at most 200 MB. So by `rtf_export_reads_back`, saving that document as RTF and opening the result gives back exactly the same document. The engine ensures this by testing every changed document and refusing the request if the test fails. Not covered: page settings, comments, tracked changes and other items, which RTF does not hold and which RTF export refuses.",
+      "spec": "LeanWrite.Spec.kept_documents_fit_rtf",
+      "proof": "LeanWrite.Proofs.kept_documents_fit_rtf",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "list_commands_never_change_the_text",
+      "group": "Formatting",
+      "description": "List commands never change the text. A successful list command (make the selected paragraphs bulleted or numbered items, move them a level deeper or shallower, or make them ordinary paragraphs again) leaves every character of the document and the character count exactly as they were. The selection, attached items, tracked changes, page settings, named styles and the Track Changes switch are unchanged too. Bullets and numbers are not characters of the document: `listMarkers` works them out from each paragraph's list setting whenever the document is shown, so renumbering a list cannot alter the text. This statement does not say which paragraphs get which bullet or number.",
+      "spec": "LeanWrite.Spec.list_commands_never_change_the_text",
+      "proof": "LeanWrite.Proofs.list_commands_never_change_the_text",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "mail_merge_does_not_leak",
+      "group": "DocumentOnly",
+      "description": "Mail merge does not leak between records. A successful mail merge produces exactly one file per record, in the same order. Each file is the LeanWrite file of the document obtained by merging the template with that one record. It is computed from the template and its own record only, so nothing from any other record can appear in it.",
+      "spec": "LeanWrite.Spec.mail_merge_does_not_leak",
+      "proof": "LeanWrite.Proofs.mail_merge_does_not_leak",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "mergeFiles_record_limit",
+      "group": "InputChecks",
+      "description": "A successful mail merge, which creates personalized documents from a list of entries, uses between 1 and 1,000 entries.",
+      "spec": "LeanWrite.Spec.mergeFiles_record_limit",
+      "proof": "LeanWrite.Proofs.mergeFiles_record_limit",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "mergeRecord_requires_resolved_tracking",
+      "group": "InputChecks",
+      "description": "Successfully creating a personalized document from one mail-merge entry requires all tracked changes to be accepted or rejected and Track Changes to be off.",
+      "spec": "LeanWrite.Spec.mergeRecord_requires_resolved_tracking",
+      "proof": "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/InputChecks.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "nesting_limits_are_enforced",
+      "group": "FileContents",
+      "description": "Nesting limits are enforced. The RTF reader refuses to open a group when 128 groups are already open. The ODT reader allows a fixed number of nesting levels for the text of a paragraph, and refuses the text whenever it contains spans nested that many deep; the engine reads every paragraph with 64 levels, so a paragraph holding 64 spans one inside another is always refused. Not proved here: how long reading takes.",
+      "spec": "LeanWrite.Spec.nesting_limits_are_enforced",
+      "proof": "LeanWrite.Proofs.nesting_limits_are_enforced",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "no_path_bypasses_text_checks",
+      "group": "Invariants",
+      "description": "No path bypasses the checks on text. After any sequence of requests, whether the text arrived by typing, pasting, opening a file, importing, mail merge fields, Replace All or any other command, the document's whole text would be accepted by the same check that typing applies, and the document has at most 10 million characters.",
+      "spec": "LeanWrite.Spec.no_path_bypasses_text_checks",
+      "proof": "LeanWrite.Proofs.no_path_bypasses_text_checks",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean",
+      "category": "Stability",
+      "dependencies": [
+        "engine_states_pass_check"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "normalizeParagraphs_characters",
+      "group": "Formatting",
+      "description": "Normalizing paragraph formatting preserves every character in its original order.",
+      "spec": "LeanWrite.Spec.normalizeParagraphs_characters",
+      "proof": "LeanWrite.Proofs.normalizeParagraphs_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+      "dependencies": [],
+      "used_by": [
+        "replace_all_replaces_every_reported_occurrence",
+        "typing_list_cases_apply_exactly_when",
+        "typing_text_including_lists"
+      ],
+      "primary_ancestors": [
+        "replace_all_replaces_every_reported_occurrence",
+        "typing_list_cases_apply_exactly_when",
+        "typing_text_including_lists"
+      ]
+    },
+    {
+      "name": "odt_file_is_built_from_escaped_text",
+      "group": "FileContents",
+      "description": "Every piece of an ODT file is fixed text, a number, or escaped text. Whenever the ODT writer produces a file, the file is exactly: a fixed header; two style definitions for each formatting the document uses; a fixed line; what each character of the document adds, in order; and a fixed ending. A style definition consists of fixed text, whole numbers, and the font name, the alignment name and the colour, each passed through the escaping function `Odt.xml`. What a character adds is some of four tags (open paragraph, open run, close run, close paragraph), which contain only fixed text and a whole number, followed for every character except a paragraph end by the character itself in the escaped form `Odt.textXml`. Together with `odt_text_is_escaped` this says no text from the document reaches the file unescaped. Not proved: that the result is a valid ODT file.",
+      "spec": "LeanWrite.Spec.odt_file_is_built_from_escaped_text",
+      "proof": "LeanWrite.Proofs.odt_file_is_built_from_escaped_text",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "odt_text_is_escaped",
+      "group": "FileContents",
+      "description": "Text cannot add structure to an ODT file. The ODT writer passes every font name and alignment name through one escaping function, and its output never contains a less-than sign, a greater-than sign or a double quote, whatever the text. Each character of document text is written as the element for a space, the element for a tab, or that same escaped form of the character. So text cannot open or close an XML element or end an attribute. That the writer uses these two functions at every place where text enters the file is `odt_file_is_built_from_escaped_text`.",
+      "spec": "LeanWrite.Spec.odt_text_is_escaped",
+      "proof": "LeanWrite.Proofs.odt_text_is_escaped",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "only_preferences_command_changes_preferences",
+      "group": "PrivateMode",
+      "description": "Only the Preferences command can change a preference. After any other command succeeds, every preference, including Private mode, is exactly what it was before. So nothing but the user's own setting can turn Private mode off.",
+      "spec": "LeanWrite.Spec.only_preferences_command_changes_preferences",
+      "proof": "LeanWrite.Proofs.only_preferences_command_changes_preferences",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "opened_files_pass_the_consistency_check",
+      "group": "Invariants",
+      "description": "An opened file always passes the consistency check. Whenever one of the five file-opening commands succeeds (open RTF, open a LeanWrite file, restore a recovery copy, open ODT, open a converted document), the new state passes the same consistency check that is applied after every request: the selection, the attached items and the tracked changes lie inside the document, the document has at most 10 million characters and no forbidden control character, each paragraph has one set of paragraph settings, and the Undo history is within its limit. This holds because each opening command checks what was read from the file and refuses it otherwise; it does not say that the file readers never produce such content. Not covered: the two further checks made after every request (the RTF size limit and that the document can be saved and reopened), which can still refuse an opened file.",
+      "spec": "LeanWrite.Spec.opened_files_pass_the_consistency_check",
+      "proof": "LeanWrite.Proofs.opened_files_pass_the_consistency_check",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Invariants.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "opening_leaves_nothing_of_previous_document",
+      "group": "DocumentOnly",
+      "description": "After New, Open or recovery, the Lean engine's state is computed only from the file being opened, the preferences, the font list and the spelling word list. Two engines with the same preferences, fonts and word list end in exactly the same state, or the same refusal, whatever documents and Undo histories they held before. So nothing of the previous document remains, and Undo cannot bring it back.",
+      "spec": "LeanWrite.Spec.opening_leaves_nothing_of_previous_document",
+      "proof": "LeanWrite.Proofs.opening_leaves_nothing_of_previous_document",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "oversized_files_are_refused",
+      "group": "InputChecks",
+      "description": "Oversized files are refused. RTF text larger than 200 MB is always refused by the RTF reader, whatever it contains. A LeanWrite file is accepted only if it is at most 1 GB and the document in it has at most 10 million characters. Other limits are separate statements: at most 1,000 mail-merge records (`mergeFiles_record_limit`) and at most 10 million characters after any edit (`invariants_always_hold`). Not proved here: the limit of 128 nested groups in RTF and 64 levels in ODT, which are tested only; and how long a file takes to process.",
+      "spec": "LeanWrite.Spec.oversized_files_are_refused",
+      "proof": "LeanWrite.Proofs.oversized_files_are_refused",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "paragraph_formatting_sets_the_named_settings",
+      "group": "Formatting",
+      "description": "Paragraph formatting sets exactly the settings it names. After a successful paragraph formatting command, the first character of every paragraph in the affected range (`paragraphRange`) has exactly the formatting the patch gives for its old formatting (`paragraphPatch`). In particular a setting the command does not mention keeps its value there: alignment, left indent, first-line indent, right indent, space before and space after. The other characters of each paragraph have the same paragraph settings as its first character, because the engine keeps that true of every document it holds. Not stated here: line spacing, where the value 0 is replaced by the default.",
+      "spec": "LeanWrite.Spec.paragraph_formatting_sets_the_named_settings",
+      "proof": "LeanWrite.Proofs.paragraph_formatting_sets_the_named_settings",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "paragraph_formatting_touches_only_the_selected_paragraphs",
+      "group": "Formatting",
+      "description": "Paragraph formatting touches only the selected paragraphs. A successful paragraph formatting command (alignment, indents, spacing) works on whole paragraphs: from the start of the paragraph in which the selection begins to the end of the paragraph in which it ends (`paragraphRange`). Every character before that range and after it is exactly as it was, formatting included. Everywhere in the document, each character is the same character with the same bold, italic, underline, font, size and colour. The selection, attached items, tracked changes, page settings, named styles and the Track Changes switch are unchanged. Hypothesis: in the document before the command, all characters of a paragraph have the same paragraph settings; the engine keeps this true of every document it holds. What happens inside the range is the separate specification `paragraph_formatting_sets_the_named_settings`.",
+      "spec": "LeanWrite.Spec.paragraph_formatting_touches_only_the_selected_paragraphs",
+      "proof": "LeanWrite.Proofs.paragraph_formatting_touches_only_the_selected_paragraphs",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "pattern_search_reports_only_real_matches",
+      "group": "FindAndReplace",
+      "description": "Find with Whole Words or wildcards reports only real matches. Every reported match is a stretch of the document that is not empty and lies inside the document; the search pattern, matched from where the stretch starts, ends exactly where the stretch ends; and when Whole Words is on, there is no letter, digit or underscore directly before or after it. In a wildcard search a question mark stands for any one character and an asterisk for any run of characters, neither crossing a line break; a backslash makes the next character stand for itself. This says nothing about whether every possible match is reported.",
+      "spec": "LeanWrite.Spec.pattern_search_reports_only_real_matches",
+      "proof": "LeanWrite.Proofs.pattern_search_reports_only_real_matches",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "private_mode_confines_content",
+      "group": "PrivateMode",
+      "description": "While Private mode is on, the Lean engine answers a request only for one of four purposes: to draw the window (which is all that printing, a screenshot or screen sharing can show), for a save the user asked for, for Copy or Cut into LeanWrite's own internal buffer, or to write the settings file. Every request to put content on the system clipboard or into an automatic recovery copy fails. This covers the Lean engine only: the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) is tested, not proved, and is trusted to state each request's purpose honestly.",
+      "spec": "LeanWrite.Spec.private_mode_confines_content",
+      "proof": "LeanWrite.Proofs.private_mode_confines_content",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean",
+      "category": "Privacy & Security",
+      "dependencies": [
+        "private_mode_refuses_outbound_queries"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "private_mode_refuses_outbound_queries",
+      "group": "PrivateMode",
+      "description": "While Private mode is on, a query whose purpose is the system clipboard or an automatic recovery copy is answered with an error and no content.",
+      "spec": "LeanWrite.Spec.private_mode_refuses_outbound_queries",
+      "proof": "LeanWrite.Proofs.private_mode_refuses_outbound_queries",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/PrivateMode.lean",
+      "dependencies": [],
+      "used_by": [
+        "private_mode_confines_content"
+      ],
+      "primary_ancestors": [
+        "private_mode_confines_content"
+      ]
+    },
+    {
+      "name": "queries_never_change_state",
+      "group": "Queries",
+      "description": "No request that only asks for something (the current state, a file to save, the selection to copy, a recovery copy, the settings file, spelling suggestions, a mail merge) changes the Lean engine's state in any way: when such a request is accepted, the state afterwards is exactly the state before.",
+      "spec": "LeanWrite.Spec.queries_never_change_state",
+      "proof": "LeanWrite.Proofs.queries_never_change_state",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Queries.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "recovery_copy_is_what_save_writes",
+      "group": "Queries",
+      "description": "Whenever the Lean engine produces a recovery copy, its content is identical to the content the engine would produce for Save at that moment. In Private mode the engine produces no recovery copy.",
+      "spec": "LeanWrite.Spec.recovery_copy_is_what_save_writes",
+      "proof": "LeanWrite.Proofs.recovery_copy_is_what_save_writes",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Queries.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "rejected_command_preserves_state",
+      "group": "CommandHandling",
+      "description": "When the Lean engine rejects a request, it replies with the error message and keeps exactly the state it had before the request.",
+      "spec": "LeanWrite.Spec.rejected_command_preserves_state",
+      "proof": "LeanWrite.Proofs.rejected_command_preserves_state",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "rejecting_all_latest_first_restores_the_text",
+      "group": "Editing",
+      "description": "Rejecting every tracked change, latest first, gives back the text. Start with Track Changes on. Make any number of replacements, each of which removes or inserts something, and then reject the tracked changes they recorded, the latest first. If all of that succeeds, every character of the document is what it was at the start, with the same bold, italic, underline, font, size and colour, and the list of tracked changes is exactly what it was at the start. Since 15 December 2026 this includes replacements that delete across an earlier tracked deletion, which used to be refused: such a deletion is told the number of the change that deleted across it and how far into the removed text it stood, and rejecting that change puts it back there. The condition is that each tracked change present at the start carries a number below the next number to be given out, does not end before it starts, and (new with that change) carries no such note naming a number that has not been given out yet; the engine checks the second for every document it keeps and the first and third when it opens a file. Not claimed, because it is not always true: that alignment, indents and spacing also return to what they were. Not claimed either: anything about rejecting in another order. In particular, a tracked deletion cannot be rejected while a later change that deleted across it is pending, and if that later change is accepted first, the earlier deletion's text returns at the place where the accepted change removed its surroundings.",
+      "spec": "LeanWrite.Spec.rejecting_all_latest_first_restores_the_text",
+      "proof": "LeanWrite.Proofs.rejecting_all_latest_first_restores_the_text",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "rejecting_at_once_undoes_a_tracked_edit",
+      "group": "Editing",
+      "description": "Rejecting a tracked change straight away undoes the edit. Make any replacement with Track Changes on, then reject the tracked change it recorded. Every character of the document is then what it was before the replacement, with the same bold, italic, underline, font, size and colour. The condition is that no earlier tracked change already carries the number given to the new one; the engine checks this for every document it keeps. Not claimed, because it is not always true: that alignment, indents and spacing also return to what they were. Not proved: the same for several tracked changes rejected latest first; in 400 random trials the characters were always restored.",
+      "spec": "LeanWrite.Spec.rejecting_at_once_undoes_a_tracked_edit",
+      "proof": "LeanWrite.Proofs.rejecting_at_once_undoes_a_tracked_edit",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "replace_all_replaces_every_reported_occurrence",
+      "group": "FindAndReplace",
+      "description": "Replace All replaces exactly the occurrences Find reports, and reports how many there were. The text afterwards is the original text in which each reported occurrence, taken from the last to the first, has been removed and the replacement text put in its place; all other characters are unchanged and in the same order. Line endings in the search text and the replacement are first converted to plain newlines. If nothing is found, the document is unchanged and the count is 0. Not stated here: the formatting of the inserted text, and what happens to comments, bookmarks and tracked changes.",
+      "spec": "LeanWrite.Spec.replace_all_replaces_every_reported_occurrence",
+      "proof": "LeanWrite.Proofs.replace_all_replaces_every_reported_occurrence",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FindAndReplace.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "commit_snapshot",
+        "normalizeParagraphs_characters"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "request_names_select_the_listed_commands",
+      "group": "CommandHandling",
+      "description": "Each request name selects exactly one command or query, with the values given in the request. For every name the app can send, the request is decoded into the command or query listed here, reading the listed values from the request; if a required value is missing or has the wrong type, the request is refused. A request whose name is not in the list is refused as an unknown operation. The step from a menu item to the request is in the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) and is not covered.",
+      "spec": "LeanWrite.Spec.request_names_select_the_listed_commands",
+      "proof": "LeanWrite.Proofs.request_names_select_the_listed_commands",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "rtf_character_reads_back",
+      "group": "FileContents",
+      "description": "Every character LeanWrite writes into a Rich Text Format (RTF) file is read back as that same character. Take any character at all: a letter, a newline, a tab, a brace, a backslash, an accented letter, an emoji. Write it the way the RTF writer does, follow it with any further text, and give that to the RTF reader while it is reading ordinary document text. The reader then continues exactly as if that one character had been added to the document: same character, same formatting, nothing extra, nothing lost, and the text that follows is untouched. If the character is one the reader would refuse (for example because the document is already at 10 million characters), the statement says nothing. Not proved here: that a whole RTF file reads back as the whole document, which also needs the file header, fonts, colours and paragraph formatting.",
+      "spec": "LeanWrite.Spec.rtf_character_reads_back",
+      "proof": "LeanWrite.Proofs.rtf_character_reads_back",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "rtf_export_reads_back",
+      "group": "FileContents",
+      "description": "Saving as Rich Text Format (RTF) and opening the result gives back exactly the same document: every character and all of its formatting (font, size, colour, bold, italic, underline, alignment, indents, spacing). This holds for every document that RTF can carry (`fitsRtf`): at most 10 million characters; no control characters other than newline, tab and page break; font sizes from 1 to 200 points; indents and spacing up to 10 inches, with a non-negative left indent; line spacing from 1 to 28,800; alignment left, centre, right or justified; font names that are not empty, have at most 128 characters and no space at either end; colours that are automatic or `#rrggbb`; the same paragraph formatting throughout each paragraph; at most 256 fonts and 256 colours; and an RTF text of at most 200 MB. It follows that text can never be mistaken for RTF commands: whatever the characters are, they come back as the same characters. Not proved here: that every document the editor can hold meets these conditions; and anything about page settings, comments, styles or tracked changes, which RTF export refuses to write.",
+      "spec": "LeanWrite.Spec.rtf_export_reads_back",
+      "proof": "LeanWrite.Proofs.rtf_export_reads_back",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "rtf_text_is_escaped",
+      "group": "FileContents",
+      "description": "Text cannot add structure to an RTF file. This holds for every document, with no conditions. The RTF writer writes each character of text in one of six ways: a newline as the paragraph command; a tab as the tab command; a backslash or a brace with a backslash put in front of it; any other printable ASCII character as itself; and every other character as one or two Unicode escapes, each of which is a backslash, the letter u, a whole number and a question mark. So a brace or backslash in the text never reaches the file without a backslash in front of it. What is written for a character is its paragraph commands if it starts a paragraph, its character commands if its formatting changed, and then that escaped form (or the page-break command). A font name is written the same way, character by character, with a semicolon written as a Unicode escape. Not proved here: a statement about the whole file, such as that its braces balance; for documents that meet the conditions of `rtf_export_reads_back` that follows from reading the file back.",
+      "spec": "LeanWrite.Spec.rtf_text_is_escaped",
+      "proof": "LeanWrite.Proofs.rtf_text_is_escaped",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/FileContents.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "save_and_reopen_loses_nothing",
+      "group": "FileContents",
+      "description": "Save and reopen loses nothing. Take any document and the LeanWrite file the engine writes for it. If the engine accepts that file when it is opened, the document it reads is identical to the one saved: every character and its formatting, page settings, comments, bookmarks and other attached items, named styles, tracked changes and the Track Changes switch. Only the selection and the formatting for the next typed character are not stored; after opening, the caret is at the start. This is about the file's content as the engine produces and reads it. Writing that content to disk and reading it back is done by the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) and the operating system, and is trusted, not proved. Whether the file is accepted is the subject of `saved_file_reopens`.",
+      "spec": "LeanWrite.Spec.save_and_reopen_loses_nothing",
+      "proof": "LeanWrite.Proofs.save_and_reopen_loses_nothing",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "file_decodes_to_stored_document"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "saved_file_depends_only_on_document",
+      "group": "DocumentOnly",
+      "description": "A file saved by the Lean engine in LeanWrite's own format is computed from seven things and nothing else: the text with its formatting, the page settings, the comments, bookmarks and other attached items, the named styles, the tracked changes, whether Track Changes is on, and the counter used to number attached items. Two states that agree on those seven produce exactly the same file, so nothing from the Undo history, the selection, the formatting chosen for the next typed text, the preferences, the font list or the spelling word list can be in it.",
+      "spec": "LeanWrite.Spec.saved_file_depends_only_on_document",
+      "proof": "LeanWrite.Proofs.saved_file_depends_only_on_document",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "saved_file_reopens",
+      "group": "FileContents",
+      "description": "A saved LeanWrite file reopens. Take any document that passes the checks applied to opened files (size limits, valid page settings, attached items in range with distinct identifiers, and so on) and whose file is at most 1 GB. Then the engine accepts the file it writes for that document, and reads back exactly the stored document. Not proved here: that every document the editor can reach passes those checks.",
+      "spec": "LeanWrite.Spec.saved_file_reopens",
+      "proof": "LeanWrite.Proofs.saved_file_reopens",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/FileContents.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "file_decodes_to_stored_document"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "select_spec",
+      "group": "Editing",
+      "description": "Selecting text successfully updates the selection and may change formatting for future typing. It preserves the document and its settings, undo and redo history, saved-state records and font list.",
+      "spec": "LeanWrite.Spec.select_spec",
+      "proof": "LeanWrite.Proofs.select_spec",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "setInline_characters",
+      "group": "Formatting",
+      "description": "A successful inline-style patch changes no characters.",
+      "spec": "LeanWrite.Spec.setInline_characters",
+      "proof": "LeanWrite.Proofs.setInline_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+      "dependencies": [],
+      "used_by": [
+        "applyNamedStyle_characters"
+      ],
+      "primary_ancestors": [
+        "applyNamedStyle_plainText_and_size"
+      ]
+    },
+    {
+      "name": "setParagraph_characters",
+      "group": "Formatting",
+      "description": "A successful paragraph-style patch, including its normalization step, changes no characters.",
+      "spec": "LeanWrite.Spec.setParagraph_characters",
+      "proof": "LeanWrite.Proofs.setParagraph_characters",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
+      "dependencies": [],
+      "used_by": [
+        "applyNamedStyle_characters"
+      ],
+      "primary_ancestors": [
+        "applyNamedStyle_plainText_and_size"
+      ]
+    },
+    {
+      "name": "settings_file_holds_only_preferences",
+      "group": "PrivateMode",
+      "description": "The contents the engine produces for the settings file depend on the preferences and on nothing else. Two states with the same preferences produce exactly the same settings file, whatever their documents, selections, histories or fonts. So the settings file cannot contain any document content.",
+      "spec": "LeanWrite.Spec.settings_file_holds_only_preferences",
+      "proof": "LeanWrite.Proofs.settings_file_holds_only_preferences",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/PrivateMode.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "spelling_never_changes_the_document",
+      "group": "Spelling",
+      "description": "Spelling checks never change the document. Changing a preference, which includes turning spelling checks on or off, and supplying the spelling word list both leave the document, the selection, the Undo history and the record of the last saved file exactly as they were. Every spelling mark lies inside the document and covers at least one character. A word is marked only if the checker does not accept it, and a word that is in the word list exactly as written is always accepted, so it is never marked. Not covered: whether the word list itself is correct, and how the marks are drawn.",
+      "spec": "LeanWrite.Spec.spelling_never_changes_the_document",
+      "proof": "LeanWrite.Proofs.spelling_never_changes_the_document",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Spelling.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "structured_copy_takes_exactly_the_selection",
+      "group": "DocumentOnly",
+      "description": "Copy with structure hands over exactly the selection and what is attached inside it. Its formatted form is the RTF of the selected characters, its plain form is their text, and its list of attached items holds exactly the items (tables, notes, comments, images, headings, links and so on) that lie wholly inside the selection, each with its position counted from the start of the selection. Nothing from before or after the selection is included, and no item that reaches outside it. This describes what the Lean engine hands over. It does not describe what the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) or the operating system then does with it.",
+      "spec": "LeanWrite.Spec.structured_copy_takes_exactly_the_selection",
+      "proof": "LeanWrite.Proofs.structured_copy_takes_exactly_the_selection",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy & Security/DocumentOnly.lean",
+      "category": "Privacy & Security",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "tracked_edit_records_what_it_replaced",
+      "group": "Editing",
+      "description": "A tracked edit records what it replaced. With Track Changes on, every successful replacement that removes or inserts something adds one tracked change. It carries a fresh number, covers exactly the inserted text, and holds the text that was replaced, with its formatting. With Track Changes off, no tracked change is added or removed. This is the replace operation behind typing, deleting and pasting. Not stated here: what the edit does to the tracked changes already present. It moves them with their text; and a tracked deletion that lies in the removed range (allowed since 15 December 2026) also gets a note of this edit's number and of where it stood, which only the statement about rejecting every change, latest first, relies on.",
+      "spec": "LeanWrite.Spec.tracked_edit_records_what_it_replaced",
+      "proof": "LeanWrite.Proofs.tracked_edit_records_what_it_replaced",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "typing_list_cases_apply_exactly_when",
+      "group": "Editing",
+      "description": "Exactly when typing treats a list specially. Take any successful typing command. Unless Return is pressed with nothing selected at the end of a line that is a list item, the result is the ordinary one: the chosen range replaced by the typed text. If it is such a Return and the line has text after its marker, a newline and the next marker are inserted at the cursor: a bullet and a tab if the line starts with a bullet, otherwise the line's number plus one, a full stop and a tab. If it is such a Return and the line is only a marker, the line is removed up to the cursor, which ends the list; this happens only when the document has no attached items, no tracked changes and Track Changes off (otherwise the command is refused). A line is a list item when it starts with a list marker and has the indents of a list item.",
+      "spec": "LeanWrite.Spec.typing_list_cases_apply_exactly_when",
+      "proof": "LeanWrite.Proofs.typing_list_cases_apply_exactly_when",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "commit_snapshot",
+        "normalizeParagraphs_characters"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "typing_replaces_exactly_the_selection",
+      "group": "Editing",
+      "description": "Typing does what it says. The replace operation behind typing, deleting and pasting replaces exactly the chosen range with the new text. Every character before the range and after it is the same character as before, with the same bold, italic, underline, font, size and colour; the new characters arrive with the character formatting they were given. Page settings, named styles and the Track Changes switch are unchanged, and the caret ends up just after the new text. Not claimed: that alignment, indents and spacing outside the range are unchanged. They are the same throughout a paragraph, so text that joins a paragraph takes that paragraph's settings. The extra steps typing performs inside lists are not covered here.",
+      "spec": "LeanWrite.Spec.typing_replaces_exactly_the_selection",
+      "proof": "LeanWrite.Proofs.typing_replaces_exactly_the_selection",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "typing_text_including_lists",
+      "group": "Editing",
+      "description": "Typing does what it says, lists included. After a successful typing command the text is one of exactly three things. Ordinarily: the old text with the chosen range replaced by the typed text (with line endings converted to plain newlines). Or, only when Return is pressed with nothing selected: the old text with a newline and the next list marker inserted at the cursor, the marker being a bullet and a tab, or a number, a full stop and a tab. Or, also only when Return is pressed with nothing selected: the old text with everything from the start of the cursor's line up to the cursor removed, which is how Return on an empty list item ends the list. Not proved here: exactly when each of the two list cases applies, and which number the marker carries.",
+      "spec": "LeanWrite.Spec.typing_text_including_lists",
+      "proof": "LeanWrite.Proofs.typing_text_including_lists",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "commit_snapshot",
+        "normalizeParagraphs_characters"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "undo_is_a_true_inverse",
+      "group": "UndoAndRedo",
+      "description": "Undo is a true inverse. Take any successful command other than Undo, Redo, New, and the five commands that open a file. Then one of two things is true. Either the command recorded no Undo step, and the Undo history is exactly as it was. Or it recorded exactly one step: Undo then brings back the complete earlier document, with its text, formatting, attached items, page settings, tracked changes and selection, and Redo after that brings back the complete state the command produced. This holds for every such command, including Replace All and the insert commands, which make several internal edits but count as one step. Limits: only the most recent 100 steps are kept; New and the open commands empty the history; preferences are not part of a step. Not proved here: that a command which records no step changed nothing that would be saved.",
+      "spec": "LeanWrite.Spec.undo_is_a_true_inverse",
+      "proof": "LeanWrite.Proofs.undo_is_a_true_inverse",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "unsaved_changes_indicator_is_exact",
+      "group": "UndoAndRedo",
+      "description": "The unsaved-changes indicator is exact. A LeanWrite file is computed from seven things: the text with its formatting, the page settings, the attached items (comments, bookmarks, links and the like), the named styles, the tracked changes, the Track Changes switch, and the next identifier. The engine keeps a record of these seven as they were when the file was last saved or opened. The indicator is off exactly when all seven are the same now as in that record. Marking the document as saved copies the current seven into the record, and so turns the indicator off. Two details. Named styles are compared by name, kind and the text of their definition as written to a file. The selection and the formatting for the next typed character are not stored in a file and do not affect the indicator.",
+      "spec": "LeanWrite.Spec.unsaved_changes_indicator_is_exact",
+      "proof": "LeanWrite.Proofs.unsaved_changes_indicator_is_exact",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "validatePage_dimensions",
+      "group": "InputChecks",
+      "description": "Accepted page settings have a width and height of 2 to 40 inches and leave a text area at least 1 inch wide and 1 inch high inside the margins.",
+      "spec": "LeanWrite.Spec.validatePage_dimensions",
+      "proof": "LeanWrite.Proofs.validatePage_dimensions",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "window_description_is_exactly_the_listed_entries",
+      "group": "Queries",
+      "description": "The window shows the state and nothing else. The description from which the window is drawn is exactly the following 18 entries, each computed from the engine's state as listed, followed by whatever the request itself returned (a file to save, search results and so on): the text runs, the selection, the formatting for the next typed character, the unsaved-changes indicator, whether Undo and Redo are available, the page settings, the attached items, the named styles, the Track Changes switch, the tracked changes (with the plain text each replaced, and for a deletion that a later change deleted across, the number of that change and where in its text the deletion stood), the outline, the character count, the preferences, and the words to underline as misspelled, which are computed only when spelling checks are on. The font list and the spelling word list are not in it. Not covered: how the app's window code (AppKit on macOS, Tcl/Tk on Windows and Linux) draws the description.",
+      "spec": "LeanWrite.Spec.window_description_is_exactly_the_listed_entries",
+      "proof": "LeanWrite.Proofs.window_description_is_exactly_the_listed_entries",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Queries.lean",
+      "category": "Stability",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "applyNamedStyle_characters",
+      "to": "commit_snapshot",
+      "proof_path": [
+        "LeanWrite.Proofs.applyNamedStyle_characters",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.commit_snapshot_eq",
+        "LeanWrite.Proofs.commit_snapshot"
+      ]
+    },
+    {
+      "from": "applyNamedStyle_characters",
+      "to": "setInline_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.applyNamedStyle_characters",
+        "LeanWrite.Proofs.setInline_characters"
+      ]
+    },
+    {
+      "from": "applyNamedStyle_characters",
+      "to": "setParagraph_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.applyNamedStyle_characters",
+        "LeanWrite.Proofs.setParagraph_characters"
+      ]
+    },
+    {
+      "from": "applyNamedStyle_plainText_and_size",
+      "to": "applyNamedStyle_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.applyNamedStyle_plainText_and_size",
+        "LeanWrite.Proofs.applyNamedStyle_characters"
+      ]
+    },
+    {
+      "from": "consistency_check_never_refuses_an_edit",
+      "to": "editing_commands_keep_state_sound",
+      "proof_path": [
+        "LeanWrite.Proofs.consistency_check_never_refuses_an_edit",
+        "LeanWrite.Proofs.editing_commands_keep_state_sound"
+      ]
+    },
+    {
+      "from": "consistency_check_never_refuses_an_edit",
+      "to": "engine_states_are_sound",
+      "proof_path": [
+        "LeanWrite.Proofs.consistency_check_never_refuses_an_edit",
+        "LeanWrite.Proofs.engine_states_are_sound"
+      ]
+    },
+    {
+      "from": "editing_commands_keep_state_sound",
+      "to": "checkRange_rejects",
+      "proof_path": [
+        "LeanWrite.Proofs.editing_commands_keep_state_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.apply_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.applyCommand_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.tableEdit_sound",
+        "LeanWrite.Proofs.checkRange_rejects"
+      ]
+    },
+    {
+      "from": "engine_states_are_sound",
+      "to": "checkRange_rejects",
+      "proof_path": [
+        "LeanWrite.Proofs.engine_states_are_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.fold_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.step_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.handle_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.apply_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.applyCommand_sound",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.tableEdit_sound",
+        "LeanWrite.Proofs.checkRange_rejects"
+      ]
+    },
+    {
+      "from": "engine_states_pass_check",
+      "to": "engine_step_keeps_well_formed",
+      "proof_path": [
+        "LeanWrite.Proofs.engine_states_pass_check",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.fold_keeps_well_formed",
+        "LeanWrite.Proofs.engine_step_keeps_well_formed"
+      ]
+    },
+    {
+      "from": "engine_step_keeps_well_formed",
+      "to": "accepted_request_is_well_formed",
+      "proof_path": [
+        "LeanWrite.Proofs.engine_step_keeps_well_formed",
+        "LeanWrite.Proofs.accepted_request_is_well_formed"
+      ]
+    },
+    {
+      "from": "every_kept_document_reopens",
+      "to": "file_decodes_to_stored_document",
+      "proof_path": [
+        "LeanWrite.Proofs.every_kept_document_reopens",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.reopens_of_valid",
+        "LeanWrite.Proofs.file_decodes_to_stored_document"
+      ]
+    },
+    {
+      "from": "invariants_always_hold",
+      "to": "engine_states_pass_check",
+      "proof_path": [
+        "LeanWrite.Proofs.invariants_always_hold",
+        "LeanWrite.Proofs.engine_states_pass_check"
+      ]
+    },
+    {
+      "from": "no_path_bypasses_text_checks",
+      "to": "engine_states_pass_check",
+      "proof_path": [
+        "LeanWrite.Proofs.no_path_bypasses_text_checks",
+        "LeanWrite.Proofs.engine_states_pass_check"
+      ]
+    },
+    {
+      "from": "private_mode_confines_content",
+      "to": "private_mode_refuses_outbound_queries",
+      "proof_path": [
+        "LeanWrite.Proofs.private_mode_confines_content",
+        "LeanWrite.Proofs.private_mode_refuses_outbound_queries"
+      ]
+    },
+    {
+      "from": "replace_all_replaces_every_reported_occurrence",
+      "to": "commit_snapshot",
+      "proof_path": [
+        "LeanWrite.Proofs.replace_all_replaces_every_reported_occurrence",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.commit_snapshot_eq",
+        "LeanWrite.Proofs.commit_snapshot"
+      ]
+    },
+    {
+      "from": "replace_all_replaces_every_reported_occurrence",
+      "to": "normalizeParagraphs_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.replace_all_replaces_every_reported_occurrence",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
+        "LeanWrite.Proofs.normalizeParagraphs_characters"
+      ]
+    },
+    {
+      "from": "save_and_reopen_loses_nothing",
+      "to": "file_decodes_to_stored_document",
+      "proof_path": [
+        "LeanWrite.Proofs.save_and_reopen_loses_nothing",
+        "LeanWrite.Proofs.file_decodes_to_stored_document"
+      ]
+    },
+    {
+      "from": "saved_file_reopens",
+      "to": "file_decodes_to_stored_document",
+      "proof_path": [
+        "LeanWrite.Proofs.saved_file_reopens",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.reopens_of_valid",
+        "LeanWrite.Proofs.file_decodes_to_stored_document"
+      ]
+    },
+    {
+      "from": "typing_list_cases_apply_exactly_when",
+      "to": "commit_snapshot",
+      "proof_path": [
+        "LeanWrite.Proofs.typing_list_cases_apply_exactly_when",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_result",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.commit_snapshot_eq",
+        "LeanWrite.Proofs.commit_snapshot"
+      ]
+    },
+    {
+      "from": "typing_list_cases_apply_exactly_when",
+      "to": "normalizeParagraphs_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.typing_list_cases_apply_exactly_when",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
+        "LeanWrite.Proofs.normalizeParagraphs_characters"
+      ]
+    },
+    {
+      "from": "typing_text_including_lists",
+      "to": "commit_snapshot",
+      "proof_path": [
+        "LeanWrite.Proofs.typing_text_including_lists",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_result",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.commit_snapshot_eq",
+        "LeanWrite.Proofs.commit_snapshot"
+      ]
+    },
+    {
+      "from": "typing_text_including_lists",
+      "to": "normalizeParagraphs_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.typing_text_including_lists",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
+        "LeanWrite.Proofs.normalizeParagraphs_characters"
+      ]
+    }
+  ]
+}

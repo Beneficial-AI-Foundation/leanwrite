@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 choice="${1:-}"
 case "$choice" in
-  A) source_icon="assets/icons/option-a-folded-page.png" ;;
-  B) source_icon="assets/icons/option-b-proof-page.png" ;;
-  C) source_icon="assets/icons/option-c-writers-quill.png" ;;
+  A) source_icon="SRC/DATA/icons/option-a-folded-page.png" ;;
+  B) source_icon="SRC/DATA/icons/option-b-proof-page.png" ;;
+  C) source_icon="SRC/DATA/icons/option-c-writers-quill.png" ;;
   *) echo "Usage: bash SRC/TOOLS/make-icon.sh A|B|C" >&2; exit 2 ;;
 esac
 mkdir -p tmp
@@ -26,8 +26,8 @@ done
 # Some managed macOS sessions cannot use iconutil's encoder. The fallback
 # packages the same sips-generated PNG representations in the documented ICNS
 # chunk format; it does not redraw or modify the original artwork.
-if ! iconutil -c icns "$iconset" -o assets/icons/LeanWrite.icns 2>/dev/null; then
-  python3 SRC/TOOLS/pack-icon.py "$iconset" assets/icons/LeanWrite.icns
+if ! iconutil -c icns "$iconset" -o SRC/DATA/icons/LeanWrite.icns 2>/dev/null; then
+  python3 SRC/TOOLS/pack-icon.py "$iconset" SRC/DATA/icons/LeanWrite.icns
 fi
-printf '%s\n' "$choice" > assets/icons/selected.txt
-echo "Packaged icon $choice as assets/icons/LeanWrite.icns; original PNGs retained."
+printf '%s\n' "$choice" > SRC/DATA/icons/selected.txt
+echo "Packaged icon $choice as SRC/DATA/icons/LeanWrite.icns; original PNGs retained."

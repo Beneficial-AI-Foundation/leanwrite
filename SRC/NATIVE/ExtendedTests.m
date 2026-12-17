@@ -61,7 +61,7 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     xml=LWReadODT([NSURL fileURLWithPath:@"SRC/TEST/odt_fixtures/wrong-namespace.odt"],&error);error=nil;
     check(![core send:@{@"op":@"openODT",@"xml":xml} error:&error],@"wrong namespace cannot impersonate ODT text elements");
     lwSend(core,@{@"op":@"new"});
-    NSData *image=[NSData dataWithContentsOfFile:@"assets/icons/option-c-writers-quill.png"];
+    NSData *image=[NSData dataWithContentsOfFile:@"SRC/DATA/icons/option-c-writers-quill.png"];
     state=lwSend(core,@{@"op":@"insertImage",@"data":[image base64EncodedStringWithOptions:0],@"caption":@"Writer's Quill",@"width":@180});
     check([LWAttributedDocument(state) attribute:NSAttachmentAttributeName atIndex:0 effectiveRange:NULL]!=nil,@"embedded PNG renders as native attachment");
     data=LWCreatePDF(state,&error);check(data!=nil,@"embedded image and caption PDF export");[data writeToURL:[dir URLByAppendingPathComponent:@"image.pdf"] atomically:YES];

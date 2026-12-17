@@ -11,27 +11,24 @@
     tcl9.0.4-src.tar.gz, tk9.0.4-src.tar.gz
     msys2-base-x86_64-20261120.sfx.exe   MSYS2 base (bash, make's dependencies, coreutils, sed, pacman)
     *.pkg.tar.zst                        MSYS2 packages: make + the CLANG64 clang/lld/MinGW-w64 toolchain
-    python-3.12.10-embed-amd64.zip       CPython (runs verilib_lake.py, check_proofs.py and build_release.py)
+    python-3.12.10-embed-amd64.zip       CPython (runs check_proofs.py and build_release_tk.py)
 
-  Steps, all inside -Work (default C:\elw, wiped first):
+  Steps, all inside -Work (default C:\lww, wiped first):
     1. check every input's SHA-256;
     2. unpack MSYS2 and install the pinned packages from local files (pacman -U);
        unpack Lean and Python;
     3. build Tcl/Tk 9.0.4 from source (build_tcltk_windows.sh, MSYS2 CLANG64);
-    4. check that VERILIB\ (the Lake project VeriLib certifies) matches SRC\LEAN,
-       check the proofs (this regenerates verification.json; a difference from
-       the committed record is reported, not fatal);
-    5. build_release.py: Lean -> C -> leanwriteCore.exe (Lean unit tests), the
-       Tcl/Tk adapter LeanWrite.exe, bundle Tcl/Tk and the regenerated proof
-       record (LeanWrite\verification.json), run LeanWrite.exe --self-test,
-       and pack dist/LeanWrite-windows-x86_64.zip deterministically
-       (sorted names, every timestamp = SOURCE_DATE_EPOCH);
+    4. check the proofs (check_proofs.py);
+    5. build_release_tk.py: Lean -> C -> leanwriteCore.exe (Lean unit tests), the
+       Tcl/Tk window LeanWrite.exe, run LeanWrite.exe --self-test, and pack
+       dist/LeanWrite-windows-x86_64.zip deterministically (sorted names, every
+       timestamp = SOURCE_DATE_EPOCH);
     6. copy the zip to -Out and print its SHA-256.
 
   SOURCE_DATE_EPOCH must be set (VeriLib sets it to the commit time); without it
   the script uses the time of the source tree's git HEAD when git is available.
-  The work directory is part of the build environment (Tcl records its install
-  prefix in tcl90.dll); use the same -Work to reproduce a build byte for byte.
+  The output does not depend on -Work; keep that path short (MSYS2 and Lean have deep
+  folders).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File SRC\TOOLS\release_windows.ps1 -Deps C:\deps -Out C:\out
@@ -39,7 +36,7 @@
 param(
     [Parameter(Mandatory = $true)] [string] $Deps,
     [Parameter(Mandatory = $true)] [string] $Out,
-    [string] $Work = 'C:\elw',
+    [string] $Work = 'C:\lww',
     [string] $Source = '',
     [int] $Jobs = 4
 )
@@ -152,6 +149,8 @@ $Python = Join-Path $Work 'python'
 New-Item -ItemType Directory -Force $Python | Out-Null
 Invoke-Checked 'Python unpack' { & $Tar -xf $Files['python-3.12.10-embed-amd64.zip'] -C $Python }
 $Py = Join-Path $Python 'python.exe'
+# This Python looks for modules only where its ._pth file says: add the build tools' folder.
+Add-Content -Encoding ascii (Join-Path $Python 'python312._pth') (Join-Path $Work 'src\SRC\TOOLS')
 Invoke-Checked 'lean --version' { & (Join-Path $Lean 'bin\lean.exe') --version }
 
 Step 'Copying the source tree'
@@ -165,29 +164,16 @@ $WorkUnix = (& $Bash --noprofile --norc -c "cygpath -u '$Work'").Trim()
 $SrcUnix = (& $Bash --noprofile --norc -c "cygpath -u '$Src'").Trim()
 Invoke-Msys "JOBS=$Jobs bash '$SrcUnix/SRC/TOOLS/build_tcltk_windows.sh' '$($u['tcl9.0.4-src.tar.gz'])' '$($u['tk9.0.4-src.tar.gz'])' '$WorkUnix'"
 
-Step 'VERILIB\ (the Lake project VeriLib certifies) matches SRC\LEAN'
-Push-Location $Src
-try { Invoke-Checked 'verilib_lake.py' { & $Py -I -X utf8 SRC\TOOLS\verilib_lake.py --check } } finally { Pop-Location }
-
-Step 'Checking the proofs (regenerates verification.json, shipped in the release)'
-$Record = Join-Path $Src 'verification.json'
-$Committed = [IO.File]::ReadAllBytes($Record)
+Step 'Checking the proofs'
 $env:LEANWRITE_TOOLCHAIN = $Lean
 Push-Location $Src
 try { Invoke-Checked 'check_proofs.py' { & $Py -I -X utf8 SRC\TOOLS\check_proofs.py } } finally { Pop-Location }
-# check_proofs.py reads UTF-8 sources and writes the record as LF bytes on every platform.
-$Fresh = [IO.File]::ReadAllBytes($Record)
-if ([Convert]::ToBase64String($Fresh) -ceq [Convert]::ToBase64String($Committed)) {
-    Write-Host '  proof record: same as the committed verification.json'
-} else {
-    Write-Host '  proof record: differs from the committed verification.json; the release ships the regenerated one'
-}
 
-Step 'Building LeanWrite (build_release.py)'
+Step 'Building LeanWrite (build_release_tk.py)'
 Push-Location $Src
 try {
-    Invoke-Checked 'build_release.py' {
-        & $Py -I -X utf8 SRC\TOOLS\build_release.py --toolchain $Lean --tcltk-prefix (Join-Path $Work 'tcltk') --mingw-sysroot (Join-Path $Msys 'clang64') --proof-record $Record
+    Invoke-Checked 'build_release_tk.py' {
+        & $Py -I -X utf8 SRC\TOOLS\build_release_tk.py --toolchain $Lean --tcltk-prefix (Join-Path $Work 'tcltk') --mingw-sysroot (Join-Path $Msys 'clang64')
     }
 } finally { Pop-Location }
 
