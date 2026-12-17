@@ -55,8 +55,11 @@ def problems(wanted=None):
     wanted = wanted or os.environ.get('LEANWRITE_RELEASE_VERSION')
     if wanted and wanted.removeprefix('v') != version:
         found.append(f'the release is to be {wanted}, but SRC/DATA/version.txt says {version}')
-    tags = subprocess.run(['git', '-C', str(ROOT), 'tag', '--points-at', 'HEAD'], text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.split()
+    try:
+        tags = subprocess.run(['git', '-C', str(ROOT), 'tag', '--points-at', 'HEAD'], text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.split()
+    except FileNotFoundError:   # the Windows release build has no git, and its source copy no tags
+        tags = []
     releases = [t for t in tags if re.fullmatch(r'v\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?', t)]
     if releases and 'v' + version not in releases:
         found.append(f"this commit is tagged {', '.join(releases)}, but SRC/DATA/version.txt says {version}")
