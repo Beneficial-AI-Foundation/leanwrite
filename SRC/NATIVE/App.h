@@ -13,6 +13,8 @@
 @property NSTextField *status;
 @property NSDictionary *state;
 @property NSURL *fileURL;
+// SHA-256 of fileURL when this window last opened or saved it (nil when unknown or over 10 MB).
+@property (copy) NSString *fileDigest;
 @property NSString *untitledName;
 @property NSURL *recoveryURL;
 @property NSTimer *recoveryTimer;

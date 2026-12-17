@@ -99,8 +99,18 @@ proc lw::test::headless {dir} {
     lw::savePath doc2 $native
     check {[file exists $native.bak]} "saving over a file keeps a .bak of the previous one"
     set f [open $native a]; puts $f ""; close $f
-    set ::lw::answers {0}
-    refused {lw::savePath doc2 $native} "a file changed by another program is not overwritten without asking" "*existing file was not changed*"
+    set changed [lw::readBounded $native $::lw::nativeLimit test]
+    lw::call doc2 [lw::op replace first {n 0} last {n 0} text {s Z}]
+    set ::lw::answers {2}
+    check {![lw::save doc2] && ![llength $::lw::answers] && [lw::state doc2 dirty] && [lw::readBounded $native $::lw::nativeLimit test] eq $changed} "a file changed by another program is not overwritten without asking, and Cancel is not an error"
+    set other [file join $dir other.leanwrite]
+    set ::lw::answers [list 0 $other]
+    check {[lw::save doc2] && ![llength $::lw::answers] && $::lw::D(doc2,file) eq [lw::realPath $other] && [lw::readBounded $native $::lw::nativeLimit test] eq $changed} "Save As… in that question saves under the new name and leaves the changed file alone"
+    lw::call doc2 [lw::op replace first {n 0} last {n 0} text {s Y}]
+    set f [open $other a]; puts $f ""; close $f
+    set changed [lw::readBounded $other $::lw::nativeLimit test]
+    set ::lw::answers {1}
+    check {[lw::save doc2] && ![llength $::lw::answers] && ![lw::state doc2 dirty] && [lw::readBounded $other.bak $::lw::nativeLimit test] eq $changed} "Overwrite replaces it and keeps the changed file as .bak"
     if {!$::lw::windows} {
         file link -symbolic [file join $dir link.leanwrite] $native
         lw::newDoc linked
@@ -471,6 +481,8 @@ proc lw::test::gui {dir} {
     set file [file join $dir red-blue.jpg]
     set f [open $file wb]; puts -nonewline $f [binary decode base64 $jpeg]; close $f
     set ::lw::answers {{"Two colours" 40}}
+    uplevel #0 [$w.menu.format cget -postcommand]
+    check {[$w.menu.format entrycget "Rotate Image Right" -state] eq "disabled"} "image commands are off without an image"
     lw::insertImage $w $file
     set shown [$real image cget [lw::idx $w 1] -image]
     set width [image width $shown]
@@ -479,6 +491,8 @@ proc lw::test::gui {dir} {
     lassign [pixel $shown [expr {$width - 3}] 4] r2 g2 b2
     check {$r > 200 && $b < 60 && $r2 < 60 && $b2 > 200} "with the right colours"
     cursor $w 2
+    uplevel #0 [$w.menu.format cget -postcommand]
+    check {[$w.menu.format entrycget "Rotate Image Right" -state] eq "normal" && [$w.menu.format entrycget "Image: Size*" -state] eq "normal"} "and on next to an image"
     lw::rotateImage $w 90
     set shown [$real image cget [lw::idx $w 1] -image]
     lassign [pixel $shown 5 2] r g b

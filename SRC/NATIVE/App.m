@@ -815,7 +815,9 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     BOOL native=LWIsNativeExtension(ext),office=LWIsOfficeExtension(ext);
     if (!native && !office && ![ext isEqual:@"rtf"]) { if(error)*error=LWError(@"Choose .leanwrite, .docx, .pages, .odt, .rtf, .txt, or .html."); return NO; }
     NSString *observed=LWFileDigest(url);
-    if(office && [NSFileManager.defaultManager fileExistsAtPath:url.path] && !LWIsUnchangedOwnFile(url)){
+    // A LeanWrite or RTF file this window opened or saved, which another program has changed since.
+    BOOL changedOutside=!office && self.fileDigest && [self.fileURL.URLByStandardizingPath.URLByResolvingSymlinksInPath isEqual:canonical] && ![observed isEqual:self.fileDigest];
+    if([NSFileManager.defaultManager fileExistsAtPath:url.path] && ((office && !LWIsUnchangedOwnFile(url)) || changedOutside)){
         NSInteger decision=[self confirmForeignOverwrite:url];
         if(decision==2)return [self chooseSaveAs];
         if(decision!=1){if(error)*error=LWError(@"Save cancelled; the existing file was not changed.");return NO;}
@@ -846,6 +848,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     if (!saved) return NO;
     self.state = saved;
     self.fileURL = url;
+    self.fileDigest = LWFileDigest(url);
     self.importedInterchange=office;
     [self updateStatus];
     if (!self.smokeMode) [self.application noteRecentURL:url];
@@ -858,14 +861,14 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     if (LWRunPanel(panel) != NSModalResponseOK) return NO;
     NSError *error = nil;
     BOOL success = [self saveURL:panel.URL error:&error];
-    if (!success) [self showError:error];
+    if (!success && error) [self showError:error];
     return success;
 }
 - (BOOL)save {
     if (!self.fileURL) return [self chooseSaveAs];
     NSError *error = nil;
     BOOL success = [self saveURL:self.fileURL error:&error];
-    if (!success) [self showError:error];
+    if (!success && error) [self showError:error];
     return success;
 }
 - (void)saveDocument:(id)sender { [self save]; }
@@ -909,6 +912,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     } else { if(error)*error=LWError([NSString stringWithFormat:@"LeanWrite cannot open %@ files. %@It opens LeanWrite, RTF, ODT, DOCX, Pages and TXT documents.",ext.length?[@"." stringByAppendingString:ext]:@"these",[ext isEqual:@"numbers"]?@"Numbers is a spreadsheet format. ":@""]);return NO; }
     if(!opened)return NO;
     self.fileURL=url;self.state=opened;self.importedInterchange=converted;
+    self.fileDigest=LWFileDigest(url);
     [self applyState];
     if (!self.smokeMode && !self.application.smokeMode) [self.application noteRecentURL:url];
     return YES;
