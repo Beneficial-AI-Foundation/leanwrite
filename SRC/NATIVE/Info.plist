@@ -116,11 +116,11 @@
 	<key>CFBundleShortVersionString</key>
 	<string>0.4.1</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<!-- The name this release is published under. The About boxes show it on macOS, Linux and
 	     Windows. Set it, and raise CFBundleVersion by one, for every release. -->
 	<key>LWReleaseName</key>
-	<string>0.4.1</string>
+	<string>0.4.1-poc.6</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSHighResolutionCapable</key>
