@@ -46,7 +46,7 @@ def commit_preserves_saved : Prop :=
     (e.commit s).fontCatalog = e.fontCatalog
 
 /--PRIMARY SPEC
-A commit that does not change persistent content leaves both history stacks unchanged.
+When both the document and its snapshotExtras value are unchanged, committing preserves undo and redo history.
 -/
 def unchanged_commit_history : Prop :=
   ∀ (e : Editor) (s : Snapshot)
@@ -98,5 +98,12 @@ If the metadata serialization is nonempty, marking saved clears the dirty flag. 
 def markSaved_clean : Prop :=
   ∀ (e : Editor) (_h : (snapshotExtras e.now).isEmpty = false),
     e.markSaved.dirty = false
+
+/--PRIMARY SPEC
+Marking an editor saved records its current content and clears the unsaved-changes flag.
+-/
+def markSaved_clears_dirty : Prop :=
+  ∀ (e : Editor), e.markSaved.saved = e.now.doc ∧
+    e.markSaved.savedExtras = snapshotExtras e.now ∧ e.markSaved.dirty = false
 
 end LeanWrite.Spec

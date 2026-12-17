@@ -45,6 +45,21 @@ theorem select_spec : Spec.select_spec := by
   cases h
   simp_all
 
+theorem select_caret_typing : Spec.select_caret_typing := by
+  intro e next a h
+  unfold Editor.select checkRange at h
+  split at h <;> simp_all
+  obtain ⟨ha, rfl⟩ := h
+  refine ⟨?_, ?_, ?_⟩
+  · intro hEmpty
+    simp [hEmpty]
+  · intro hStart hNonempty
+    subst a
+    simp [hNonempty]
+  · intro hPos
+    have hPrev : a - 1 < e.now.doc.size := by omega
+    exact ⟨hPrev, by simp [hPos, hPrev]⟩
+
 theorem select_indices_safe : Spec.select_indices_safe := by
   unfold Spec.select_indices_safe
   intro e a b h
@@ -167,6 +182,10 @@ theorem restyle_characters : Spec.restyle_characters := by
   intro d f
   simp [plainText, List.map_map, Function.comp_def]
 
+theorem copyParagraph_copies_settings : Spec.copyParagraph_copies_settings := by
+  intro target source
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 theorem copyParagraph_preserves_inline : Spec.copyParagraph_preserves_inline := by
   unfold Spec.copyParagraph_preserves_inline
   intro target source
@@ -176,6 +195,10 @@ theorem copyParagraph_idempotent : Spec.copyParagraph_idempotent := by
   unfold Spec.copyParagraph_idempotent
   intro target source
   exact rfl
+
+theorem setStyle_updates_only_flag : Spec.setStyle_updates_only_flag := by
+  intro s value
+  exact ⟨rfl, rfl, rfl⟩
 
 theorem setStyle_value : Spec.setStyle_value := by
   unfold Spec.setStyle_value
@@ -243,6 +266,13 @@ deriving instance LawfulBEq for Glyph
 
 -- Json.compress is partial/opaque in the pinned Lean library. Its nonempty
 -- output is an explicit hypothesis, not an invented serialization axiom.
+theorem markSaved_clears_dirty : Spec.markSaved_clears_dirty := by
+  intro e
+  refine ⟨rfl, rfl, ?_⟩
+  have nonempty : (snapshotExtras e.now).isEmpty = false := by
+    simp [snapshotExtras]
+  simp [Editor.dirty, Editor.markSaved, nonempty]
+
 theorem markSaved_clean : Spec.markSaved_clean := by
   unfold Spec.markSaved_clean
   intro e h
@@ -292,6 +322,30 @@ private theorem replaceRich_result (e next : Editor) (a b : Nat) (added : Docume
             subst next <;>
             simp [commit_snapshot_eq, bounds.1, bounds.2, Nat.le_of_not_gt hs]
 
+theorem replaceRich_succeeds : Spec.replaceRich_succeeds := by
+  intro e a b added ordered inside cap annotations revisions
+  have checked := (checkRange_iff e.now.doc a b).mpr ⟨ordered, inside⟩
+  have marks : (e.now.tracking && e.now.annotations.any
+      (fun m => a < m.last && b > m.first)) = false := by
+    rw [Bool.and_eq_false_iff]
+    cases h : e.now.tracking
+    · exact Or.inl rfl
+    · right
+      rw [Array.any_eq_false']
+      intro m hm
+      have allowed := annotations h m hm
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      omega
+  have changes : (e.now.revisions.any (fun r =>
+      (a < r.last && b > r.first) || (a == b && r.first < a && a < r.last) ||
+        (r.first == r.last && a ≤ r.first && r.first ≤ b))) = false := by
+    rw [Array.any_eq_false']
+    intro r hr
+    simpa only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, and_assoc, or_assoc] using
+      revisions r hr
+  simp [Editor.replaceRich, checked, Nat.not_lt_of_ge cap, marks, changes]
+  split <;> exact ⟨_, rfl⟩
+
 theorem replaceRich_size_and_caret : Spec.replaceRich_size_and_caret := by
   unfold Spec.replaceRich_size_and_caret
   intro e next a b added h
@@ -310,6 +364,24 @@ theorem replaceRich_characters : Spec.replaceRich_characters := by
   rw [hd, normalizeParagraphs_characters]
   simp [List.map_append]
   exact List.take_of_length_le (by simp)
+
+theorem handle_replace_result : Spec.handle_replace_result := by
+  intro e next request a b input op first last text ordinary validText
+  dsimp only
+  intro rich validated
+  obtain ⟨ordered, inside, _, _, cursorFirst, cursorLast⟩ := replaceRich_result e next a b _ rich
+  have checked := (checkRange_iff e.now.doc a b).mpr ⟨ordered, inside⟩
+  have noList : (normalizeNewlines input == "\n" && a == b &&
+      (a == e.now.doc.size || e.now.doc[a]!.char == '\n')) = false := by
+    rcases ordinary with separated | different
+    · simp [separated]
+    · simp [different]
+  have replacement : e.replace a b input = .ok next := by
+    simp only [Editor.replace, checked, except_bind_ok, validText, noList,
+      Bool.false_eq_true, ite_false]
+    exact rich
+  refine ⟨?_, cursorFirst, cursorLast, replaceRich_characters e next a b _ rich⟩
+  simp only [handle, op, first, last, text, except_bind_ok, replacement, validated, except_pure]
 
 theorem main_uses_dispatch : Spec.main_uses_dispatch := by
   unfold Spec.main_uses_dispatch
@@ -352,6 +424,19 @@ theorem format_characters : Spec.format_characters := by
         exact List.take_append_drop _ _
   · simp at h
 
+theorem format_updates_selected_styles : Spec.format_updates_selected_styles := by
+  intro e next kind h
+  unfold Editor.format at h
+  split at h
+  · cases hr : checkRange e.now.doc e.now.first e.now.last with
+    | error msg => simp [hr] at h
+    | ok u =>
+      cases u
+      simp only [hr, except_bind_ok, except_pure, beq_iff_eq] at h
+      split at h <;> rename_i hs <;> simp only [Except.ok.injEq] at h <;>
+        subst next <;> simp [hs, commit_snapshot_eq]
+  · simp at h
+
 theorem format_plainText_and_size : Spec.format_plainText_and_size := by
   unfold Spec.format_plainText_and_size
   intro e next kind h
@@ -359,6 +444,30 @@ theorem format_plainText_and_size : Spec.format_plainText_and_size := by
   constructor
   · exact congrArg String.ofList hc
   · have := congrArg List.length hc; simpa using this
+
+private theorem guarded_ok (p : Prop) [Decidable p] (next : Except String Unit)
+    (message : String) :
+    (if p then next else .error message) = .ok () ↔ p ∧ next = .ok () := by
+  by_cases h : p <;> simp [h]
+
+private theorem guarded_ok_fail (p : Prop) [Decidable p] (next : Except String Unit)
+    (message : String) :
+    (if p then .error message else next) = .ok () ↔ ¬p ∧ next = .ok () := by
+  by_cases h : p <;> simp [h]
+
+private theorem checked_ok (first next : Except String Unit) :
+    (first >>= fun _ => next) = .ok () ↔ first = .ok () ∧ next = .ok () := by
+  cases first with
+  | error message => simp
+  | ok u => cases u; simp
+
+theorem validatePage_iff : Spec.validatePage_iff := by
+  intro p
+  unfold validatePage
+  simp only [except_throw, except_bind_error, guarded_ok, guarded_ok_fail, checked_ok,
+    Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true]
+  rw [checkText_iff p.header, checkText_iff p.footer]
+  cases p.header.isEmpty <;> cases p.footer.isEmpty <;> cases p.numbers <;> simp <;> grind
 
 theorem validatePage_dimensions : Spec.validatePage_dimensions := by
   unfold Spec.validatePage_dimensions
@@ -501,6 +610,17 @@ theorem applyNamedStyle_plainText_and_size : Spec.applyNamedStyle_plainText_and_
   · simpa [plainText] using congrArg (fun d => String.ofList d.toList) hc
   · simpa using congrArg Array.size hc
 
+set_option maxHeartbeats 800000 in
+theorem validateAnnotation_iff : Spec.validateAnnotation_iff := by
+  intro doc m
+  have range := checkRange_iff doc m.first m.last
+  have text := checkText_iff m.text
+  unfold validateAnnotation
+  simp only [except_throw, except_bind_error, except_pure, guarded_ok, guarded_ok_fail,
+    checked_ok, range, text]
+  simp only [List.contains_iff_mem, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, beq_iff_eq]
+  grind
+
 theorem validateAnnotation_range : Spec.validateAnnotation_range := by
   unfold Spec.validateAnnotation_range
   intro d m h
@@ -523,6 +643,44 @@ theorem mergeRecord_requires_resolved_tracking : Spec.mergeRecord_requires_resol
   · exact hb
   · have bad : (s.revisions.isEmpty && !s.tracking) = false := by simpa using hb
     simp [mergeRecord, bad] at h
+
+theorem moveAnnotations_empty_edit : Spec.moveAnnotations_empty_edit := by
+  intro marks a ordered
+  unfold moveAnnotations
+  rw [← Array.toList_inj, Array.toList_filterMap]
+  have valid : ∀ m ∈ marks.toList, m.first ≤ m.last :=
+    fun m hm => ordered m (by simpa using hm)
+  clear ordered
+  generalize marks.toList = entries at valid ⊢
+  induction entries with
+  | nil => rfl
+  | cons m rest ih =>
+    have first := moveBoundary_empty_edit m.first a
+    have last := moveBoundary_empty_edit m.last a
+    have here := valid m (by simp)
+    have tail := ih (fun x hx => valid x (by simp [hx]))
+    simp only [List.filterMap_cons]
+    rw [tail]
+    simp [first, last, Nat.max_eq_right here]
+
+theorem moveAnnotations_survivors : Spec.moveAnnotations_survivors := by
+  intro marks a b n out
+  simp only [moveAnnotations, Array.mem_filterMap, Bool.and_eq_true, decide_eq_true_eq,
+    beq_iff_eq, and_assoc]
+  apply exists_congr
+  intro m
+  have sameGuard (m : Annotation) :
+      (a < b ∧ a ≤ m.first ∧
+        (if m.first = m.last then decide (m.first < b) else decide (m.last ≤ b)) = true) ↔
+      (a < b ∧ a ≤ m.first ∧
+        ((m.first = m.last ∧ m.first < b) ∨ (m.first ≠ m.last ∧ m.last ≤ b))) := by
+    by_cases point : m.first = m.last <;> simp [point]
+  simp only [sameGuard]
+  by_cases deleted : a < b ∧ a ≤ m.first ∧
+      ((m.first = m.last ∧ m.first < b) ∨ (m.first ≠ m.last ∧ m.last ≤ b))
+  · simp [deleted]
+  · simp only [deleted, ite_false, Option.some.injEq, not_false_eq_true, true_and]
+    exact and_congr_right (fun _ => eq_comm)
 
 theorem moveAnnotations_count : Spec.moveAnnotations_count := by
   unfold Spec.moveAnnotations_count
@@ -576,6 +734,36 @@ theorem commit_total_history_bound : Spec.commit_total_history_bound := by
   split <;> simp_all <;> omega
 
 /-! Stronger-guarantee investigation: explicit limits and Unicode codec results. -/
+set_option maxHeartbeats 600000 in
+theorem nativeFile_roundtrip_unstructured : Spec.nativeFile_roundtrip_unstructured := by
+  intro doc hRtf hSize
+  have hf : (nativeFile {doc}).getObjValAs? String "format" = .ok "LeanWrite" := rfl
+  have hv : (nativeFile {doc}).getObjValAs? Nat "version" = .ok 1 := rfl
+  have hr : (nativeFile {doc}).getObjValAs? String "rtf" = .ok (Rtf.write doc) := rfl
+  have hp : (nativeFile {doc}).getObjValAs? PageSettings "page" = .ok {} := rfl
+  have ha : (nativeFile {doc}).getObjValAs? (Array Annotation) "annotations" = .ok #[] := by
+    have h : (nativeFile {doc}).getObjVal? "annotations" = .ok (.arr #[]) := by
+      simp only [nativeFile, Lean.toJson, Lean.Array.toJson, Array.map_empty]
+      rfl
+    simp only [Lean.Json.getObjValAs?, Lean.Json.getObjValD, h, Except.toOption, Option.getD]
+    change (#[] : Array Lean.Json).mapM (Lean.fromJson? (α := Annotation)) = .ok #[]
+    simp
+  have hs : (nativeFile {doc}).getObjValAs? (Array NamedStyle) "styles" = .ok #[] := by
+    have h : (nativeFile {doc}).getObjVal? "styles" = .ok (.arr #[]) := by
+      simp only [nativeFile, Lean.toJson, Lean.Array.toJson, Array.map_empty]
+      rfl
+    simp only [Lean.Json.getObjValAs?, Lean.Json.getObjValD, h, Except.toOption, Option.getD]
+    change (#[] : Array Lean.Json).mapM (Lean.fromJson? (α := NamedStyle)) = .ok #[]
+    simp
+  have ht : (nativeFile {doc}).getObjValAs? Bool "tracking" = .ok false := rfl
+  have hn : (nativeFile {doc}).getObjValAs? Nat "nextId" = .ok 1 := rfl
+  have he : (nativeFile {doc}).getObjVal? "revisions" = .ok (.arr #[]) := by
+    simp only [nativeFile, Lean.toJson, Lean.Array.toJson, Array.map_empty]
+    rfl
+  have hPage : validatePage {} = .ok () := rfl
+  simp [readNative, hf, hv, hr, hp, ha, hs, ht, hn, he, hPage, hRtf,
+    Nat.not_lt_of_ge hSize, bind, Except.bind, Lean.Json.getArr?]
+
 -- Any two choices of the current selection encode identically.
 theorem nativeFile_omits_selection : Spec.nativeFile_omits_selection := by
   unfold Spec.nativeFile_omits_selection

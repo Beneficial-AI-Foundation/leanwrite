@@ -56,4 +56,25 @@ def accepted_command_uses_next : Prop :=
     (k : Lean.Json → Editor → IO α),
     dispatchReply e (.ok (next, reply)) k = k reply next
 
+/--PRIMARY SPEC
+An ordinary JSON replacement returns the expected characters and cursor when the edit and the resulting document pass their respective checks. The single-newline insertion case can continue or end a list and has separate behavior.
+-/
+def handle_replace_result : Prop :=
+  ∀ (e next : Editor) (request : Lean.Json) (a b : Nat) (input : String),
+    request.getObjValAs? String "op" = .ok "replace" →
+    request.getObjValAs? Nat "first" = .ok a →
+    request.getObjValAs? Nat "last" = .ok b →
+    request.getObjValAs? String "text" = .ok input →
+    (a ≠ b ∨ normalizeNewlines input ≠ "\n") →
+    checkText (normalizeNewlines input) = .ok () →
+    let added := textDocument (normalizeNewlines input) e.now.typing
+    e.replaceRich a b added = .ok next →
+    validateCommandResult e next = .ok () →
+    let cursor := a + added.size
+    handle e request = .ok (next, response next) ∧
+    next.now.first = cursor ∧ next.now.last = cursor ∧
+    next.now.doc.toList.map (·.char) =
+      (e.now.doc.toList.take a).map (·.char) ++ added.toList.map (·.char) ++
+        (e.now.doc.toList.drop b).map (·.char)
+
 end LeanWrite.Spec

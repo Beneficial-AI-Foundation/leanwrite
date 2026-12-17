@@ -22,4 +22,14 @@ def checkRange_rejects : Prop :=
     (_h : ¬ (a ≤ b ∧ b ≤ d.size)),
     checkRange d a b = .error "Selection is outside the document."
 
+/--SECONDARY SPEC
+A successful replacement produces exactly the untouched prefix, inserted characters and untouched suffix, in that order.
+-/
+def replaceRich_characters : Prop :=
+  ∀ (e next : Editor) (a b : Nat) (added : Document)
+    (_h : e.replaceRich a b added = .ok next),
+    next.now.doc.toList.map (·.char) =
+      (e.now.doc.toList.take a).map (·.char) ++ added.toList.map (·.char) ++
+      (e.now.doc.toList.drop b).map (·.char)
+
 end LeanWrite.Spec

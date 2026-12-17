@@ -2,6 +2,8 @@
 
 日期：2026-12-11。对象：[specification-review.md](specification-review.md) 及其证据文件 [specification-review-witnesses.lean.txt](specification-review-witnesses.lean.txt)。
 
+2026-12-17 的实现与证明进度见[规格审查处理状态](specification-review.md#2026-12-17-分支处理状态)。
+
 ## 结论
 
 同意原审查的主结论和 R1–R5 的发现。原审查在五处偏宽松，见下文 C1–C5。这五处都是规格覆盖或描述措辞的问题，不是已确认的生产缺陷。
@@ -16,7 +18,7 @@
 | 证据文件 `tmp/spec-review/WeaknessAudit.lean` | 与 `specification-review-witnesses.lean.txt` 逐字节相同；在 warnings as errors 下通过 Lean，无 `sorryAx` |
 | 25 个替代命题（19 PRIMARY、6 SECONDARY） | 逐条对照原规格阅读：只替换了被审查的操作，量词、假设、结论未变 |
 | 逐项索引表 | 71 行，与规格文件一致 |
-| C1–C5 的补充检查 | 文末列出的 3 个 Lean 检查通过，文件放在仓库之外 |
+| 补充检查 | 文末列出的 C2 和 C4 检查通过，文件放在仓库之外 |
 
 以上是证明检查和审查实验，不是应用测试。没有运行应用测试或 GUI 测试。没有修改生产 CODE/SPEC/PROOF、catalog 或依赖图。和原审查一样，没有比较本地源码与证书快照的逐字节一致性。
 
@@ -196,9 +198,9 @@ def AfterR5 : Prop :=
 |---|---|
 | C1 派发 | 保留派发规格，为实际的 `handle` 调用增加命令结果规格，见 R5。 |
 | C2 校验器 | 把“接受后满足部分限制”补为“接受当且仅当满足全部规则”。例如页面除了尺寸和正文区域，还要满足页眉、页脚、页码和文本检查。批注除位置外也要满足类型和字段限制。 |
-| C3 强调样式 | 只针对 `bold`、`italic`、`underline` 陈述“请求的布尔值确实写入，其他字段保持”。在命令层另外陈述未知样式名会被拒绝。 |
+| C3 强调样式 | 对 `bold`、`italic`、`underline` 增加一条规格。指定字段按请求设置，其余字段保持原样。 |
 | C4 历史 | 将说明改为“文档和 `snapshotExtras` 未变时，`commit` 保留撤销和重做历史”。这对应现有假设。 |
-| C5 选择 | 对合法选区直接陈述 `select` 会成功并更新选区。若起点在文档内，后续输入样式取自起点字符。若在非空文档末尾，取自前一个字符。空文档保留原输入样式。证明中用带界下标描述被读取的字符。 |
+| C5 选择 | 已实现并证明折叠选区的输入样式规则：光标前有字符时继承前一字符，非空文档开头继承首字符，空文档保留原输入样式。 |
 
 以下 Lean 伪代码展示建议的命题。辅助谓词表示需要单独定义的规则，证明留待实现时补上。
 
@@ -254,38 +256,17 @@ def validateAnnotation_iff : Prop :=
 
 `TextOK` 使用 `checkText_iff` 右侧的字符规则。`SupportedAnnotationKind` 列出允许的类型，`AnnotationKindRules` 写出标题、链接、图片和表格的额外限制。批注总数和书签唯一性属于 `Editor.annotate` 的规则。这两条 `↔` 同时要求接受的输入合规和合规的输入被接受。
 
-#### C3 将强调样式规格限定到受支持的名字
+#### C3 设置样式时只改指定字段
 
 ```lean
-inductive Emphasis where
-  | bold | italic | underline
-
-def Emphasis.name : Emphasis → String
-  | .bold => "bold"
-  | .italic => "italic"
-  | .underline => "underline"
-
-def expectedStyle (s : Style) (flag : Emphasis) (v : Bool) : Style :=
-  match flag with
-  | .bold      => { s with bold := v }
-  | .italic    => { s with italic := v }
-  | .underline => { s with underline := v }
-
 def setStyle_updates_only_flag : Prop :=
-  ∀ (s : Style) (flag : Emphasis) (v : Bool),
-    setStyle s flag.name v = expectedStyle s flag v
-
-def setStyle_supported_idempotent : Prop :=
-  ∀ (s : Style) (flag : Emphasis) (v : Bool),
-    setStyle (setStyle s flag.name v) flag.name v = setStyle s flag.name v
-
-def format_rejects_unknown : Prop :=
-  ∀ (e : Editor) (kind : String),
-    (¬ ∃ flag : Emphasis, flag.name = kind) →
-    e.format kind = .error "Unknown formatting command."
+  ∀ (s : Style) (v : Bool),
+    setStyle s "bold" v = { s with bold := v } ∧
+    setStyle s "italic" v = { s with italic := v } ∧
+    setStyle s "underline" v = { s with underline := v }
 ```
 
-比较整个 `Style`，可以同时约束目标字段和其余字段。`format` 对合法名字执行切换。这里的布尔值赋值规格针对内部辅助函数 `setStyle`。
+比较整个 `Style`。例如，设置加粗时，得到的样式必须等于只更新了 `bold` 字段的原样式，所以斜体、下划线和颜色等其他字段都保持原样。
 
 #### C4 让历史规格的文字对应实际前提
 
@@ -298,37 +279,28 @@ def unchanged_commit_history : Prop :=
     (e.commit s).past = e.past ∧ (e.commit s).future = e.future
 ```
 
-#### C5 直接约束选区命令所用的输入样式
+#### C5 折叠选区的输入样式
 
-```lean
-def expectedTyping (e : Editor) (a : Nat)
-    (ha : a ≤ e.now.doc.size) : Style :=
-  if h : a < e.now.doc.size then
-    (e.now.doc[a]'h).style
-  else if hPos : 0 < a then
-    have hPrev : a - 1 < e.now.doc.size := by omega
-    (e.now.doc[a - 1]'hPrev).style
-  else
-    e.now.typing
-
-def select_updates_range_and_typing : Prop :=
-  ∀ (e : Editor) (a b : Nat) (hab : a ≤ b) (hb : b ≤ e.now.doc.size),
-    ∃ next, e.select a b = .ok next ∧
-      next.now.first = a ∧ next.now.last = b ∧
-      next.now.typing = expectedTyping e a (Nat.le_trans hab hb)
-```
-
-这条命题补足 `select_spec` 中的样式来源，并沿用 `select_succeeds_iff` 的合法范围。起点在正文内就读当前位置，位于非空文档末尾就读前一个字符，空文档沿用原输入样式。若要让实现本身也携带越界检查的证明，可将 `Editor.select` 的两处 `doc[i]!` 换成同样的带界读取，复用范围检查来取得上界。
+[`select_caret_typing`](../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean)
+规定 `select a a` 成功后的输入样式。光标前有字符时继承前一字符的样式，处于非空文档开头时继承首字符的样式，空文档保留原输入样式。这里采用左侧继承规则，取代原先沿用光标右侧字符的提案。`Editor.select` 使用带界读取，`select_succeeds_iff` 和 `select_spec` 继续覆盖成功条件和端点。
 
 ## 原审查偏宽松的五处
 
-### C1 R5 说得太轻：三条协议规格不约束任何命令行为
+### C1 命令结果是怎么算出来的，仍需单独验证
 
-位置：`SPECS_FOR_HUMAN/Correctness/Protocol.lean:24,44,54`。
+**R5 是什么？** R5 是[原审查的第 5 项发现](specification-review.md)。从应用收到一条命令，到用户看到结果，R5 检查现有规格覆盖了哪一步。
 
-`rejected_command_preserves_state` 和 `accepted_command_uses_next` 只谈 `dispatchReply`，而 `dispatchReply` 是规格文件自己定义的辅助函数。两条命题都没有出现 `handle`，证明是 `rfl`（前者先 `subst`）。`main_uses_dispatch` 的证明也是 `rfl`，它只是把 `main` 的源码重写了一遍。
+例如，用户在「甲乙丙」里把「乙」换成「丁」。对这条合法请求，`handle` 应该算出「甲丁丙」，把光标放在「丁」后面，并生成成功回复。接着，程序要把这份回复发出去，把算出的编辑器状态交给下一轮。
 
-所以把 `handle` 换成任何函数，后两条命题都不受影响；原审查说“没有为此构造整套替代运行时”，其实不需要构造。索引表里“派发关系正确”这个说法成立，但容易让读者以为它们对生产行为有约束。
+- `accepted_command_uses_next` 从一个已经给定的成功结果出发。它证明 `dispatchReply` 会转交其中的回复和新状态。
+- `rejected_command_preserves_state` 从一个已经给定的错误结果出发。它证明 `dispatchReply` 会生成错误回复，把原来的编辑器状态交给下一轮。
+- `main_uses_dispatch` 把上述规则和实际入口连起来。它证明 `main` 使用这套流程来处理命令结果。流程中的 `handle` 调用仍是同一个函数，等式没有规定它该算出什么。
+
+**问题出在哪里？** 假如 `handle` 错把「乙」换成了「戊」，还回复成功，派发仍会正确地把「甲戊丙」和成功回复传出去。前两条命题仍然成立，因为它们接受任意给定的成功结果或错误结果。只改 `handle` 的实现，入口和模型也仍会调用同一个 `handle`。由此可以直接看出规格的范围，无需搭建一个替代运行时。
+
+R5 已指出这个缺口。C1 强调的是，索引里的“派发关系正确”容易被读成“替换命令的结果正确”。三条证明确立了结果怎样传递。要保证例子里的替换算对，还需要直接规定 `handle` 对这条合法请求应返回成功，所得文字应为「甲丁丙」，光标应在「丁」后面。上面的 C1 伪代码给出了这种规格。
+
+三条规格在 `SPECS_FOR_HUMAN/Correctness/Protocol.lean:24,44,54`。三条证明都归结为 `rfl`，错误分支先用 `subst` 代入给定结果。这证明相应流程按定义展开后一致。
 
 ### C2 标准不一致：两个验证器规格和 R4 同形，却标为“范围清楚”
 
@@ -338,13 +310,11 @@ def select_updates_range_and_typing : Prop :=
 
 建议把这两条归入 R4，或者在 R4 里说明为什么区别对待。补强方向：给出接受条件的双向刻画，像 `checkText_iff` 和 `select_succeeds_iff` 那样。
 
-### C3 `setStyle_value` / `setStyle_idempotent` 对所有字符串量化
+### C3 两条现有规格未保证其他样式字段保持原样
 
 位置：`Correctness/Formatting.lean:78,85`。
 
-`kind` 是任意 `String`。实现里未知的 kind 一律落到 underline 分支，已检查 `setStyle {} "garbage" true` 会把 underline 设为 true。生产入口 `Editor.format` 会先拒绝未知 kind，所以这不是产品缺陷。但描述写的是“an emphasis flag”，没有提到这个兜底行为；规格等于把它一并认可了。
-
-建议：把 `kind` 限定在 `bold`/`italic`/`underline`，或者在描述里写明未知 kind 的行为。
+`setStyle_value` 要求读回设置的值，`setStyle_idempotent` 要求重复设置同一个值时结果相同。一个总是顺手清除颜色的实现仍可以满足这两条规格。建议补上上面的整份样式相等条件，保证只写指定字段。
 
 ### C4 `unchanged_commit_history` 的描述比陈述宽
 
@@ -358,15 +328,15 @@ def select_updates_range_and_typing : Prop :=
 
 位置：`Stability/Editing.lean:13`。
 
-结论是由范围检查推出的纯算术事实，证明是 `checkRange_iff` 加 `omega`。命题里没有出现 `select`，也没有证明 `select` 中的 `doc[a]!` 不会触发越界。原审查标“范围清楚”可以接受，但读者不应把它理解为对 `select` 实现的索引安全证明。
+结论是由范围检查推出的纯算术事实，证明是 `checkRange_iff` 加 `omega`。命题里没有出现 `select`。现在 `Editor.select` 的数组读取本身带有下标界限证明。
 
 ## 建议的后续顺序
 
 1. R1：先证明文字的保存/重开往返，再扩展到样式和元数据。
 2. R3：空编辑保持整个批注数组，然后是删除条件的双向刻画。
-3. R2：选区内样式生效、选区外样式保持。
+3. R2 加 C3：选区内样式生效、选区外样式保持，并保证设置一个样式字段时保留其他字段。
 4. R4 加 C2：替换的成功条件；验证器的双向刻画。
-5. C1、C3、C4、C5：主要是描述修改，工作量小。
+5. C1、C4：补命令结果规格，修正历史规格的说明。C5 的折叠选区输入样式规格和证明已完成。
 
 ## 补充检查的 Lean 代码
 
@@ -375,9 +345,6 @@ def select_updates_range_and_typing : Prop :=
 ```lean
 import LeanWriteProof
 open LeanWrite
-
--- C3：未知 kind 落到 underline
-example : (setStyle {} "garbage" true).underline = true := by decide
 
 -- C4：extras 相同，native 文件不同。输出 (true, false)
 #eval (snapshotExtras {nextId := 7} == snapshotExtras {},

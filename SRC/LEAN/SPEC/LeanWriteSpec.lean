@@ -3,6 +3,7 @@ import LeanWriteSpec.SECONDARY_SPECS.Editing
 import LeanWriteSpec.SECONDARY_SPECS.Formatting
 import LeanWriteSpec.SECONDARY_SPECS.History
 import LeanWriteSpec.SECONDARY_SPECS.Serialization
+import LeanWriteSpec.SECONDARY_SPECS.Validation
 import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Anchors
 import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Editing
 import LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Formatting

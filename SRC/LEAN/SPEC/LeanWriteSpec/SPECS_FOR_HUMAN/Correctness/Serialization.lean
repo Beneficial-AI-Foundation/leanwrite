@@ -33,4 +33,12 @@ def no_full_snapshot_decoder : Prop :=
     ∀ (s : Snapshot), (s.first ≤ s.last ∧ s.last ≤ s.doc.size) →
       decode (nativeFile s) = .ok s
 
+/--PRIMARY SPEC
+A document with default metadata reopens unchanged in the native format if its RTF round trip succeeds and the native size is within 10 MB.
+-/
+def nativeFile_roundtrip_unstructured : Prop :=
+  ∀ (doc : Document), Rtf.read (Rtf.write doc) = .ok doc →
+    (nativeFile {doc}).compress.utf8ByteSize ≤ 10000000 →
+    readNative (nativeFile {doc}) = .ok {doc}
+
 end LeanWrite.Spec

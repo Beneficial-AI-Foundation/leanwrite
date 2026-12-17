@@ -1,138 +1,33 @@
 \documentclass[11pt,letterpaper]{article}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,microtype,booktabs,tabularx,array}
+\usepackage{lmodern,microtype}
 \usepackage[margin=0.85in]{geometry}
-\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{7pt}
-\setlength{\emergencystretch}{1em}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite specification review}\par
-{\large Revised findings based on \path{review_result.pdf}}\par
-10 December 2026
+{\LARGE\bfseries Specification review branch}\par
+17 December 2026
 
-\textbf{Conclusion.} The source review reports successful machine checking
-of 71 statements (58 primary, 13 secondary) with the pinned Lean
-4.35.0-rc3 toolchain. The public proofs depend only on
-\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
-The retained findings concern persistent-content round-trip coverage, native
-adapter effects, and an explicit serializer hypothesis. They do not establish
-observed implementation defects. The page-validation specification is accepted
-as conforming to the page rules and is not a retained finding.
+The local branch \path{spec-review-20261217} incorporates \path{origin/main}
+at \path{c2b0403} and the existing local review commits. Its worktree is
+\path{/tmp/leanwrite-spec-review-20261217}. The branch tracks \path{origin/main}.
+The original worktree retains its pending changes.
 
-\textbf{Evidence convention.} Build, audit, and machine-checking results below
-are reported by the source PDF; they were not rerun for this document revision.
-Logical arguments and hypothetical substitutions are identified separately.
-Original finding IDs and severity labels are retained for traceability.
+The review adds checked guarantees for emphasis, transfer of paragraph settings,
+annotation survival and empty edits, rich replacement acceptance, ordinary
+JSON replacement results, page and annotation validation, and the saved-state
+flag. The branch includes the caret typing rule and aligns the history description
+with its hypotheses. The native round-trip proof covers default metadata under
+the RTF round-trip and native size premises. Tests exercise a native file with
+metadata and a multi-record mail merge.
 
-\section*{Retained findings}
-\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
-\toprule
-ID & Severity & Finding\\
-\midrule
-F2 & High & No positive full-content native or RTF round-trip theorem on a defined valid domain.\\
-F3 & Medium & Protocol proofs do not constrain native file, clipboard, print, or resource effects.\\
-F4 & Low & \texttt{markSaved\_clean} requires an explicit serializer-nonemptiness hypothesis.\\
-\bottomrule
-\end{tabularx}
+The complete RTF and native-file round trip, paragraph normalization, arbitrary
+style patches, general mail-merge correctness and additional command results
+remain open. The itemized status is in \path{SRC/DOC/specification-review.md}.
 
-\subsection*{F2: persistent-content round trips}
-\textbf{Evidence from the source review.} The native serialization theorems
-establish that selection and typing style are omitted, and that complete
-snapshot recovery is impossible. The positive RTF theorem covers one
-supplementary Unicode character at the Unicode-unit decoder. No public theorem
-states that \texttt{readNative (nativeFile s)} or
-\texttt{Rtf.read (Rtf.write d)} preserves persistent document content on a
-defined valid domain.
-
-\textbf{Argument and limit.} A hypothetical native reader returning an empty
-snapshot would lose loaded content without contradicting these local
-serialization theorems. This is a coverage argument; the repository was not
-mutated and no such production behavior was observed. Finite integration
-checks exist, and omission of transient selection and typing state is
-intentional. Those omissions are not defects.
-
-\textbf{Retained conclusion.} The existing proofs do not establish a positive
-universal persistent-content round trip. Define the valid input domain and
-persistent projection, then prove a bounded round trip if that assurance is
-required. Do not demand recovery of intentionally transient fields.
-
-\subsection*{F3: native adapter and effect boundaries}
-\textbf{Evidence from the source review.} The catalog has zero Security
-primary specifications. \texttt{main\_uses\_dispatch} equates the entry point
-with a dispatch loop; the other protocol statements describe passing the
-previous or next editor state to a continuation.
-
-\textbf{Argument and limit.} These statements do not constrain native file
-writes, clipboard access, printing, OS failure, or resource exhaustion. The
-guide already limits the proofs to Lean source semantics. Zero Security
-specifications does not itself demonstrate insecure behavior.
-
-\textbf{Retained conclusion.} Whole-application effects remain outside the
-proved contracts. Where required by the product specification, define native
-adapter and failure-effect contracts separately. No false local theorem or
-observed security defect is established by this finding.
-
-\subsection*{F4: serializer nonemptiness in the saved-state theorem}
-\textbf{Evidence from the source review.} \texttt{markSaved\_clean} assumes
-\texttt{(snapshotExtras e.now).isEmpty = false}. The hypothesis is explicit;
-the source review explains that library \texttt{Json.compress} is opaque to
-this proof.
-
-\textbf{Retained conclusion.} The theorem is conditional on an unproved
-serializer property. This is not evidence of an actual dirty-flag defect.
-A possible strengthening is to prove serializer nonemptiness or state the
-saved-baseline equality directly, while preserving the intended contract.
-
-\section*{Audit record and boundaries}
-\begin{enumerate}
-\item \textbf{Mechanical checks reported.}
-\texttt{bash SRC/TOOLS/lake.sh build LeanWriteSpec LeanWriteProof}
-completed with 31 jobs. \texttt{make test-proofs} passed four graph regression
-tests, freshly checked CODE/SPEC/PROOF with warnings as errors, checked all
-71 public theorems and their axioms, and independently verified the 28-edge
-graph and catalog. Evidence locations reported are \path{verification.json}
-and \path{tmp/proofs/audit.log}.
-\item \textbf{Source inspection reported.} The review found no active
-\texttt{sorry}, \texttt{admit}, user axiom, \texttt{unsafe}, \texttt{partial},
-\texttt{opaque}, \texttt{native\_decide}, or implementation override in project
-Lean declarations. It found no \texttt{autoImplicit} setting or section
-variable in specifications/proofs. These are source-audit results, not a
-whole-runtime safety proof.
-\item \textbf{Statement reading.} Editing and formatting statements constrain
-specified outputs; history statements constrain undo/redo and history counts;
-anchor statements use explicit range hypotheses; serialization statements cover
-selected units and intentional omissions; protocol statements cover dispatch
-transitions. The review did not unfold all helpers to kernel normal form or
-print every statement with \texttt{pp.all}.
-\item \textbf{Translation limits.} No original-language source or translation
-mapping was supplied to the review. No paired original-versus-Lean execution
-was possible. Selected index preconditions do not establish a global runtime
-access theorem.
-\item \textbf{Trust and scope.} The boundary includes the Lean kernel, allowed
-axioms, compiler/runtime for execution, native code, OS, and correspondence
-between propositions and intended behavior. Malformed-file handling, resource
-use, and native effects are not covered universally by these statements.
-\item \textbf{Incomplete checks.} The source review did not complete an
-exhaustive per-spec vacuity/mutant matrix, all cross-spec consistency checks,
-complete helper unfolding, whole-app security verification, or GUI validation.
-Passing proofs do not establish every unexamined contract or behavior.
-\end{enumerate}
-
-\section*{Remaining proof work proposed by the review}
-Prioritize a bounded persistent-content round trip, then any required native
-adapter effect contracts, and serializer nonemptiness. The review's candidate
-native text round-trip proposition was type-checked but not proved. It may be
-false for arbitrary snapshots or oversized files; a validated domain is needed
-before adoption. None of these proposals changes the user requirements.
-
-\textbf{Open scope questions from the source review.} Which file formats and
-persistent fields must round-trip exactly? If source-language translation
-fidelity is required, what is the original source and mapping? These questions
-define future proof scope and do not block this document revision.
-
-\textbf{Revision status.} Rebuilt \path{answers.pdf} and \path{LeanWrite.pdf}.
-Production implementation, formal specifications, proofs, catalog, and graph
-were not changed. The 71-statement proof inventory is preserved. This turn
-ran documentation compilation only; no new Lean audit, automated suite, or GUI
-test pass is claimed. The source \path{review_result.pdf} is unchanged.
+The Lean proof audit covers 83 statements and 37 dependency edges. The four
+graph regression tests, Lean unit tests, and Python integration, extended protocol,
+interchange and rename suites pass. The full macOS test target stops at
+\texttt{xcrun} on this Linux host. No GUI checks ran.
 \end{document}

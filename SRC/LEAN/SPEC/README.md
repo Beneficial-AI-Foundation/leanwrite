@@ -1,7 +1,7 @@
 # Specification index
 
-All **71 specifications and matching proofs** are preserved. The proof dependency
-graph classifies **58 PRIMARY roots** and **13 SECONDARY dependencies**.
+The **83 specifications and matching proofs** are organized by the proof dependency
+graph into **67 PRIMARY roots** and **16 SECONDARY dependencies**.
 
 [Open the graph](dependencies.svg) · [Graph explanation and full inventory](DEPENDENCIES.md) · [JSON with witness paths](dependencies.json)
 
@@ -20,18 +20,18 @@ mathematical necessity, or a judgment of human relevance. Twenty previously
 secondary specs are promoted because no other spec proof uses them.
 
 The four primary categories remain Security (0), Privacy (2), Stability (15) and
-Correctness (41). Their indexes preserve requested policies and open obligations.
-The original subject groups below retain all 71 statements:
+Correctness (50). Their indexes preserve requested policies and open obligations.
+The subject groups below contain all 83 statements:
 
 | Group | Primary | Secondary |
 | --- | ---: | ---: |
-| Editing | 10 | 2 |
-| History | 17 | 1 |
-| Formatting | 10 | 6 |
-| Anchors | 8 | 1 |
-| Validation | 5 | 0 |
-| Serialization | 5 | 3 |
-| Protocol | 3 | 0 |
+| Editing | 11 | 3 |
+| History | 18 | 1 |
+| Formatting | 13 | 6 |
+| Anchors | 9 | 2 |
+| Validation | 6 | 1 |
+| Serialization | 6 | 3 |
+| Protocol | 4 | 0 |
 
 All proposition names remain in `LeanWrite.Spec`; proof names remain in
 `LeanWrite.Proofs`. `import LeanWriteSpec` still imports the entire library.
@@ -53,7 +53,7 @@ make app
 values and types, and regenerates JSON, SVG, DOT and Markdown. It refuses catalog
 classification drift; if proof dependencies change, update classification,
 placement, markers and catalog dependencies together before regenerating.
-`make test-proofs` runs graph regression tests, freshly kernel-checks all 71
+`make test-proofs` runs graph regression tests, freshly kernel-checks all 83
 proofs, audits axioms and layers, independently re-extracts dependencies, and
 rejects stale classifications or graph artifacts. `verification.json` records
 source hashes and results; `tmp/proofs/audit.log` contains the transcript.

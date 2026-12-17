@@ -18,7 +18,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\color{Muted} 左栏为现有 \texttt{Spec.*} 命题。右栏为拟议规格或注释。}
+\fancyfoot[L]{\footnotesize\color{Muted} 左栏的 \texttt{Spec.*} 在源码中都用 \texttt{def \dots\ : Prop} 定义命题。左栏的 \texttt{theorem} 展示对应证明所证的命题。右栏为拟议规格或注释。}
 \fancyfoot[R]{\footnotesize\color{Muted}\thepage\ / \pageref*{LastPage}}
 \DefineVerbatimEnvironment{LeanCode}{Verbatim}{
  fontsize=\fontsize{8.8pt}{10.2pt}\selectfont,breaklines,breakanywhere,breaksymbolleft={},
@@ -138,26 +138,26 @@ theorem validateAnnotation_iff :
 \pdfbookmark[0]{C3 / R2 格式请求与样式字段}{C3}
 \pagetopic{C3 / R2}{格式请求与样式字段}
 \noindent\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Ink}{现有定理}
-现有定理保证设置后能读到请求值，以及连续设两次与设一次相同。
+\columnheading{Ink}{已有证明的规格}
+已有证明表明设置后能读到请求值，以及连续设两次与设一次相同。
 格式命令成功时保留纯文本和字数，下面以 \texttt{setInline} 为例。
 \sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean}{\nolinkurl{Correctness/Formatting.lean}}}
 \begin{LeanCode}
-theorem setStyle_value :
+def setStyle_value : Prop :=
   ∀ (s : Style) (kind : String) (v : Bool),
     styleValue (setStyle s kind v) kind = v
 
-theorem setStyle_idempotent :
+def setStyle_idempotent : Prop :=
   ∀ (s : Style) (kind : String) (v : Bool),
     setStyle (setStyle s kind v) kind v = setStyle s kind v
 
-theorem setInline_plainText_and_size :
+def setInline_plainText_and_size : Prop :=
   ∀ (e next : Editor) (patch : Lean.Json)
     (_h : e.setInline patch = .ok next),
     plainText next.now.doc = plainText e.now.doc ∧
     next.now.doc.size = e.now.doc.size
 
-theorem copyParagraph_preserves_inline :
+def copyParagraph_preserves_inline : Prop :=
   ∀ (target source : Style),
     let result := copyParagraph target source
     result.bold = target.bold ∧ result.italic = target.italic ∧
@@ -165,9 +165,12 @@ theorem copyParagraph_preserves_inline :
     result.size = target.size ∧ result.color = target.color ∧
     result.colorSpace = target.colorSpace
 \end{LeanCode}
+\texttt{setStyle s kind v} 在 \texttt{kind} 为 \texttt{bold} 或 \texttt{italic} 时设置对应字段，其余取值一律把 \texttt{underline} 设为 \texttt{v}。
+\par
+协议的 \texttt{setStyle} 命令把整个 JSON 请求传给 \texttt{setInline}。请求成功时，也会应用其中的 \texttt{font}、\texttt{size} 或 \texttt{color}。
 \end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Accent}{拟证明的定理}
-用同一字段更新规则比较单个样式、选区内每个字符和后续输入样式。选区外的字符样式要原样保留，只有光标时只更新输入样式。
+\columnheading{Accent}{拟议规格}
+\texttt{boldTruePatch} 表示样式字段只有 \texttt{"bold": true} 的请求。空选区仍须校验并更新输入样式。
 \sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
 \begin{LeanCode}
 theorem setStyle_updates_only_flag :
@@ -175,6 +178,11 @@ theorem setStyle_updates_only_flag :
     setStyle s "bold" v = { s with bold := v } ∧
     setStyle s "italic" v = { s with italic := v } ∧
     setStyle s "underline" v = { s with underline := v }
+
+def ValidBoldSelection (e : Editor) : Prop :=
+  e.now.first ≤ e.now.last ∧ e.now.last ≤ e.now.doc.size ∧
+  BoldReady e.now.typing ∧
+  (∀ i, e.now.first ≤ i → i < e.now.last → BoldReady (styleAt e i))
 
 theorem setInline_bold_result :
   ∀ e, ValidBoldSelection e →
@@ -194,9 +202,12 @@ theorem copyParagraph_result :
 theorem normalizeParagraphs_uniform :
   ∀ d, ParagraphFieldsUniform (normalizeParagraphs d)
 \end{LeanCode}
-\texttt{ValidBoldSelection} 涵盖合法选区及受影响样式的有效性，要求已有字体、颜色等字段符合规范形式。切换格式和应用命名样式也需规定生效范围与字段。段落命令按受影响的整段规定范围。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
+{\small\textbf{加粗前提}\quad
+\texttt{BoldReady} 要求字体名称已去掉首尾 ASCII 空白、长度为 1 至 128 且不含码点小于 32 的字符，字号为 1 至 200 磅，颜色为 \texttt{auto} 或 \texttt{\#} 加六位小写十六进制数字。色彩空间须为 \texttt{srgb} 或 \texttt{generic}，其中 \texttt{auto} 必须用 \texttt{srgb}。
+\texttt{inlinePatch} 即使只收到粗体字段，也会校验字号、修整字体、将颜色转为小写并重置 \texttt{auto} 的色彩空间。
+\texttt{setInline} 不调用 \texttt{checkRange}，所以范围约束显式列为前提。}\par
 {\small\textbf{例子}\quad 给选中的红色斜体文字加粗，红色和斜体都要保留。将居中段落的设置复制到使用 12 磅字的段落，目标应居中，字号仍为 12 磅。}
 \clearpage
 \pdfbookmark[0]{C4 撤销与重做历史}{C4}
@@ -295,12 +306,17 @@ theorem nativeFile_omits_typing :
 对每个满足保存条件的快照，原生格式必须能解码，并保留约定持久化的字段。可以先证明纯文本相等，再把比较扩展到支持的样式、页面、批注、命名样式、修订、修订跟踪状态和下一可用 ID。
 \sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
 \begin{LeanCode}
+def NativeByteBounds (s : Snapshot) : Prop :=
+  (Rtf.write s.doc).utf8ByteSize ≤ 2000000 ∧
+  (∀ r ∈ s.revisions, (Rtf.write r.before).utf8ByteSize ≤ 2000000) ∧
+  (nativeFile s).compress.utf8ByteSize ≤ 10000000
+
 theorem nativeFile_roundtrip :
   ∀ (s : Snapshot), Saveable s →
     ∃ reopened, readNative (nativeFile s) = .ok reopened ∧
       persistentContent reopened = persistentContent s
 \end{LeanCode}
-\texttt{Saveable} 独立规定有效内容、受支持样式、元数据限制和字节上限。正文的 RTF 和每条修订的旧文字 RTF 各有 2 MB 上限，原生文件有 10 MB 上限。持久化投影排除选区、后续输入样式和撤销历史。
+\texttt{Saveable} 要求有效内容、受支持样式、元数据，以及上面列出的三项字节约束。10 MB 上限直接约束 \texttt{readNative} 检查的 \texttt{compress} 结果。固定工具链中的 \texttt{compress} 对证明不透明，正文及修订的 RTF 字节数无法推出这一上限。持久化投影排除选区、后续输入样式和撤销历史。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
 {\small\textbf{例子}\quad 保存「你好」再重开，文件应可读且仍包含「你好」。只写 JSON \texttt{null} 的替代保存器仍满足左栏两个等式，却无法满足右栏的往返保证。}
@@ -377,6 +393,11 @@ theorem mergeRecord_requires_resolved_tracking :
 合格批次必须成功。每条输入记录生成一份原生文件，顺序与输入一致。用原模板及单条记录独立计算预期输出。
 \sourcefile{\href{run:review_by_claude.md}{\nolinkurl{review_by_claude.md}}\hspace{0.65em}Lean 伪代码}
 \begin{LeanCode}
+def MergeBatchByteBound (s : Snapshot) (records : Array Lean.Json) : Prop :=
+  (records.toList.map (fun record =>
+    (nativeFile (expectedMergedSnapshot s record)).compress.utf8ByteSize)).sum
+    ≤ 10000000
+
 theorem mergeFiles_result :
   ∀ s records, ValidMergeBatch s records →
     ∃ files, mergeFiles s records = .ok (.arr files) ∧
@@ -384,7 +405,7 @@ theorem mergeFiles_result :
       ∀ i, i < records.size →
         MatchesRenderedRecord files[i]! s records[i]!
 \end{LeanCode}
-\texttt{ValidMergeBatch} 要明确模板、字段、替换大小、批量条数和总计 10 MB 的上限。\texttt{MatchesRenderedRecord} 要规定原模板占位符的替换规则、换行规范化，以及样式和元数据如何保留或更新。记录值中的占位符样文字按字面插入。
+\texttt{ValidMergeBatch} 要明确模板、字段、替换大小和批量条数，并直接要求 \texttt{MergeBatchByteBound}。该约束按 \texttt{mergeFiles} 的检查累加各输出文件的 \texttt{compress} 字节数，无法用正文长度推出。证明需先将每条记录的实际合并快照与独立定义的 \texttt{expectedMergedSnapshot} 对应起来。替换规则须交代换行规范化、样式和元数据。记录值中的占位符样文字按字面插入。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
 {\small\textbf{例子}\quad 用「你好，\texttt{\{\{姓名\}\}}」合并「张三」和「李四」，应按顺序生成「你好，张三」和「你好，李四」两份文件。}
@@ -392,33 +413,27 @@ theorem mergeFiles_result :
 \pdfbookmark[0]{R6 标记已保存与清除未保存状态}{R6}
 \pagetopic{R6}{标记已保存与清除未保存状态}
 \noindent\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Ink}{现有定理}
+\columnheading{Ink}{已有证明的规格}
 现有证明要求 \texttt{snapshotExtras} 产生的字符串非空。在这一前提下，\texttt{markSaved} 会清除未保存标记。
 \sourcefile{\href{run:../LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean}{\nolinkurl{Correctness/History.lean}}}
 \begin{LeanCode}
-theorem markSaved_clean :
+def markSaved_clean : Prop :=
   ∀ (e : Editor) (_h : (snapshotExtras e.now).isEmpty = false),
     e.markSaved.dirty = false
 \end{LeanCode}
 \sourcefile{\href{run:../LEAN/PROOF/LeanWriteProof/Verified.lean}{\nolinkurl{LeanWriteProof/Verified.lean}}}
 \end{minipage}\hfill\begin{minipage}[t]{0.482\textwidth}
-\columnheading{Accent}{拟补上的证明}
-先证明附加信息序列化结果非空，再用现有定理消去调用者需要提供的前提。可以同时写明标记已保存时使用的两项比较基准。
+\columnheading{Accent}{保留非空前提}
+\texttt{snapshotExtras} 调用 \texttt{Lean.Json.compress}。在工具链 \texttt{v4.35.0-rc3} 中，这是一个 \texttt{partial def}。Lean 对证明隐藏其定义体，也不提供定义等式，因此无法从当前库定义推出序列化结果非空。左栏保留该条件，右栏可另行规定保存时写入的两项比较基准。
 \sourcefile{\href{run:specification-review.md}{\nolinkurl{specification-review.md}}\hspace{0.65em}R6，Lean 伪代码}
 \begin{LeanCode}
-theorem snapshotExtras_nonempty :
-  ∀ s : Snapshot, (snapshotExtras s).isEmpty = false
-
 theorem markSaved_baseline :
   ∀ e : Editor,
     e.markSaved.saved = e.now.doc ∧
     e.markSaved.savedExtras = snapshotExtras e.now
-
-theorem markSaved_clean_unconditional :
-  ∀ e : Editor, e.markSaved.dirty = false
 \end{LeanCode}
-\texttt{snapshotExtras} 调用库的 JSON 压缩序列化。非空引理需要证明序列化 JSON 对象的结果非空。这里检查编辑器的内存标记，写入文件的行为需要各自的规格。
+若将来要证明无条件清除未保存标记，可以将 \texttt{savedExtras} 改为 \texttt{Option String}，以 \texttt{none} 表示从未保存，以 \texttt{some} 记录实际序列化结果。这样空字符串也可作为有效基准。
 \end{minipage}\par
 \medskip{\color{Rule}\noindent\rule{\textwidth}{0.5pt}}\par
-{\small\textbf{例子}\quad 修改页面设置后，将当前编辑器标记为已保存。右栏要求更新文档和附加信息两项基准，并清除未保存标记。}
+{\small\textbf{例子}\quad 修改页面设置后调用 \texttt{markSaved}。右栏规定更新文档和附加信息两项基准。附加信息序列化结果非空时，左栏保证清除未保存标记。}
 \end{document}
