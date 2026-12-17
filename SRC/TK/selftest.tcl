@@ -304,10 +304,12 @@ proc lw::test::gui {dir} {
     variable jpeg
     set ::lw::testing 1
     lw::guiInit
+    check {[info commands ::ttk::frame] ne "" && [info commands ::lw::ttk::frame] eq ""} "Tk's own dialogs find the ttk widgets"
     set w [lw::newWindow]
     set t $w.text
     set real ::lw::tk$t
     update
+    check {![catch {ttk::combobox::PopdownWindow $w.tools.font}]} "the toolbar's lists can drop down"
     focus -force $t
     tk::TextInsert $t "Hello world"
     check {[text $w] eq "Hello world" && [$real get 1.0 end-1c] eq "Hello world"} "typing goes through Lean and is drawn"
