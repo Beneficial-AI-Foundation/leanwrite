@@ -546,7 +546,8 @@ proc lw::test::gui {dir} {
     lw::tableAction $w set background {n 4}
     set table [lindex [lw::state $w annotations] 0]
     check {[dict get $table level] == 3 && [lrange [lw::tableSettings $table] 0 2] eq {1 1 2,1,1}} "add a column, set header rows and widths"
-    check {"cell1,4" in [$real tag names 1.0] && "cell1,head" in [$real tag names 2.0]} "cell background and header shading are drawn"
+    # Insert Column Right puts the cursor in the new cell, so the background is that cell's.
+    check {"cell1,head" in [$real tag names 1.0] && "cell1,4" in [$real tag names 2.0]} "the new cell has the cursor; its background and the header shading are drawn"
     lw::tableAction $w deleteTable
     lw::tableMenuState $w $w.menu.table
     check {[kinds $w] eq "" && [$w.menu.table entrycget "Delete Row" -state] eq "disabled"} "delete the table"
