@@ -236,8 +236,13 @@ proc lw::test::headless {dir} {
         check {[lw::state example characters] > 0} "opens [file tail $example]"
         lw::freeDoc example
     }
+    # Help
+    check {[file exists [file join $::lw_resources README.txt]]} "Help, LeanWrite Read Me has its file"
+    set ::lw::answers {0}
+    lw::guide
+    check {![llength $::lw::answers]} "Help says that the guide is the developer document before opening it"
     # Helpers
-    check {[regexp {^\d+\.\d+\.\d+ \{Lean 4\.[^ ]+\}$} [lw::versions]]} "the About box knows the versions"
+    check {[regexp {^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)? \{Lean 4\.[^ ]+\}$} [lw::versions]]} "the About box knows the versions"
     check {[lw::cleanText "a\r\nb\rc\u0000\u0007\td"] eq "a\nb\nc\td"} "text from other programs is cleaned"
     check {[lw::words "One two\nthree\f"] == 3 && [lw::paragraphs "One\n\ntwo\fthree"] == 3} "word and paragraph counts"
     check {[lw_json_parse {{"a":[1,"xé😀",true,null],"b":{}}}] eq [list a [list 1 "xé😀" 1 {}] b {}]} "JSON parser"

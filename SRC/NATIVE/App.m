@@ -1247,7 +1247,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     NSMenuItem *front = [self item:@"Bring All to Front" action:@selector(arrangeInFront:) key:@"" menu:window]; front.target = NSApp;
     NSApp.windowsMenu = window;
     NSMenu *help = [self submenu:@"Help" bar:bar];
-    [self item:@"LeanWrite User Guide" action:@selector(guide:) key:@"" menu:help];
+    [self item:@"LeanWrite Guide (Developer Document)" action:@selector(guide:) key:@"" menu:help];
     [self item:@"About LeanWrite" action:@selector(about:) key:@"" menu:help];
     NSApp.mainMenu = bar; NSApp.helpMenu = help;
 }
@@ -1465,13 +1465,25 @@ static NSArray *LWPapers(void) { return @[@[@"US Letter",@612,@792],@[@"A4",@595
     else if (!visible) [[self active] show];
     return YES;
 }
+// Until there is a user guide, the PDF in the app is LeanWrite's developer document.
+// The first time in a session, Help says so before opening it.
 - (void)guide:(id)sender {
+    static BOOL noted;
     NSURL *url = [[NSBundle mainBundle] URLForResource:@"LeanWrite" withExtension:@"pdf"];
-    if (url) [[NSWorkspace sharedWorkspace] openURL:url];
+    if (!url) return;
+    if (!noted) {
+        NSAlert *alert=[NSAlert new];alert.messageText=@"The guide is LeanWrite's developer document";
+        alert.informativeText=@"Until a user guide exists, Help opens the developer document. It was written while LeanWrite was a macOS-only project, so parts of it are out of date, for example what it says about signing and about versions for Windows and Linux.";
+        [alert addButtonWithTitle:@"Open the Guide"];
+        [alert addButtonWithTitle:@"Cancel"];
+        if ([alert runModal]!=NSAlertFirstButtonReturn) return;
+        noted=YES;
+    }
+    [[NSWorkspace sharedWorkspace] openURL:url];
 }
 - (void)about:(id)sender {
     [NSApp orderFrontStandardAboutPanelWithOptions:@{
-        NSAboutPanelOptionApplicationName:@"LeanWrite",NSAboutPanelOptionApplicationVersion:@"0.4.1 — File interchange",
+        NSAboutPanelOptionApplicationName:@"LeanWrite",NSAboutPanelOptionApplicationVersion:[NSString stringWithFormat:@"%@ — File interchange",[[NSBundle mainBundle] objectForInfoDictionaryKey:@"LWReleaseName"]?:@"0.4.1"],
         NSAboutPanelOptionVersion:@"Lean 4.35.0-rc3 → C",
         NSAboutPanelOptionCredits:[[NSAttributedString alloc] initWithString:@"An RTF word processor with a Lean core.\nEditing, formatting, search, history, and RTF are written in Lean.\nThe macOS interface uses AppKit."]
     }];
