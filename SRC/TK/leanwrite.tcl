@@ -2223,7 +2223,12 @@ proc lw::applyDefaults {} {
 proc lw::families {} { return [lsort -dictionary -unique [concat [font families] {Helvetica Times Courier}]] }
 
 proc lw::guiInit {} {
-    lw_tk_init
+    # Tk creates its ttk widget commands in the namespace it is started from. Start it in the
+    # global one, where Tk's own dialogs and combobox lists look for ttk::frame and the rest.
+    uplevel #0 lw_tk_init
+    # Errors in event handlers: LeanWrite's own alert rather than Tk's "Application Error"
+    # dialog. The self-tests keep their own handler, which stops the test.
+    if {!$::lw::testing} { interp bgerror {} [list apply {{message options} { lw::showError $message $options }}] }
     set ::lw::gui 1
     wm withdraw .
     lw::installTextHooks
