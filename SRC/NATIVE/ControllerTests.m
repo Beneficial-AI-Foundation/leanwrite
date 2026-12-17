@@ -182,6 +182,18 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     check(!LWIsUnchangedOwnFile(docx),@"external edit invalidates provenance even when the tag survives");
     c.foreignDecision=0;[c saveDocument:nil];
     check(c.overwritePrompts==warnings+1 && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"externally modified own file warns before overwrite");
+    // MAC-1: a .leanwrite file changed by another program since it was saved here asks first.
+    {NSURL *changed=[officeDir URLByAppendingPathComponent:@"changed.leanwrite"];
+     seed(c);error=nil;
+     check([c saveURL:changed error:&error],@"save a native file for the external-change checks");
+     NSMutableData *outside=[NSMutableData dataWithContentsOfURL:changed];[outside appendBytes:"\n" length:1];[outside writeToURL:changed atomically:NO];
+     [c command:@{@"op":@"replace",@"first":@0,@"last":@0,@"text":@"Edited "} render:YES];
+     NSUInteger asked=c.overwritePrompts;c.foreignDecision=0;c.lastError=nil;[c saveDocument:nil];
+     check(c.overwritePrompts==asked+1 && [c.state[@"dirty"] boolValue] && [[NSData dataWithContentsOfURL:changed] isEqual:outside],@"a native file changed outside is not overwritten without asking");
+     c.foreignDecision=1;c.lastError=nil;[c saveDocument:nil];
+     check(!c.lastError && ![c.state[@"dirty"] boolValue] && [[NSData dataWithContentsOfURL:[changed URLByAppendingPathExtension:@"bak"]] isEqual:outside],@"Overwrite saves it and keeps the other program's version as .bak");
+     asked=c.overwritePrompts;[c saveDocument:nil];
+     check(c.overwritePrompts==asked,@"a native file unchanged since it was saved is saved without asking");}
     c.foreignDecision=1;c.acceptLossy=YES;
     for(NSString *ext in @[@"odt",@"txt",@"html",@"leanwrite",@"lword",@"leanword"]){
         seed(c);NSURL *target=[officeDir URLByAppendingPathComponent:[@"Roundtrip." stringByAppendingString:ext]];error=nil;

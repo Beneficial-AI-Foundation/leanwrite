@@ -290,6 +290,26 @@ proc lw::confirm {message detail} {
     return [expr {[tk_messageBox -icon question -type okcancel -title LeanWrite -message $message -detail $detail] eq "ok"}]
 }
 
+# Escape and the window's close button choose button $i of the tk_dialog $d.
+proc lw::cancelWith {d i} {
+    if {![winfo exists $d.button$i]} return
+    bind $d <Escape> [list $d.button$i invoke]
+    wm protocol $d WM_DELETE_WINDOW [list $d.button$i invoke]
+}
+
+# The file at $path was changed by another program since this window opened or saved it.
+# Returns saveAs, overwrite or cancel.
+proc lw::overwriteChoice {w path} {
+    if {$::lw::testing || !$::lw::gui} {
+        set choice [lw::nextAnswer]
+    } else {
+        # tk_dialog ignores Escape and the window's close button: make both mean Cancel.
+        after idle [list lw::cancelWith $w.overwrite 2]
+        set choice [tk_dialog $w.overwrite LeanWrite "Overwrite “[file tail $path]”?\n\nThis file has changed outside LeanWrite since it was opened or saved here. Overwriting replaces those changes. Choosing a new filename is safer." warning 0 "Save As…" Overwrite Cancel]
+    }
+    return [lindex {saveAs overwrite cancel} $choice]
+}
+
 # ---------------------------------------------------------------------------------
 # Files
 
@@ -409,7 +429,8 @@ proc lw::isRich {w} {
     return 0
 }
 
-# Save to $path in the format its extension names. Returns 1 when saved.
+# Save to $path in the format its extension names. Returns 1 when saved, and 0 when the
+# user chose not to replace a file that changed outside LeanWrite.
 proc lw::savePath {w path} {
     variable D
     set path [lw::realPath $path]
@@ -418,9 +439,13 @@ proc lw::savePath {w path} {
             error "That file is already open in another LeanWrite window. Choose a different filename."
         }
     }
-    if {$D($w,file) eq $path && [file exists $path] && [lw::stamp $path] ne $D($w,stamp)
-        && ![lw::confirm "Overwrite “[file tail $path]”?" "This file has changed outside LeanWrite since it was opened or saved here. Saving replaces those changes. Choosing a new filename is safer."]} {
-        error "Save cancelled; the existing file was not changed."
+    if {$D($w,file) eq $path && [file exists $path] && [lw::stamp $path] ne $D($w,stamp)} {
+        # Cancel is the user's choice, not an error: nothing is saved and the file stays as it is.
+        switch -- [lw::overwriteChoice $w $path] {
+            overwrite {}
+            saveAs { return [lw::saveAs $w] }
+            default { return 0 }
+        }
     }
     set ext [lw::extension $path]
     if {[lw::isNative $ext]} {
@@ -1706,8 +1731,8 @@ proc lw::insertImage {w {path ""}} {
     lw::act $w insertImage data [list s [binary encode base64 $data]] caption [list s $caption] width [list n [scan $width %d]]
 }
 
-# The selected image, or the one just before the cursor.
-proc lw::selectedImage {w} {
+# The selected image, or the one just before the cursor; "" when there is none.
+proc lw::imageAtSelection {w} {
     lw::syncSelection $w
     set first [lw::state $w first]
     set last [lw::state $w last]
@@ -1718,8 +1743,20 @@ proc lw::selectedImage {w} {
         if {$at == $first && $last <= $first + 1} { return $m }
         if {$first == $last && $at + 1 == $first} { set before $m }
     }
-    if {$before eq ""} { lw::showError "Select an image, or put the cursor next to it, first." }
     return $before
+}
+
+# The same, with a message when there is none.
+proc lw::selectedImage {w} {
+    set image [lw::imageAtSelection $w]
+    if {$image eq ""} { lw::showError "Select an image, or put the cursor next to it, first." }
+    return $image
+}
+
+# Image commands need a selected image, or one just before the cursor.
+proc lw::formatMenuState {w o entries} {
+    set state [expr {[lw::imageAtSelection $w] ne "" ? "normal" : "disabled"}]
+    foreach i $entries { $o entryconfigure $i -state $state }
 }
 
 proc lw::rotateImage {w degrees} {
@@ -2522,9 +2559,13 @@ proc lw::buildMenus {w} {
     $o add command -label Smaller -accelerator Ctrl+< -command [list lw::resize $w 0]
     $o add command -label "Clear Formatting" -accelerator Ctrl+Space -command [list lw::clearFormatting $w]
     $o add separator
-    $o add command -label "Image: Size, Crop, Rotate, Wrap…" -command [list lw::imageSettings $w]
-    $o add command -label "Rotate Image Right" -command [list lw::rotateImage $w 90]
-    $o add command -label "Rotate Image Left" -command [list lw::rotateImage $w -90]
+    set images {}
+    foreach {label command} [list "Image: Size, Crop, Rotate, Wrap…" [list lw::imageSettings $w] \
+                                 "Rotate Image Right" [list lw::rotateImage $w 90] "Rotate Image Left" [list lw::rotateImage $w -90]] {
+        $o add command -label $label -command $command
+        lappend images [$o index end]
+    }
+    $o configure -postcommand [list lw::formatMenuState $w $o $images]
     $o add separator
     $o add command -label "Text Color…" -command [list lw::chooseColor $w]
     $o add command -label "Automatic Text Color" -command [list lw::automaticColor $w]
@@ -2754,21 +2795,26 @@ proc lw::revert {w} {
     lw::render $w
 }
 
+# 1 when the document was saved.
 proc lw::save {w} {
     variable D
     if {$D($w,file) eq ""} { return [lw::saveAs $w] }
-    if {[catch {lw::savePath $w $D($w,file)} message options]} { lw::showError $message $options; return 0 }
-    return 1
+    if {[catch {lw::savePath $w $D($w,file)} saved options]} { lw::showError $saved $options; return 0 }
+    return $saved
 }
 
 proc lw::saveAs {w} {
     variable D
     set initial [expr {$D($w,file) ne "" ? [file tail $D($w,file)] : "$D($w,untitled).leanwrite"}]
-    set path [tk_getSaveFile -parent $w -title "Save As" -initialfile $initial -defaultextension .leanwrite \
-        -filetypes {{"LeanWrite Document" {.leanwrite}} {"OpenDocument / LibreOffice" {.odt}} {"Rich Text" {.rtf}} {"Plain text" {.txt}}}]
+    if {$::lw::testing || !$::lw::gui} { set path [lw::nextAnswer] } else {
+        # Start in the document's folder, not in the program's working directory.
+        set where [expr {$D($w,file) ne "" ? [list -initialdir [file dirname $D($w,file)]] : {}}]
+        set path [tk_getSaveFile -parent $w -title "Save As" {*}$where -initialfile $initial -defaultextension .leanwrite \
+            -filetypes {{"LeanWrite Document" {.leanwrite}} {"OpenDocument / LibreOffice" {.odt}} {"Rich Text" {.rtf}} {"Plain text" {.txt}}}]
+    }
     if {$path eq ""} { return 0 }
-    if {[catch {lw::savePath $w $path} message options]} { lw::showError $message $options; return 0 }
-    return 1
+    if {[catch {lw::savePath $w $path} saved options]} { lw::showError $saved $options; return 0 }
+    return $saved
 }
 
 proc lw::saveAll {} {
