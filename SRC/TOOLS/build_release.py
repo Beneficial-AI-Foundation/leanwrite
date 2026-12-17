@@ -163,13 +163,18 @@ def main():
                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         run('/usr/libexec/PlistBuddy', '-c', 'Add :CFBundleIconFile string LeanWrite.icns', plist)
     with plist.open('rb') as stream:
-        if plistlib.load(stream).get('CFBundleIdentifier') != 'org.baif.leanwrite':
-            raise SystemExit(f'{plist}: CFBundleIdentifier must be org.baif.leanwrite')
+        info = plistlib.load(stream)
+    if info.get('CFBundleIdentifier') != 'org.baif.leanwrite':
+        raise SystemExit(f'{plist}: CFBundleIdentifier must be org.baif.leanwrite')
+    # The About box shows LWReleaseName, the name the release is published under.
+    if not re.fullmatch(re.escape(info['CFBundleShortVersionString']) + r'(-[0-9A-Za-z.]+)?', str(info.get('LWReleaseName', ''))):
+        raise SystemExit(f'{plist}: LWReleaseName must be CFBundleShortVersionString, optionally followed by -NAME')
     for sample in sorted((ROOT / 'examples').iterdir()):
         if sample.is_file() and sample.suffix in ('.rtf', '.leanwrite', '.json'):
             shutil.copy2(sample, resources / sample.name)
     licenses = resources / 'Licenses'
     licenses.mkdir()
+    shutil.copy2(ROOT / 'LICENSE', licenses / 'LeanWrite-LICENSE')
     shutil.copy2(toolchain / 'LICENSE', licenses / 'Lean-LICENSE')
     shutil.copy2(toolchain / 'LICENSES', licenses / 'Lean-dependencies.txt')
     for text in sorted((compat / 'licenses').glob('*')):

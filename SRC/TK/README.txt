@@ -46,10 +46,16 @@ Not in this version (the macOS app has them)
     The document keeps all these settings and the macOS app shows them.
   - the program ends when its last window closes
 
+Help
+  Help, LeanWrite Read Me opens this file. Help, LeanWrite Guide (Developer Document) opens
+  LeanWrite.pdf, the developer document. It was written for the macOS app, and parts of it
+  do not apply to this version; until a user guide exists, this file is the guide to the
+  Linux and Windows version.
+
 Self-tests
   LeanWrite --self-test       engine, file, clipboard and preferences checks without a window
   LeanWrite --gui-self-test   the editing paths of the keyboard and the menus, in windows
 
-Licences: share/licenses/leanwrite (Linux) or licenses\ (Windows): Lean and its bundled
-libraries, Tcl/Tk, the SCOWL word list, libjpeg-turbo (Linux) and the MinGW-w64 runtime
-(Windows).
+Licences: share/licenses/leanwrite (Linux) or licenses\ (Windows): LeanWrite itself (MIT,
+LeanWrite-LICENSE), Lean and its bundled libraries, Tcl/Tk, the SCOWL word list,
+libjpeg-turbo (Linux) and the MinGW-w64 runtime (Windows).

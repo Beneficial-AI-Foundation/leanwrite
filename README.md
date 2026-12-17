@@ -10,6 +10,8 @@ layout and rendering; native adapters provide DOCX/ODT/TXT/HTML conversion and a
 On Linux and Windows the same Lean engine runs behind a Tcl/Tk window with fewer
 features; see [Linux and Windows](#linux-and-windows).
 
+Licence: MIT, see [LICENSE](LICENSE).
+
 ## Source layout and verification libraries
 
 All maintained application, test, build-tool, and document sources are under `SRC`.

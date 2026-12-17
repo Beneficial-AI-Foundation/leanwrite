@@ -2586,7 +2586,8 @@ proc lw::buildMenus {w} {
     $r add checkbutton -label "Check Spelling" -variable ::lw::Pref(checkSpelling) -command {lw::togglePreference checkSpelling}
     $r add command -label "Outline / Go To…" -command [list lw::outline $w]
     $r add command -label "Update Contents and References" -command [list lw::updateFields $w]
-    $m.help add command -label "LeanWrite User Guide" -command lw::guide
+    $m.help add command -label "LeanWrite Read Me" -command lw::readMe
+    $m.help add command -label "LeanWrite Guide (Developer Document)" -command lw::guide
     $m.help add command -label "About LeanWrite" -command [list lw::about $w]
     return $m
 }
@@ -2806,9 +2807,23 @@ proc lw::quit {{w ""}} {
     exit 0
 }
 
+# README.txt: what this version can do, and what only the macOS app has.
+proc lw::readMe {} {
+    set readme [file join $::lw_resources README.txt]
+    if {![file exists $readme]} { lw::showError "README.txt is not installed."; return }
+    if {[catch {lw::openOutside [file nativename [file normalize $readme]]} message]} { lw::showError $message }
+}
+
+# Until there is a user guide, the PDF that comes with LeanWrite is its developer document.
+# The first time in a session, Help says so before opening it.
 proc lw::guide {} {
+    variable guideNoted
     set guide [file join $::lw_resources LeanWrite.pdf]
-    if {![file exists $guide]} { lw::showError "The user guide is not installed."; return }
+    if {![file exists $guide]} { lw::showError "The guide is not installed."; return }
+    if {![info exists guideNoted]} {
+        if {![lw::confirm "The guide is LeanWrite's developer document" "Until a user guide exists, Help opens the developer document. It was written for the macOS app, so parts of it do not apply here: for example, it says that versions for Windows and Linux are only planned. Help, LeanWrite Read Me lists what this version can do and what it lacks.\n\nOpen the developer document?"]} return
+        set guideNoted 1
+    }
     if {[catch {lw::openOutside [file nativename [file normalize $guide]]} message]} { lw::showError $message }
 }
 

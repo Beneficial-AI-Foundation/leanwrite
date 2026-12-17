@@ -22,6 +22,7 @@ tests of the engine (on Windows through SRC/TK/run_test_windows.py) and the pack
 import argparse
 import os
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import struct
@@ -85,19 +86,30 @@ def install_resources(toolchain, prefix, resources, licenses):
             shutil.copytree(prefix / 'lib' / name, resources / name)
     for name in ('leanwrite.tcl', 'selftest.tcl'):
         shutil.copy2(TK / name, resources / name)
-    # For the About box: the version in lakefile.toml and the toolchain.
-    version = re.search(r'^version = "([^"]+)"', (ROOT / 'lakefile.toml').read_text(encoding='utf-8'), re.M).group(1)
+    # For the About box: the release name, kept with the macOS app's version in
+    # SRC/NATIVE/Info.plist (LWReleaseName), and the toolchain.
+    with (ROOT / 'SRC/NATIVE/Info.plist').open('rb') as stream:
+        info = plistlib.load(stream)
+    version = info['LWReleaseName']
+    package = re.search(r'^version = "([^"]+)"', (ROOT / 'lakefile.toml').read_text(encoding='utf-8'), re.M).group(1)
+    name = r'(-[0-9A-Za-z.]+)?'
+    if not (re.fullmatch(re.escape(package) + name, version) and re.fullmatch(re.escape(info['CFBundleShortVersionString']) + name, version)):
+        raise SystemExit(f'LWReleaseName {version} must be the version in lakefile.toml ({package}) and CFBundleShortVersionString '
+                         'in SRC/NATIVE/Info.plist, optionally followed by -NAME')
     lean = (ROOT / 'lean-toolchain').read_text(encoding='utf-8').strip().rpartition(':')[2]
     (resources / 'version.txt').write_bytes(f'{version}\nLean {lean.removeprefix("v")}\n'.encode())
     data = ROOT / 'SRC/DATA'
     (resources / 'words.txt').write_bytes((data / 'words.txt').read_bytes() + (data / 'words-extra.txt').read_bytes())
     shutil.copy2(data / 'SCOWL-Copyright.txt', licenses / 'SCOWL-Copyright.txt')
     shutil.copy2(ROOT / 'LeanWrite.pdf', resources / 'LeanWrite.pdf')
+    # For Help, LeanWrite Read Me (README.txt is also next to the program).
+    shutil.copy2(TK / 'README.txt', resources / 'README.txt')
     shutil.copy2(ROOT / 'assets/icons/option-c-writers-quill.png', resources / 'leanwrite.png')
     (resources / 'examples').mkdir()
     for sample in sorted((ROOT / 'examples').iterdir()):
         if sample.is_file() and sample.suffix in ('.rtf', '.leanwrite', '.json'):
             shutil.copy2(sample, resources / 'examples' / sample.name)
+    shutil.copy2(ROOT / 'LICENSE', licenses / 'LeanWrite-LICENSE')
     # Lean's LICENSES also covers the GMP, libuv (and on Windows LLVM libc++/libunwind and
     # MinGW-w64 runtime) code linked from its toolchain.
     shutil.copy2(toolchain / 'LICENSE', licenses / 'Lean-LICENSE')
