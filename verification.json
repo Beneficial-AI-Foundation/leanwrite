@@ -4,22 +4,22 @@
   "toolchain": "leanprover/lean4:v4.35.0-rc3",
   "fresh_production_dependencies": true,
   "warnings_as_errors": true,
-  "public_theorem_count": 71,
-  "specification_count": 71,
+  "public_theorem_count": 83,
+  "specification_count": 83,
   "specifications_without_proofs": [],
   "layer_dependencies_checked": true,
   "specification_audiences_checked": true,
   "specification_categories_checked": true,
   "specification_dependency_graph_checked": true,
-  "specification_dependency_edge_count": 28,
+  "specification_dependency_edge_count": 37,
   "primary_category_counts": {
     "Security": 0,
     "Privacy": 2,
     "Stability": 15,
-    "Correctness": 41
+    "Correctness": 50
   },
-  "primary_specification_count": 58,
-  "secondary_specification_count": 13,
+  "primary_specification_count": 67,
+  "secondary_specification_count": 16,
   "local_imports": {
     "LeanWrite.Document": [],
     "LeanWrite.Main": [
@@ -60,6 +60,9 @@
       "LeanWrite"
     ],
     "LeanWriteSpec.SECONDARY_SPECS.Serialization": [
+      "LeanWrite"
+    ],
+    "LeanWriteSpec.SECONDARY_SPECS.Validation": [
       "LeanWrite"
     ],
     "LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Anchors": [
@@ -104,6 +107,7 @@
       "LeanWriteSpec.SECONDARY_SPECS.Formatting",
       "LeanWriteSpec.SECONDARY_SPECS.History",
       "LeanWriteSpec.SECONDARY_SPECS.Serialization",
+      "LeanWriteSpec.SECONDARY_SPECS.Validation",
       "LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Anchors",
       "LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Editing",
       "LeanWriteSpec.SPECS_FOR_HUMAN.Correctness.Formatting",
@@ -130,44 +134,45 @@
     "propext"
   ],
   "source_sha256": {
-    "SRC/LEAN/CODE/LeanWrite/Document.lean": "d34e14a36d144a8a2c41d100556adb6ff32828403ad1901b12eca67c4d03cc14",
+    "SRC/LEAN/CODE/LeanWrite/Document.lean": "6746f910c767960e3e16734e60612290857abfc3d1c4d126d714df54c5523921",
     "SRC/LEAN/CODE/LeanWrite/Main.lean": "c7a6e62a8f090773ba037db5a021b80e27d3408a8e487ac18cdc12abb127f524",
     "SRC/LEAN/CODE/LeanWrite/Merge.lean": "29f27be73e81ab6ebc8963e474835c9aaaa97c7e897b57d56d0da21f305174e6",
     "SRC/LEAN/CODE/LeanWrite/Odt.lean": "e5384054cf0caf658142627da3e4ca97532a0426e2c8d183a72ea03d6200e1d8",
-    "SRC/LEAN/CODE/LeanWrite/Protocol.lean": "62d2604ee6f9b868371151d9d65edeab3695c4919c625876830605c5c8acf984",
+    "SRC/LEAN/CODE/LeanWrite/Protocol.lean": "9091aac3f3918ea9fbf31d3eaf4c369524742b745d40cd767ac7ec17081385dc",
     "SRC/LEAN/CODE/LeanWrite/Rtf.lean": "c20ad4dffeeba21f926107f9bbb619d8e0d44ca8684533eecc8ac2f5be634e9b",
     "SRC/LEAN/CODE/LeanWrite/Structure.lean": "ee7701d9dc1f9e11a85d2830309931d357bf8bc4f4626d43e21995585e546605",
     "SRC/LEAN/CODE/LeanWrite.lean": "8abf806e9363222fbe49e1147f3162522451612c9d2fe1723c2dfa2c02150d41",
-    "SRC/LEAN/CODE/Tests.lean": "bf279a710c13b00f7701caea7f17deabb296df3ce1629a6a412e045a05d97b3e",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean": "9525c3058a4fdebb2784d358cfb1bd9d45c65e28d9a0c052092bc3d7e6c26ccc",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean": "3a4e728ea52f25ef4ced0dc0ddd07353f569bb585c36f718cd95aeca80ee7180",
+    "SRC/LEAN/CODE/Tests.lean": "6c65572234a9b319a249f16dc9759d546e5b69596bc445e560d9c0c19477433e",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean": "0d904e866417d8e586adf9b5844654c0f79d220b7c6fa2db8a7f26fff04e7b63",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean": "51c2d90d30dcfa07d936858cafd2e3a3953102e8905076cedb69ea54adeed86e",
     "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean": "ac860e647c82d83f17e561e7bb7e0f7c3a030c60b373ecf186bf1393c49935ff",
     "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/History.lean": "a64470839542c9f60fa6a7e7f49ba125d4111203637669a135292952d2e31387",
     "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Serialization.lean": "bd70388fe470d8eb046815f94e35cd4634034bb8b68a3d86248eae07bdaaf461",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean": "67bb4bfc60933613e70bb8081b71ca171c9269ab62932f8e1dca6481c8e50a7f",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean": "fa7b05700bf02139dc0d06b68bcd9592ba86612569fe0661afe6bba434accd3f",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean": "8085d742772181364b99f664981df4d8fb19ca26e6f8e6f8302e814b39f72782",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean": "9f2a3fec903167d207dd150008d31025248adaef48089b231169e58260690a8c",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean": "53dbf50a66c847e71160265976ee022bf7123d9a1be5a32ee1f77581fd7f411b",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean": "86d5806641cd29709433d72eed4a9d1b1d05f3002b88bb1b526e9cb094732623",
-    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean": "6572129b179d76d02ad3463d97e88901321a1e5c450fbefaac0547d28f200bee",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Validation.lean": "93fff2b50a8f675e004177881d9ddbb1322d82fe7cfdc1d3a4429733a42e2a42",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean": "b9e8b5fb6414c355dd57213db204a26368eb0f60bde855ef9ae1dc4e8262e38c",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean": "1b7e2b77d8244c4590c70bd4d02733a1e57616187e2413d59839f52491f1638c",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean": "e3f2ddc4a36f21d3f9c6f6b29613687597cac96e30e5b1f57ec44dd67f1f84a8",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean": "5567354aace117220bea0ed88049238869e0024361accf284b1e4f1ab75b9656",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean": "a4289e9e4485a25b30829225d778af6a6029bf895a588e413b61615da0698382",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean": "27b0b1909b3ed98dec301733df9bff664bdc5bc09d05a4739cbae32a376c7dc3",
+    "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean": "c841907e81e0bd8a799ff8aa2e25ef559d4ee93ece9bbd669d642a3d5168de9a",
     "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Privacy/Serialization.lean": "c91a554f1d50dc2cc27a5ceea8927b60d1003683859e794473ec955c7586f903",
     "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Anchors.lean": "bc377461bf734915b0a8f9dc529c0b24ce24146d33abf60b799b17a3e1874dc0",
     "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Editing.lean": "9cf3a5118566b5bf9c6e8ca5b38dbcaaa79a19bd8d8be6022d6078e09ff4fc45",
     "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/History.lean": "adbabc92bf1129edc328afeae180382ce7ddbf938aa1247ca279fbcd25f1e2f2",
     "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/Validation.lean": "d6e60b9689d7282f670ca62bd32e8b2129d7078e9dc9e8f300faa50bca78135b",
-    "SRC/LEAN/SPEC/LeanWriteSpec.lean": "febbc0b72980f6a361ed06c99bddbb28996f6d7d0deacd40bdb9c16935b310ff",
-    "SRC/LEAN/PROOF/LeanWriteProof/Verified.lean": "e0b972d99672e9afa4c0dd63667382d7795677c82af5bbcea455fe1795716caa",
+    "SRC/LEAN/SPEC/LeanWriteSpec.lean": "cad8a136d8217dc794e0a6a0537c94bb86d117190b2128bc98c7267d14d11e62",
+    "SRC/LEAN/PROOF/LeanWriteProof/Verified.lean": "2151a8a8c55437bc69340f0dcbb2e2cc8895d729878e2454e88bb565cf4323fe",
     "SRC/LEAN/PROOF/LeanWriteProof.lean": "341701eb3a520f80f585831c78905c2312ed3234718ff949a7d22c9e49177dab",
-    "SRC/LEAN/SPEC/catalog.json": "8bb21d1a403465fb34c60271727887d8daf1effcea6209609dc946ae2c0779d8",
+    "SRC/LEAN/SPEC/catalog.json": "d50cca2304c3dab176fe31d7b6c3983f3fd35608dd0939a43b3a497641e81a90",
     "lakefile.toml": "c0c5af57bf54adfa89e600a274509ad01b30c94bff11576db84c20932e3627ea",
     "lean-toolchain": "bc84812c94489d1e3e191baa1dc10d5eb684382d7fe9d2a5ab085e72c1c67e47",
     "SRC/TOOLS/check_proofs.py": "5579212f9880a71a3c39ee54a8456c1e53561207546ac95b1486e8d28c402598",
     "SRC/TOOLS/spec_dependencies.py": "c63c68f53259cc02ae0a39b1c4418bd56aa6266caa05f03ee107b5fadb63a87a",
-    "SRC/LEAN/SPEC/dependencies.json": "c0148142b4e5d9f0a2cf15ab7f8176ada135d68e1a83c376d0736a3d74ff4d87",
-    "SRC/LEAN/SPEC/dependencies.dot": "9ccbfb2f209729302ef0b5650777561e3846504bbb0499970f91f78ca0403273",
-    "SRC/LEAN/SPEC/dependencies.svg": "7e3d78f54aa0b43ae0ece9dbda54debe4a28bbd58fe9b7b19270ea167d77e37c",
-    "SRC/LEAN/SPEC/DEPENDENCIES.md": "c2b4e090282e86ec6ff3572703d3068f2238a28193c63c1148b1aadd56d1ff77"
+    "SRC/LEAN/SPEC/dependencies.json": "6cc9b7984f6087ed3b6f204ae9765a794010675543766b0113ac8632d6a2e1f2",
+    "SRC/LEAN/SPEC/dependencies.dot": "fd273f9ba4ef03a5e02ce2e758087054551bc6da4fd38a1a19f56bf9bf7d622d",
+    "SRC/LEAN/SPEC/dependencies.svg": "3ba6e144b9ea450c090030f830f2a704508a3fb752732c62c5c1b7b869d306e8",
+    "SRC/LEAN/SPEC/DEPENDENCIES.md": "0c5dd101993066c06c04cbd654012e6d13f7241f1a4b024c0d8cc273b6857524"
   },
   "theorems": {
     "LeanWrite.Proofs.checkRange_iff": [
@@ -177,6 +182,11 @@
       "propext"
     ],
     "LeanWrite.Proofs.select_spec": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LeanWrite.Proofs.select_caret_typing": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -222,6 +232,11 @@
       "propext"
     ],
     "LeanWrite.Proofs.replaceRich_characters": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LeanWrite.Proofs.replaceRich_succeeds": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -316,6 +331,11 @@
       "Quot.sound",
       "propext"
     ],
+    "LeanWrite.Proofs.markSaved_clears_dirty": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "LeanWrite.Proofs.format_characters": [
       "Classical.choice",
       "Quot.sound",
@@ -382,6 +402,13 @@
     "LeanWrite.Proofs.setStyle_idempotent": [
       "propext"
     ],
+    "LeanWrite.Proofs.setStyle_updates_only_flag": [],
+    "LeanWrite.Proofs.copyParagraph_copies_settings": [],
+    "LeanWrite.Proofs.format_updates_selected_styles": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "LeanWrite.Proofs.moveBoundary_before": [
       "propext"
     ],
@@ -418,6 +445,15 @@
       "Quot.sound",
       "propext"
     ],
+    "LeanWrite.Proofs.moveAnnotations_empty_edit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LeanWrite.Proofs.moveAnnotations_survivors": [
+      "Quot.sound",
+      "propext"
+    ],
     "LeanWrite.Proofs.checkText_iff": [
       "Classical.choice",
       "Quot.sound",
@@ -439,6 +475,16 @@
       "propext"
     ],
     "LeanWrite.Proofs.mergeRecord_requires_resolved_tracking": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LeanWrite.Proofs.validatePage_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LeanWrite.Proofs.validateAnnotation_iff": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -482,6 +528,11 @@
       "Quot.sound",
       "propext"
     ],
+    "LeanWrite.Proofs.nativeFile_roundtrip_unstructured": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "LeanWrite.Proofs.main_uses_dispatch": [
       "Classical.choice",
       "Quot.sound",
@@ -493,6 +544,11 @@
       "propext"
     ],
     "LeanWrite.Proofs.accepted_command_uses_next": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "LeanWrite.Proofs.handle_replace_result": [
       "Classical.choice",
       "Quot.sound",
       "propext"
@@ -525,6 +581,17 @@
       "description": "Successful selection changes only selection/typing context; it preserves document content, metadata, history, saved state and the font catalogue.",
       "spec": "LeanWrite.Spec.select_spec",
       "proof": "LeanWrite.Proofs.select_spec",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": []
+    },
+    {
+      "name": "select_caret_typing",
+      "group": "Editing",
+      "description": "A successful collapsed selection inherits the preceding glyph's style, uses the first glyph at the start, and retains the typing style in an empty document.",
+      "spec": "LeanWrite.Spec.select_caret_typing",
+      "proof": "LeanWrite.Proofs.select_caret_typing",
       "kind": "PRIMARY",
       "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
       "category": "Correctness",
@@ -634,13 +701,25 @@
       "description": "A successful replacement produces exactly the untouched prefix, inserted characters and untouched suffix, in that order.",
       "spec": "LeanWrite.Spec.replaceRich_characters",
       "proof": "LeanWrite.Proofs.replaceRich_characters",
-      "kind": "PRIMARY",
-      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
-      "category": "Correctness",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
       "dependencies": [
         "checkRange_iff",
         "commit_snapshot",
         "normalizeParagraphs_characters"
+      ]
+    },
+    {
+      "group": "Editing",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "name": "replaceRich_succeeds",
+      "description": "Rich replacement succeeds for ordered in-bounds endpoints within the character limit, away from conflicting annotations and revisions.",
+      "spec": "LeanWrite.Spec.replaceRich_succeeds",
+      "proof": "LeanWrite.Proofs.replaceRich_succeeds",
+      "kind": "PRIMARY",
+      "dependencies": [
+        "checkRange_iff"
       ]
     },
     {
@@ -722,7 +801,7 @@
     {
       "name": "unchanged_commit_history",
       "group": "History",
-      "description": "A commit that does not change persistent content leaves both history stacks unchanged.",
+      "description": "When both the document and its snapshotExtras value are unchanged, committing preserves undo and redo history.",
       "spec": "LeanWrite.Spec.unchanged_commit_history",
       "proof": "LeanWrite.Proofs.unchanged_commit_history",
       "kind": "PRIMARY",
@@ -838,6 +917,17 @@
       "kind": "PRIMARY",
       "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
       "category": "Correctness",
+      "dependencies": []
+    },
+    {
+      "group": "History",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+      "category": "Correctness",
+      "name": "markSaved_clears_dirty",
+      "description": "Marking an editor saved records its current content and clears the unsaved-changes flag.",
+      "spec": "LeanWrite.Spec.markSaved_clears_dirty",
+      "proof": "LeanWrite.Proofs.markSaved_clears_dirty",
+      "kind": "PRIMARY",
       "dependencies": []
     },
     {
@@ -1035,6 +1125,41 @@
       "category": "Correctness"
     },
     {
+      "group": "Formatting",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "name": "setStyle_updates_only_flag",
+      "description": "Setting bold, italic or underline changes only the requested flag.",
+      "spec": "LeanWrite.Spec.setStyle_updates_only_flag",
+      "proof": "LeanWrite.Proofs.setStyle_updates_only_flag",
+      "kind": "PRIMARY",
+      "dependencies": []
+    },
+    {
+      "group": "Formatting",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "name": "copyParagraph_copies_settings",
+      "description": "The target receives all eight paragraph settings from the source style.",
+      "spec": "LeanWrite.Spec.copyParagraph_copies_settings",
+      "proof": "LeanWrite.Proofs.copyParagraph_copies_settings",
+      "kind": "PRIMARY",
+      "dependencies": []
+    },
+    {
+      "group": "Formatting",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "name": "format_updates_selected_styles",
+      "description": "Successful emphasis toggles the typing style and the selected glyphs, preserving all glyphs outside the selection.",
+      "spec": "LeanWrite.Spec.format_updates_selected_styles",
+      "proof": "LeanWrite.Proofs.format_updates_selected_styles",
+      "kind": "PRIMARY",
+      "dependencies": [
+        "commit_snapshot"
+      ]
+    },
+    {
       "name": "moveBoundary_before",
       "group": "Anchors",
       "description": "A boundary strictly before the edited range does not move.",
@@ -1094,10 +1219,9 @@
       "description": "An empty edit at a position leaves every boundary unchanged.",
       "spec": "LeanWrite.Spec.moveBoundary_empty_edit",
       "proof": "LeanWrite.Proofs.moveBoundary_empty_edit",
-      "kind": "PRIMARY",
-      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
-      "dependencies": [],
-      "category": "Correctness"
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean",
+      "dependencies": []
     },
     {
       "name": "moveAnnotations_count",
@@ -1135,14 +1259,37 @@
       ]
     },
     {
+      "group": "Anchors",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+      "category": "Correctness",
+      "name": "moveAnnotations_empty_edit",
+      "description": "An empty edit leaves the entire annotation array unchanged when all its ranges are ordered.",
+      "spec": "LeanWrite.Spec.moveAnnotations_empty_edit",
+      "proof": "LeanWrite.Proofs.moveAnnotations_empty_edit",
+      "kind": "PRIMARY",
+      "dependencies": [
+        "moveBoundary_empty_edit"
+      ]
+    },
+    {
+      "name": "moveAnnotations_survivors",
+      "group": "Anchors",
+      "description": "An annotation survives exactly when it is outside the deletion rule, with its original fields and the specified shifted endpoints. Insertion at a table start preserves its start, and insertion at a nonempty annotation end preserves its end.",
+      "spec": "LeanWrite.Spec.moveAnnotations_survivors",
+      "proof": "LeanWrite.Proofs.moveAnnotations_survivors",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+      "category": "Correctness",
+      "dependencies": []
+    },
+    {
       "name": "checkText_iff",
       "group": "Validation",
       "description": "Text validation accepts exactly text without forbidden control characters; newline, tab and form feed are allowed.",
       "spec": "LeanWrite.Spec.checkText_iff",
       "proof": "LeanWrite.Proofs.checkText_iff",
-      "kind": "PRIMARY",
-      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
-      "category": "Correctness",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Validation.lean",
       "dependencies": []
     },
     {
@@ -1190,6 +1337,33 @@
       "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
       "category": "Correctness",
       "dependencies": []
+    },
+    {
+      "group": "Validation",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
+      "category": "Correctness",
+      "name": "validatePage_iff",
+      "description": "Page settings pass validation exactly when dimensions, margins, headers, footers, page numbers and running text meet their limits.",
+      "spec": "LeanWrite.Spec.validatePage_iff",
+      "proof": "LeanWrite.Proofs.validatePage_iff",
+      "kind": "PRIMARY",
+      "dependencies": [
+        "checkText_iff"
+      ]
+    },
+    {
+      "name": "validateAnnotation_iff",
+      "group": "Validation",
+      "description": "An annotation passes validation exactly when its range, kind, fields, text and kind-specific requirements are valid. Document-wide count, identifier uniqueness and bookmark uniqueness are enforced at their respective entry points.",
+      "spec": "LeanWrite.Spec.validateAnnotation_iff",
+      "proof": "LeanWrite.Proofs.validateAnnotation_iff",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "checkRange_iff",
+        "checkText_iff"
+      ]
     },
     {
       "name": "supplementary_unicode_roundtrip",
@@ -1282,6 +1456,17 @@
       "dependencies": []
     },
     {
+      "name": "nativeFile_roundtrip_unstructured",
+      "group": "Serialization",
+      "description": "A document with default metadata reopens unchanged in the native format if its RTF round trip succeeds and the native size is within 10 MB.",
+      "spec": "LeanWrite.Spec.nativeFile_roundtrip_unstructured",
+      "proof": "LeanWrite.Proofs.nativeFile_roundtrip_unstructured",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean",
+      "category": "Correctness",
+      "dependencies": []
+    },
+    {
       "name": "main_uses_dispatch",
       "group": "Protocol",
       "description": "The real executable entry point is definitionally the modeled command loop, so the dispatch results describe production control flow.",
@@ -1313,6 +1498,21 @@
       "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
       "category": "Correctness",
       "dependencies": []
+    },
+    {
+      "name": "handle_replace_result",
+      "group": "Protocol",
+      "description": "An ordinary JSON replacement returns the expected characters and cursor when the edit and the resulting document pass their respective checks. The single-newline insertion case can continue or end a list and has separate behavior.",
+      "spec": "LeanWrite.Spec.handle_replace_result",
+      "proof": "LeanWrite.Proofs.handle_replace_result",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "checkRange_iff",
+        "commit_snapshot",
+        "replaceRich_characters"
+      ]
     }
   ],
   "scope": "Lean source semantics; stated hypotheses apply. No C, AppKit, OS, filesystem or whole-app safety proof."

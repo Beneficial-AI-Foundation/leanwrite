@@ -1,0 +1,309 @@
+import LeanWriteProof
+
+/- Review-only alternative implementations. Production CODE/SPEC/PROOF are unchanged.
+   Each copied proposition below differs only in the named operation under review. -/
+set_option autoImplicit false
+
+namespace LeanWrite.SpecReview
+open LeanWrite
+
+def noFormat (e : Editor) (_ : String) : Except String Editor := .ok e
+def noPatch (e : Editor) (_ : Lean.Json) : Except String Editor := .ok e
+def noNormalize (d : Document) : Document := d
+def noCopy (target _source : Style) : Style := target
+def dropAll (_marks : Array Annotation) (_a _b _n : Nat) : Array Annotation := #[]
+def constantFile (_s : Snapshot) : Lean.Json := .null
+def rejectMergeRecord (_s : Snapshot) (_record : Lean.Json) : Except String Snapshot :=
+  .error "Review-only refusal."
+def rejectMergeFiles (_s : Snapshot) (_records : Array Lean.Json) : Except String Lean.Json :=
+  .error "Review-only refusal."
+def rejectAllReplacement (e : Editor) (a b : Nat) (_added : Document) : Except String Editor :=
+  if a ≤ b ∧ b ≤ e.now.doc.size then
+    .error "Documents are limited to 100,000 Unicode characters."
+  else .error "Selection is outside the document."
+
+
+def format_plainText_and_size : Prop :=
+  ∀ (e next : Editor) (kind : String)
+    (_h : noFormat e kind = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+theorem witness_format_plainText_and_size : format_plainText_and_size := by
+  unfold format_plainText_and_size
+  simp_all [noFormat]
+
+def format_characters : Prop :=
+  ∀ (e next : Editor) (kind : String)
+    (_h : noFormat e kind = .ok next),
+    next.now.doc.toList.map (·.char) = e.now.doc.toList.map (·.char)
+
+theorem witness_format_characters : format_characters := by
+  unfold format_characters
+  simp_all [noFormat]
+
+def setInline_plainText_and_size : Prop :=
+  ∀ (e next : Editor) (patch : Lean.Json)
+    (_h : noPatch e patch = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+theorem witness_setInline_plainText_and_size : setInline_plainText_and_size := by
+  unfold setInline_plainText_and_size
+  simp_all [noPatch]
+
+def setInline_characters : Prop :=
+  ∀ (e next : Editor) (patch : Lean.Json)
+    (_h : noPatch e patch = .ok next),
+    next.now.doc.map (·.char) = e.now.doc.map (·.char)
+
+theorem witness_setInline_characters : setInline_characters := by
+  unfold setInline_characters
+  simp_all [noPatch]
+
+def setParagraph_plainText_and_size : Prop :=
+  ∀ (e next : Editor) (patch : Lean.Json)
+    (_h : noPatch e patch = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+theorem witness_setParagraph_plainText_and_size : setParagraph_plainText_and_size := by
+  unfold setParagraph_plainText_and_size
+  simp_all [noPatch]
+
+def setParagraph_characters : Prop :=
+  ∀ (e next : Editor) (patch : Lean.Json)
+    (_h : noPatch e patch = .ok next),
+    next.now.doc.map (·.char) = e.now.doc.map (·.char)
+
+theorem witness_setParagraph_characters : setParagraph_characters := by
+  unfold setParagraph_characters
+  simp_all [noPatch]
+
+def applyNamedStyle_plainText_and_size : Prop :=
+  ∀ (e next : Editor) (name : String)
+    (_h : noFormat e name = .ok next),
+    plainText next.now.doc = plainText e.now.doc ∧ next.now.doc.size = e.now.doc.size
+
+theorem witness_applyNamedStyle_plainText_and_size : applyNamedStyle_plainText_and_size := by
+  unfold applyNamedStyle_plainText_and_size
+  simp_all [noFormat]
+
+def applyNamedStyle_characters : Prop :=
+  ∀ (e next : Editor) (name : String)
+    (_h : noFormat e name = .ok next),
+    next.now.doc.map (·.char) = e.now.doc.map (·.char)
+
+theorem witness_applyNamedStyle_characters : applyNamedStyle_characters := by
+  unfold applyNamedStyle_characters
+  simp_all [noFormat]
+
+def normalizeParagraphs_plainText : Prop :=
+  ∀ (d : Document),
+    plainText (noNormalize d) = plainText d
+
+theorem witness_normalizeParagraphs_plainText : normalizeParagraphs_plainText := by
+  unfold normalizeParagraphs_plainText
+  simp_all [noNormalize]
+
+def normalizeParagraphs_characters : Prop :=
+  ∀ (d : Document),
+    (noNormalize d).toList.map (·.char) = d.toList.map (·.char)
+
+theorem witness_normalizeParagraphs_characters : normalizeParagraphs_characters := by
+  unfold normalizeParagraphs_characters
+  simp_all [noNormalize]
+
+def normalizeParagraphs_size : Prop :=
+  ∀ (d : Document),
+    (noNormalize d).size = d.size
+
+theorem witness_normalizeParagraphs_size : normalizeParagraphs_size := by
+  unfold normalizeParagraphs_size
+  simp_all [noNormalize]
+
+def copyParagraph_preserves_inline : Prop :=
+  ∀ (target source : Style),
+    let result := noCopy target source
+    result.bold = target.bold ∧ result.italic = target.italic ∧
+    result.underline = target.underline ∧ result.font = target.font ∧
+    result.size = target.size ∧ result.color = target.color ∧
+    result.colorSpace = target.colorSpace
+
+theorem witness_copyParagraph_preserves_inline : copyParagraph_preserves_inline := by
+  unfold copyParagraph_preserves_inline
+  simp_all [noCopy]
+
+def copyParagraph_idempotent : Prop :=
+  ∀ (target source : Style),
+    noCopy (noCopy target source) source = noCopy target source
+
+theorem witness_copyParagraph_idempotent : copyParagraph_idempotent := by
+  unfold copyParagraph_idempotent
+  simp_all [noCopy]
+
+def moveAnnotations_count : Prop :=
+  ∀ (marks : Array Annotation) (a b n : Nat),
+    (dropAll marks a b n).size ≤ marks.size
+
+theorem witness_moveAnnotations_count : moveAnnotations_count := by
+  unfold moveAnnotations_count
+  simp_all [dropAll]
+
+def moveAnnotations_bounds : Prop :=
+  ∀ (marks : Array Annotation) (a b n size : Nat)
+    (_hab : a ≤ b) (_hb : b ≤ size)
+    (_valid : ∀ m ∈ marks, m.first ≤ m.last ∧ m.last ≤ size)
+    (out : Annotation) (_h : out ∈ dropAll marks a b n),
+    out.first ≤ out.last ∧ out.last ≤ size - (b-a) + n
+
+theorem witness_moveAnnotations_bounds : moveAnnotations_bounds := by
+  unfold moveAnnotations_bounds
+  simp_all [dropAll]
+
+def moveAnnotations_preserves_identity : Prop :=
+  ∀ (marks : Array Annotation) (a b n : Nat)
+    (out : Annotation) (_h : out ∈ dropAll marks a b n),
+    ∃ original ∈ marks, out.id = original.id ∧ out.kind = original.kind ∧
+      out.text = original.text ∧ out.data = original.data ∧ out.level = original.level
+
+theorem witness_moveAnnotations_preserves_identity : moveAnnotations_preserves_identity := by
+  unfold moveAnnotations_preserves_identity
+  simp_all [dropAll]
+
+def nativeFile_omits_selection : Prop :=
+  ∀ (s : Snapshot) (a b : Nat),
+    constantFile {s with first := a, last := b} = constantFile s
+
+theorem witness_nativeFile_omits_selection : nativeFile_omits_selection := by
+  unfold nativeFile_omits_selection
+  simp_all [constantFile]
+
+def nativeFile_omits_typing : Prop :=
+  ∀ (s : Snapshot) (st : Style),
+    constantFile {s with typing := st} = constantFile s
+
+theorem witness_nativeFile_omits_typing : nativeFile_omits_typing := by
+  unfold nativeFile_omits_typing
+  simp_all [constantFile]
+
+def replaceRich_rejects_range : Prop :=
+  ∀ (e : Editor) (a b : Nat) (added : Document)
+    (_h : ¬ (a ≤ b ∧ b ≤ e.now.doc.size)),
+    rejectAllReplacement e a b added = .error "Selection is outside the document."
+
+theorem witness_replaceRich_rejects_range : replaceRich_rejects_range := by
+  unfold replaceRich_rejects_range
+  simp_all [rejectAllReplacement]
+
+def replaceRich_rejects_size : Prop :=
+  ∀ (e : Editor) (a b : Nat) (added : Document)
+    (_hr : a ≤ b ∧ b ≤ e.now.doc.size)
+    (_hs : maxCharacters < e.now.doc.size - (b - a) + added.size),
+    rejectAllReplacement e a b added = .error "Documents are limited to 100,000 Unicode characters."
+
+theorem witness_replaceRich_rejects_size : replaceRich_rejects_size := by
+  unfold replaceRich_rejects_size
+  simp_all [rejectAllReplacement]
+
+def replaceRich_size_and_caret : Prop :=
+  ∀ (e next : Editor) (a b : Nat) (added : Document)
+    (_h : rejectAllReplacement e a b added = .ok next),
+    next.now.doc.size = e.now.doc.size - (b - a) + added.size ∧
+    next.now.first = a + added.size ∧ next.now.last = a + added.size ∧
+    next.now.first ≤ next.now.last ∧ next.now.last ≤ next.now.doc.size ∧
+    next.now.doc.size ≤ maxCharacters
+
+theorem witness_replaceRich_size_and_caret : replaceRich_size_and_caret := by
+  intro e next a b added h
+  unfold rejectAllReplacement at h
+  split at h <;> contradiction
+
+def replaceRich_characters : Prop :=
+  ∀ (e next : Editor) (a b : Nat) (added : Document)
+    (_h : rejectAllReplacement e a b added = .ok next),
+    next.now.doc.toList.map (·.char) =
+      (e.now.doc.toList.take a).map (·.char) ++ added.toList.map (·.char) ++
+      (e.now.doc.toList.drop b).map (·.char)
+
+theorem witness_replaceRich_characters : replaceRich_characters := by
+  intro e next a b added h
+  unfold rejectAllReplacement at h
+  split at h <;> contradiction
+
+def mergeRecord_requires_resolved_tracking : Prop :=
+  ∀ (s out : Snapshot) (record : Lean.Json)
+    (_h : rejectMergeRecord s record = .ok out),
+    s.revisions.isEmpty = true ∧ s.tracking = false
+
+theorem witness_mergeRecord_requires_resolved_tracking : mergeRecord_requires_resolved_tracking := by
+  unfold mergeRecord_requires_resolved_tracking
+  simp [rejectMergeRecord]
+
+def mergeFiles_record_limit : Prop :=
+  ∀ (s : Snapshot) (records : Array Lean.Json)
+    (out : Lean.Json) (_h : rejectMergeFiles s records = .ok out),
+    0 < records.size ∧ records.size ≤ 1000
+
+theorem witness_mergeFiles_record_limit : mergeFiles_record_limit := by
+  unfold mergeFiles_record_limit
+  simp [rejectMergeFiles]
+
+def no_full_snapshot_decoder : Prop :=
+    ¬ ∃ decode : Lean.Json → Except String Snapshot,
+    ∀ (s : Snapshot), (s.first ≤ s.last ∧ s.last ≤ s.doc.size) →
+      decode (constantFile s) = .ok s
+
+theorem witness_no_full_snapshot_decoder : no_full_snapshot_decoder := by
+  unfold no_full_snapshot_decoder
+  rintro ⟨decode, h⟩
+  let left : Snapshot := {doc := #[⟨'x', {}⟩], first := 0, last := 0}
+  let right : Snapshot := {doc := #[⟨'x', {}⟩], first := 1, last := 1}
+  have hl := h left (by decide)
+  have hr := h right (by decide)
+  have same : constantFile left = constantFile right := rfl
+  rw [same, hr] at hl
+  have eq : right = left := Except.ok.inj hl
+  have impossible := congrArg Snapshot.first eq
+  change 1 = 0 at impossible
+  contradiction
+
+-- Concrete observable failures of these review-only implementations.
+theorem empty_edit_loses_comment :
+    dropAll #[{ id := 1, kind := "comment", first := 0, last := 0 }] 0 0 0 = #[] := rfl
+
+theorem copy_does_not_copy_alignment :
+    (noCopy {} { alignment := "center" }).alignment ≠ "center" := by decide
+
+theorem valid_empty_replacement_is_rejected :
+    rejectAllReplacement {} 0 0 #[] =
+      .error "Documents are limited to 100,000 Unicode characters." := rfl
+
+end LeanWrite.SpecReview
+
+#print axioms LeanWrite.SpecReview.witness_format_plainText_and_size
+#print axioms LeanWrite.SpecReview.witness_format_characters
+#print axioms LeanWrite.SpecReview.witness_setInline_plainText_and_size
+#print axioms LeanWrite.SpecReview.witness_setInline_characters
+#print axioms LeanWrite.SpecReview.witness_setParagraph_plainText_and_size
+#print axioms LeanWrite.SpecReview.witness_setParagraph_characters
+#print axioms LeanWrite.SpecReview.witness_applyNamedStyle_plainText_and_size
+#print axioms LeanWrite.SpecReview.witness_applyNamedStyle_characters
+#print axioms LeanWrite.SpecReview.witness_normalizeParagraphs_plainText
+#print axioms LeanWrite.SpecReview.witness_normalizeParagraphs_characters
+#print axioms LeanWrite.SpecReview.witness_normalizeParagraphs_size
+#print axioms LeanWrite.SpecReview.witness_copyParagraph_preserves_inline
+#print axioms LeanWrite.SpecReview.witness_copyParagraph_idempotent
+#print axioms LeanWrite.SpecReview.witness_moveAnnotations_count
+#print axioms LeanWrite.SpecReview.witness_moveAnnotations_bounds
+#print axioms LeanWrite.SpecReview.witness_moveAnnotations_preserves_identity
+#print axioms LeanWrite.SpecReview.witness_nativeFile_omits_selection
+#print axioms LeanWrite.SpecReview.witness_nativeFile_omits_typing
+#print axioms LeanWrite.SpecReview.witness_replaceRich_rejects_range
+#print axioms LeanWrite.SpecReview.witness_replaceRich_rejects_size
+#print axioms LeanWrite.SpecReview.witness_replaceRich_size_and_caret
+#print axioms LeanWrite.SpecReview.witness_replaceRich_characters
+#print axioms LeanWrite.SpecReview.empty_edit_loses_comment
+#print axioms LeanWrite.SpecReview.copy_does_not_copy_alignment
+#print axioms LeanWrite.SpecReview.valid_empty_replacement_is_rejected
+
+#print axioms LeanWrite.SpecReview.witness_mergeRecord_requires_resolved_tracking
+#print axioms LeanWrite.SpecReview.witness_mergeFiles_record_limit
+#print axioms LeanWrite.SpecReview.witness_no_full_snapshot_decoder

@@ -31,6 +31,17 @@
     "dependencies": []
   },
   {
+    "name": "select_caret_typing",
+    "group": "Editing",
+    "description": "A successful collapsed selection inherits the preceding glyph's style, uses the first glyph at the start, and retains the typing style in an empty document.",
+    "spec": "LeanWrite.Spec.select_caret_typing",
+    "proof": "LeanWrite.Proofs.select_caret_typing",
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "category": "Correctness",
+    "dependencies": []
+  },
+  {
     "name": "select_indices_safe",
     "group": "Editing",
     "description": "An accepted selection gives a valid neighboring character index, or the safe empty/start-of-document case.",
@@ -134,13 +145,25 @@
     "description": "A successful replacement produces exactly the untouched prefix, inserted characters and untouched suffix, in that order.",
     "spec": "LeanWrite.Spec.replaceRich_characters",
     "proof": "LeanWrite.Proofs.replaceRich_characters",
-    "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
-    "category": "Correctness",
+    "kind": "SECONDARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
     "dependencies": [
       "checkRange_iff",
       "commit_snapshot",
       "normalizeParagraphs_characters"
+    ]
+  },
+  {
+    "group": "Editing",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+    "category": "Correctness",
+    "name": "replaceRich_succeeds",
+    "description": "Rich replacement succeeds for ordered in-bounds endpoints within the character limit, away from conflicting annotations and revisions.",
+    "spec": "LeanWrite.Spec.replaceRich_succeeds",
+    "proof": "LeanWrite.Proofs.replaceRich_succeeds",
+    "kind": "PRIMARY",
+    "dependencies": [
+      "checkRange_iff"
     ]
   },
   {
@@ -222,7 +245,7 @@
   {
     "name": "unchanged_commit_history",
     "group": "History",
-    "description": "A commit that does not change persistent content leaves both history stacks unchanged.",
+    "description": "When both the document and its snapshotExtras value are unchanged, committing preserves undo and redo history.",
     "spec": "LeanWrite.Spec.unchanged_commit_history",
     "proof": "LeanWrite.Proofs.unchanged_commit_history",
     "kind": "PRIMARY",
@@ -338,6 +361,17 @@
     "kind": "PRIMARY",
     "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
     "category": "Correctness",
+    "dependencies": []
+  },
+  {
+    "group": "History",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/History.lean",
+    "category": "Correctness",
+    "name": "markSaved_clears_dirty",
+    "description": "Marking an editor saved records its current content and clears the unsaved-changes flag.",
+    "spec": "LeanWrite.Spec.markSaved_clears_dirty",
+    "proof": "LeanWrite.Proofs.markSaved_clears_dirty",
+    "kind": "PRIMARY",
     "dependencies": []
   },
   {
@@ -535,6 +569,41 @@
     "category": "Correctness"
   },
   {
+    "group": "Formatting",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "name": "setStyle_updates_only_flag",
+    "description": "Setting bold, italic or underline changes only the requested flag.",
+    "spec": "LeanWrite.Spec.setStyle_updates_only_flag",
+    "proof": "LeanWrite.Proofs.setStyle_updates_only_flag",
+    "kind": "PRIMARY",
+    "dependencies": []
+  },
+  {
+    "group": "Formatting",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "name": "copyParagraph_copies_settings",
+    "description": "The target receives all eight paragraph settings from the source style.",
+    "spec": "LeanWrite.Spec.copyParagraph_copies_settings",
+    "proof": "LeanWrite.Proofs.copyParagraph_copies_settings",
+    "kind": "PRIMARY",
+    "dependencies": []
+  },
+  {
+    "group": "Formatting",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+    "category": "Correctness",
+    "name": "format_updates_selected_styles",
+    "description": "Successful emphasis toggles the typing style and the selected glyphs, preserving all glyphs outside the selection.",
+    "spec": "LeanWrite.Spec.format_updates_selected_styles",
+    "proof": "LeanWrite.Proofs.format_updates_selected_styles",
+    "kind": "PRIMARY",
+    "dependencies": [
+      "commit_snapshot"
+    ]
+  },
+  {
     "name": "moveBoundary_before",
     "group": "Anchors",
     "description": "A boundary strictly before the edited range does not move.",
@@ -594,10 +663,9 @@
     "description": "An empty edit at a position leaves every boundary unchanged.",
     "spec": "LeanWrite.Spec.moveBoundary_empty_edit",
     "proof": "LeanWrite.Proofs.moveBoundary_empty_edit",
-    "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
-    "dependencies": [],
-    "category": "Correctness"
+    "kind": "SECONDARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Anchors.lean",
+    "dependencies": []
   },
   {
     "name": "moveAnnotations_count",
@@ -635,14 +703,37 @@
     ]
   },
   {
+    "group": "Anchors",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "category": "Correctness",
+    "name": "moveAnnotations_empty_edit",
+    "description": "An empty edit leaves the entire annotation array unchanged when all its ranges are ordered.",
+    "spec": "LeanWrite.Spec.moveAnnotations_empty_edit",
+    "proof": "LeanWrite.Proofs.moveAnnotations_empty_edit",
+    "kind": "PRIMARY",
+    "dependencies": [
+      "moveBoundary_empty_edit"
+    ]
+  },
+  {
+    "name": "moveAnnotations_survivors",
+    "group": "Anchors",
+    "description": "An annotation survives exactly when it is outside the deletion rule, with its original fields and the specified shifted endpoints. Insertion at a table start preserves its start, and insertion at a nonempty annotation end preserves its end.",
+    "spec": "LeanWrite.Spec.moveAnnotations_survivors",
+    "proof": "LeanWrite.Proofs.moveAnnotations_survivors",
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Anchors.lean",
+    "category": "Correctness",
+    "dependencies": []
+  },
+  {
     "name": "checkText_iff",
     "group": "Validation",
     "description": "Text validation accepts exactly text without forbidden control characters; newline, tab and form feed are allowed.",
     "spec": "LeanWrite.Spec.checkText_iff",
     "proof": "LeanWrite.Proofs.checkText_iff",
-    "kind": "PRIMARY",
-    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
-    "category": "Correctness",
+    "kind": "SECONDARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SECONDARY_SPECS/Validation.lean",
     "dependencies": []
   },
   {
@@ -690,6 +781,33 @@
     "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
     "category": "Correctness",
     "dependencies": []
+  },
+  {
+    "group": "Validation",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
+    "category": "Correctness",
+    "name": "validatePage_iff",
+    "description": "Page settings pass validation exactly when dimensions, margins, headers, footers, page numbers and running text meet their limits.",
+    "spec": "LeanWrite.Spec.validatePage_iff",
+    "proof": "LeanWrite.Proofs.validatePage_iff",
+    "kind": "PRIMARY",
+    "dependencies": [
+      "checkText_iff"
+    ]
+  },
+  {
+    "name": "validateAnnotation_iff",
+    "group": "Validation",
+    "description": "An annotation passes validation exactly when its range, kind, fields, text and kind-specific requirements are valid. Document-wide count, identifier uniqueness and bookmark uniqueness are enforced at their respective entry points.",
+    "spec": "LeanWrite.Spec.validateAnnotation_iff",
+    "proof": "LeanWrite.Proofs.validateAnnotation_iff",
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Validation.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "checkRange_iff",
+      "checkText_iff"
+    ]
   },
   {
     "name": "supplementary_unicode_roundtrip",
@@ -782,6 +900,17 @@
     "dependencies": []
   },
   {
+    "name": "nativeFile_roundtrip_unstructured",
+    "group": "Serialization",
+    "description": "A document with default metadata reopens unchanged in the native format if its RTF round trip succeeds and the native size is within 10 MB.",
+    "spec": "LeanWrite.Spec.nativeFile_roundtrip_unstructured",
+    "proof": "LeanWrite.Proofs.nativeFile_roundtrip_unstructured",
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Serialization.lean",
+    "category": "Correctness",
+    "dependencies": []
+  },
+  {
     "name": "main_uses_dispatch",
     "group": "Protocol",
     "description": "The real executable entry point is definitionally the modeled command loop, so the dispatch results describe production control flow.",
@@ -813,5 +942,20 @@
     "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
     "category": "Correctness",
     "dependencies": []
+  },
+  {
+    "name": "handle_replace_result",
+    "group": "Protocol",
+    "description": "An ordinary JSON replacement returns the expected characters and cursor when the edit and the resulting document pass their respective checks. The single-newline insertion case can continue or end a list and has separate behavior.",
+    "spec": "LeanWrite.Spec.handle_replace_result",
+    "proof": "LeanWrite.Proofs.handle_replace_result",
+    "kind": "PRIMARY",
+    "source": "SRC/LEAN/SPEC/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Protocol.lean",
+    "category": "Correctness",
+    "dependencies": [
+      "checkRange_iff",
+      "commit_snapshot",
+      "replaceRich_characters"
+    ]
   }
 ]

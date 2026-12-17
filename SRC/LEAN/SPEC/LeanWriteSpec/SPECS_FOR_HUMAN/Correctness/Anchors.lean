@@ -29,13 +29,6 @@ def moveBoundary_inside : Prop :=
     moveBoundary p a b n = a
 
 /--PRIMARY SPEC
-An empty edit at a position leaves every boundary unchanged.
--/
-def moveBoundary_empty_edit : Prop :=
-  ∀ (p a : Nat),
-    moveBoundary p a a 0 = p
-
-/--PRIMARY SPEC
 Every surviving annotation comes from an original annotation with the same identifier, kind, text, data and level.
 -/
 def moveAnnotations_preserves_identity : Prop :=
@@ -43,5 +36,28 @@ def moveAnnotations_preserves_identity : Prop :=
     (out : Annotation) (_h : out ∈ moveAnnotations marks a b n),
     ∃ original ∈ marks, out.id = original.id ∧ out.kind = original.kind ∧
       out.text = original.text ∧ out.data = original.data ∧ out.level = original.level
+
+/--PRIMARY SPEC
+An empty edit leaves the entire annotation array unchanged when all its ranges are ordered.
+-/
+def moveAnnotations_empty_edit : Prop :=
+  ∀ (marks : Array Annotation) (a : Nat),
+    (∀ m ∈ marks, m.first ≤ m.last) → moveAnnotations marks a a 0 = marks
+
+/--PRIMARY SPEC
+An annotation survives exactly when it is outside the deletion rule, with its original fields and the specified shifted endpoints. Insertion at a table start preserves its start, and insertion at a nonempty annotation end preserves its end.
+-/
+def moveAnnotations_survivors : Prop :=
+  ∀ (marks : Array Annotation) (a b n : Nat) (out : Annotation),
+    out ∈ moveAnnotations marks a b n ↔
+      ∃ m ∈ marks,
+        ¬ (a < b ∧ a ≤ m.first ∧
+          ((m.first = m.last ∧ m.first < b) ∨ (m.first ≠ m.last ∧ m.last ≤ b))) ∧
+        out = { m with
+          first := if m.kind = "table" ∧ a = b ∧ m.first = a then m.first
+            else moveBoundary m.first a b n
+          last := max (moveBoundary m.first a b n)
+            (if a = b ∧ m.first < m.last ∧ m.last = a then m.last
+              else moveBoundary m.last a b n) }
 
 end LeanWrite.Spec

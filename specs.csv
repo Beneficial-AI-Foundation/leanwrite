@@ -29,15 +29,17 @@ Correctness,,,
 ,,"A text attachment position, such as the end of a bookmark, stays put if it is before the edited text.",moveBoundary_before
 ,,"A text attachment position at or after the end of a replacement shifts by the number of characters added minus the number removed, provided the replacement starts no later than it ends.",moveBoundary_after
 ,,A text attachment position inside replaced text moves to the start of the replacement.,moveBoundary_inside
-,,An edit that adds and removes no text leaves all text attachment positions unchanged.,moveBoundary_empty_edit
 ,,"Every attached item that remains after an edit retains its original identity, type, text, stored information and level, such as a heading level.",moveAnnotations_preserves_identity
+,,An empty edit leaves the entire annotation array unchanged when all its ranges are ordered.,moveAnnotations_empty_edit
+,,"An annotation survives exactly when it is outside the deletion rule, with its original fields and the specified shifted endpoints. Insertion at a table start preserves its start, and insertion at a nonempty annotation end preserves its end.",moveAnnotations_survivors
 ,Editing,,
 ,,"Selecting text successfully updates the selection and may change formatting for future typing. It preserves the document and its settings, undo and redo history, saved-state records and font list.",select_spec
+,,"A successful collapsed selection inherits the preceding glyph's style, uses the first glyph at the start, and retains the typing style in an empty document.",select_caret_typing
 ,,"Preparing text for formatting creates one stored entry per character component, such as a letter or a separate accent. A single visible symbol can contain several components.",textDocument_size
 ,,Preparing text for formatting and then reading back just its characters returns exactly the original text.,textDocument_plainText
 ,,"The text has exactly one character component per stored text entry. A visible symbol may use several components, such as a letter and a separate accent.",plainText_length
 ,,"After a successful replacement, the new character count equals the old count minus what was removed plus what was inserted, and stays within the limit. The cursor sits just after the inserted text, with nothing selected.",replaceRich_size_and_caret
-,,"A successful replacement leaves exactly the original text before the selection, then the inserted text, then the original text after the selection.",replaceRich_characters
+,,"Rich replacement succeeds for ordered in-bounds endpoints within the character limit, away from conflicting annotations and revisions.",replaceRich_succeeds
 ,Formatting,,
 ,,"Successfully changing bold, italic or underline leaves the text and its character count unchanged.",format_plainText_and_size
 ,,"Successfully changing character formatting, such as font or color, leaves the text and its character count unchanged.",setInline_plainText_and_size
@@ -49,27 +51,34 @@ Correctness,,,
 ,,Copying the same paragraph settings twice has the same effect as copying them once.,copyParagraph_idempotent
 ,,"After setting bold, italic or underline on or off, reading that setting returns the chosen value.",setStyle_value
 ,,"Setting bold, italic or underline to the same on or off value twice has the same effect as doing it once.",setStyle_idempotent
+,,"Setting bold, italic or underline changes only the requested flag.",setStyle_updates_only_flag
+,,The target receives all eight paragraph settings from the source style.,copyParagraph_copies_settings
+,,"Successful emphasis toggles the typing style and the selected glyphs, preserving all glyphs outside the selection.",format_updates_selected_styles
 ,Undo and redo,,
 ,,"When Undo is available, Undo followed by Redo restores the entire stored editing state, including the text, settings and history.",undo_redo
 ,,"When Redo is available, Redo followed by Undo restores the entire stored editing state, including the text, settings and history.",redo_undo
 ,,"When there is nothing to undo, Undo leaves the stored editing state unchanged.",undo_empty
 ,,"When there is nothing to redo, Redo leaves the stored editing state unchanged.",redo_empty
 ,,Recording an edit leaves the remembered last-saved content and the available font list unchanged.,commit_preserves_saved
-,,Recording an edit that changes no content that can be saved leaves the undo and redo histories unchanged.,unchanged_commit_history
+,,"When both the document and its snapshotExtras value are unchanged, committing preserves undo and redo history.",unchanged_commit_history
 ,,"Undoing a newly recorded change to content that can be saved restores the previous document, settings and selection.",changed_commit_undo
 ,,Undo leaves the remembered last-saved content and the available font list unchanged.,undo_preserves_saved
 ,,Redo leaves the remembered last-saved content and the available font list unchanged.,redo_preserves_saved
 ,,"Marking the document as saved leaves its current content, settings, selection, undo and redo histories, and available font list unchanged.",markSaved_preserves_state
 ,,Marking the document as saved twice has the same effect as doing it once.,markSaved_idempotent
 ,,"Marking the document as saved clears its unsaved-changes indicator, provided the text used to store its extra information, such as page settings and comments, is not empty.",markSaved_clean
+,,Marking an editor saved records its current content and clears the unsaved-changes flag.,markSaved_clears_dirty
 ,Command handling,,
 ,,The running editing program uses the same command-processing steps described by the mathematical model checked in the proofs.,main_uses_dispatch
 ,,"In the proved command-processing model, rejecting a command produces an error reply and keeps the original stored editing state for the next step.",rejected_command_preserves_state
 ,,"In the proved command-processing model, accepting a command passes its resulting stored editing state and reply to the next step.",accepted_command_uses_next
+,,An ordinary JSON replacement returns the expected characters and cursor when the edit and the resulting document pass their respective checks. The single-newline insertion case can continue or end a list and has separate behavior.,handle_replace_result
 ,File contents,,
 ,,"For characters numbered 65,536 or higher in the international character list, including many emoji, reading their two Rich Text Format (RTF) codes on their own with default settings restores the character. This proves recovery of individual characters, not whole files.",supplementary_unicode_roundtrip
 ,,"Characters numbered 65,536 or higher in the international character list, including many emoji, are written to Rich Text Format (RTF) using the prescribed pair of number codes that represent the character.",escape_supplementary
 ,,"A LeanWrite file cannot always restore the complete editing state because it does not record which text was selected. This proves a limitation, not that all document content survives saving and reopening.",no_full_snapshot_decoder
+,,A document with default metadata reopens unchanged in the native format if its RTF round trip succeeds and the native size is within 10 MB.,nativeFile_roundtrip_unstructured
 ,Input checks,,
-,,"The text check rejects the 32 basic control characters (invisible instructions such as a beep), except line breaks, tabs and page breaks. It accepts all other characters.",checkText_iff
 ,,Successfully creating a personalized document from one mail-merge entry requires all tracked changes to be accepted or rejected and Track Changes to be off.,mergeRecord_requires_resolved_tracking
+,,"Page settings pass validation exactly when dimensions, margins, headers, footers, page numbers and running text meet their limits.",validatePage_iff
+,,"An annotation passes validation exactly when its range, kind, fields, text and kind-specific requirements are valid. Document-wide count, identifier uniqueness and bookmark uniqueness are enforced at their respective entry points.",validateAnnotation_iff

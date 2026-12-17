@@ -77,6 +77,16 @@ def readInterchange (j : Json) : Except String Snapshot := do
     doc := doc ++ textDocument text style
   return { doc := normalizeParagraphs doc }
 
+def validateCommandResult (e next : Editor) : Except String Unit := do
+  if next.now.doc != e.now.doc then
+    Rtf.validateDocumentTables next.now.doc
+    if (Rtf.write next.now.doc).utf8ByteSize > Rtf.maxBytes then
+      throw "This change would exceed the 2 MB RTF save limit. The document was not changed."
+  if next.now.annotations.size > 1000 then throw "At most 1000 document annotations are supported."
+  if next.now.revisions.size > 1000 then throw "Resolve some tracked changes before adding more."
+  for m in next.now.annotations do validateAnnotation next.now.doc m
+  if (nativeFile next.now).compress.utf8ByteSize > 10000000 then throw "Document exceeds the 10 MB native format limit."
+
 def handle (e : Editor) (j : Json) : Except String (Editor × Json) := do
   let op ← j.getObjValAs? String "op"
   let mut next := e
@@ -183,14 +193,7 @@ def handle (e : Editor) (j : Json) : Except String (Editor × Json) := do
     extra := [("rtf", toJson (Rtf.write e.now.doc))]
   | "saved" => next := e.markSaved
   | _ => throw s!"Unknown operation: {op}."
-  if next.now.doc != e.now.doc then
-    Rtf.validateDocumentTables next.now.doc
-    if (Rtf.write next.now.doc).utf8ByteSize > Rtf.maxBytes then
-      throw "This change would exceed the 2 MB RTF save limit. The document was not changed."
-  if next.now.annotations.size > 1000 then throw "At most 1000 document annotations are supported."
-  if next.now.revisions.size > 1000 then throw "Resolve some tracked changes before adding more."
-  for m in next.now.annotations do validateAnnotation next.now.doc m
-  if (nativeFile next.now).compress.utf8ByteSize > 10000000 then throw "Document exceeds the 10 MB native format limit."
+  validateCommandResult e next
   return (next, response next extra)
 
 end LeanWrite

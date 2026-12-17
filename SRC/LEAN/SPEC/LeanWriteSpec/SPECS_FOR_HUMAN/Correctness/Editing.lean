@@ -22,6 +22,15 @@ def select_spec : Prop :=
     next.fontCatalog = e.fontCatalog
 
 /--PRIMARY SPEC
+A successful collapsed selection inherits the preceding glyph's style, uses the first glyph at the start, and retains the typing style in an empty document.
+-/
+def select_caret_typing : Prop :=
+  ∀ (e next : Editor) (a : Nat), e.select a a = .ok next →
+    (e.now.doc.size = 0 → next.now.typing = e.now.typing) ∧
+    (a = 0 → ∀ h : 0 < e.now.doc.size, next.now.typing = (e.now.doc[0]'h).style) ∧
+    (0 < a → ∃ h : a - 1 < e.now.doc.size, next.now.typing = (e.now.doc[a - 1]'h).style)
+
+/--PRIMARY SPEC
 Building styled text creates one glyph for each Unicode scalar, not for each UTF-8 byte.
 -/
 def textDocument_size : Prop :=
@@ -54,13 +63,16 @@ def replaceRich_size_and_caret : Prop :=
     next.now.doc.size ≤ maxCharacters
 
 /--PRIMARY SPEC
-A successful replacement produces exactly the untouched prefix, inserted characters and untouched suffix, in that order.
+Rich replacement succeeds for ordered in-bounds endpoints within the character limit, away from conflicting annotations and revisions.
 -/
-def replaceRich_characters : Prop :=
-  ∀ (e next : Editor) (a b : Nat) (added : Document)
-    (_h : e.replaceRich a b added = .ok next),
-    next.now.doc.toList.map (·.char) =
-      (e.now.doc.toList.take a).map (·.char) ++ added.toList.map (·.char) ++
-      (e.now.doc.toList.drop b).map (·.char)
+def replaceRich_succeeds : Prop :=
+  ∀ (e : Editor) (a b : Nat) (added : Document),
+    a ≤ b → b ≤ e.now.doc.size → e.now.doc.size - (b - a) + added.size ≤ maxCharacters →
+    (e.now.tracking = true →
+      ∀ m ∈ e.now.annotations, m.last ≤ a ∨ b ≤ m.first) →
+    (∀ r ∈ e.now.revisions,
+      ¬ ((a < r.last ∧ r.first < b) ∨ (a = b ∧ r.first < a ∧ a < r.last) ∨
+        (r.first = r.last ∧ a ≤ r.first ∧ r.first ≤ b))) →
+    ∃ next, e.replaceRich a b added = .ok next
 
 end LeanWrite.Spec

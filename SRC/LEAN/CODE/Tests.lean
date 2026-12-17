@@ -14,7 +14,36 @@ def check (name : String) (value : Bool) : IO Unit := do
 def rejects {α : Type} (r : Except String α) : Bool :=
   match r with | .error _ => true | .ok _ => false
 
+private def testCaretTyping (bold typing : Editor) : IO Unit := do
+  let caret ← require (bold.select 4 4)
+  let inserted ← require (caret.replace 4 4 "X")
+  check "typing at a style boundary inherits the preceding glyph" (
+    plainText inserted.now.doc == "HellXo" &&
+    inserted.now.doc[4]!.style.bold && !inserted.now.doc[5]!.style.bold)
+  let emptyCaret ← require (typing.select 0 0)
+  let typed ← require (emptyCaret.replace 0 0 "B")
+  check "typing style applies to inserted text after selecting in an empty document"
+    typed.now.doc[0]!.style.bold
+
+private def testNativeRoundTrip : IO Unit := do
+  let snapshot : Snapshot := {
+    doc := textDocument "A😀\nβ" { bold := true, font := "Georgia" }
+    page := { header := "Review" }
+    annotations := #[{ id := 1, kind := "comment", first := 0, last := 1, text := "Keep" }]
+    styles := #[{ name := "Emphasis", paragraph := false, patch := obj [("bold", Lean.toJson true)] }]
+    revisions := #[{ id := 2, first := 2, last := 3, before := textDocument "old" }]
+    tracking := true
+    nextId := 3
+    first := 1
+    last := 2
+    typing := { italic := true } }
+  let file ← require (Lean.Json.parse (nativeFile snapshot).compress)
+  let restored ← require (readNative file)
+  check "native export and reopen preserve styled text, page, annotations, styles and revisions"
+    (restored == { snapshot with first := 0, last := 0, typing := {} })
+
 def main : IO Unit := do
+  testNativeRoundTrip
   let empty : Editor := {}
   let e ← require (empty.replace 0 0 "Hello")
   check "insert into empty document" (plainText e.now.doc == "Hello" && e.now.first == 5 && e.dirty)
@@ -51,8 +80,7 @@ def main : IO Unit := do
   check "mixed selection becomes uniformly bold" (mixed.now.doc.all (·.style.bold))
   let typing ← require (empty.format "bold")
   check "insertion formatting does not dirty empty document" (!typing.dirty && typing.now.typing.bold)
-  let typed ← require (typing.replace 0 0 "B")
-  check "typing style applies to inserted text" typed.now.doc[0]!.style.bold
+  testCaretTyping bold typing
   check "reject unknown style" (rejects (e.format "color"))
   check "undo restores selection and style" (bold.undo.now == selection.now)
   check "redo restores exact snapshot" (bold.undo.redo.now == bold.now)

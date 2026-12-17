@@ -2,36 +2,22 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,microtype}
 \usepackage[margin=0.85in]{geometry}
-\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
-\setlength{\parindent}{0pt}\setlength{\parskip}{9pt}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
 \begin{document}
-{\LARGE\bfseries LeanWrite: GitHub repository update}\par
-1 December 2026
+{\LARGE\bfseries Specification review pull request}\par
+17 December 2026
 
-Repository: \href{https://github.com/metegmark/leanwrite}{metegmark/leanwrite},
-branch \texttt{main}. This update includes the plain-language \path{specs.csv},
-the specification reorganization and dependency graph, the updated verification
-tools and evidence, and the current documentation and PDFs.
+\href{https://github.com/Beneficial-AI-Foundation/leanwrite/pull/9}{Pull request \#9}
+is open for \path{spec-review-20261217} into \path{main}. The description records
+the completed changes, proof scope and validation results. The itemized review
+status is in \path{SRC/DOC/specification-review.md}.
 
-The CSV contains all 58 primary specifications. Its topic names and descriptions
-use everyday language while retaining the conditions and limits of each claim.
-Its category labels, row order, and Lean identifiers are preserved.
+The branch carries results from the specification review run: 83 public proofs,
+37 dependency edges, four graph regression tests, the Lean unit tests and the
+Python integration, extended protocol, interchange and rename suites. The full
+macOS target requires \texttt{xcrun}. No GUI checks ran.
 
-Restored the local specification folders beneath
-\path{SRC/LEAN/SPEC/LeanWriteSpec/}, matching their imports, catalog paths, and
-the house rules. The graph contains 71 specifications and 28 dependency edges:
-58 primary roots and 13 secondary dependencies. The application implementation
-and the proof implementations are unchanged from the previous GitHub version.
-
-\textbf{Verification.} \texttt{make test-proofs} passed: four graph regression
-tests, fresh Lean checks of all 71 proofs, the permitted-axiom audit, and checks
-of the catalog, specification placement, dependency classification and generated
-graph artifacts. Regression tests are finite tests; the Lean statements have
-kernel-checked proofs. The refreshed evidence is in \path{verification.json}.
-
-Both required PDFs were rebuilt, preserving the guide's proof inventory and
-clickable front-page contents. The full application and GUI test suites were
-not rerun for this specification and documentation update. Publication uses the
-existing authenticated GitHub account and a normal commit on \texttt{main}.
-No clarification is needed.
+There are no open questions about submitting the pull request.
 \end{document}

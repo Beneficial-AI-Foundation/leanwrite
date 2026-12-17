@@ -15,4 +15,11 @@ def moveBoundary_bounded : Prop :=
     (_hab : a ≤ b) (_hb : b ≤ size) (_hp : p ≤ size),
     moveBoundary p a b n ≤ size - (b - a) + n
 
+/--SECONDARY SPEC
+An empty edit at a position leaves every boundary unchanged.
+-/
+def moveBoundary_empty_edit : Prop :=
+  ∀ (p a : Nat),
+    moveBoundary p a a 0 = p
+
 end LeanWrite.Spec

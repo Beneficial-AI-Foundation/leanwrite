@@ -106,8 +106,9 @@ structure Editor where
   fontCatalog : Lean.Json := Lean.Json.mkObj []
   deriving Inhabited
 
+-- The prefix reserves the empty string for an editor without a recorded snapshot.
 def snapshotExtras (s : Snapshot) : String :=
-  (Lean.Json.mkObj [("page", Lean.toJson s.page), ("annotations", Lean.toJson s.annotations),
+  "v1:" ++ (Lean.Json.mkObj [("page", Lean.toJson s.page), ("annotations", Lean.toJson s.annotations),
     ("styles", Lean.toJson s.styles), ("tracking", Lean.toJson s.tracking),
     ("revisions", Lean.toJson (s.revisions.map fun r => (r.id, r.first, r.last, plainText r.before))) ]).compress
 
@@ -130,8 +131,8 @@ def checkRange (doc : Document) (a b : Nat) : Except String Unit := do
 
 def Editor.select (e : Editor) (a b : Nat) : Except String Editor := do
   checkRange e.now.doc a b
-  let style := if a < e.now.doc.size then e.now.doc[a]!.style
-    else if a > 0 then e.now.doc[a - 1]!.style else e.now.typing
+  let index := if a == b && a > 0 then a - 1 else a
+  let style := if h : index < e.now.doc.size then e.now.doc[index].style else e.now.typing
   return { e with now := { e.now with first := a, last := b, typing := style } }
 
 def Editor.commit (e : Editor) (s : Snapshot) : Editor :=
@@ -168,10 +169,10 @@ def Editor.replaceRich (e : Editor) (a b : Nat) (added : Document) : Except Stri
     throw "Documents are limited to 100,000 Unicode characters."
   if e.now.tracking && e.now.annotations.any (fun m => a < m.last && b > m.first) then
     throw "Tracked edits cannot overlap document annotations. Disable tracking for this structural edit."
-  for r in e.now.revisions do
-    if (a < r.last && b > r.first) || (a == b && r.first < a && a < r.last) ||
-      (r.first == r.last && a ≤ r.first && r.first ≤ b) then
-      throw "Accept or reject the overlapping tracked change before editing here."
+  if e.now.revisions.any (fun r =>
+      (a < r.last && b > r.first) || (a == b && r.first < a && a < r.last) ||
+        (r.first == r.last && a ≤ r.first && r.first ≤ b)) then
+    throw "Accept or reject the overlapping tracked change before editing here."
   let doc := normalizeParagraphs (e.now.doc.extract 0 a ++ added ++ e.now.doc.extract b e.now.doc.size)
   let caret := a + added.size
   let typing := if added.isEmpty then e.now.typing else doc[caret - 1]!.style
