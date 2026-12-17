@@ -13,7 +13,9 @@ Run
             Needs glibc 2.35 or newer (Debian 12, Ubuntu 22.04 and later) and an X11 or
             XWayland session with libX11, libXft and fontconfig (present on desktop
             distributions).
-  Windows:  LeanWrite\LeanWrite.exe   (Windows 10 1903 or later; nothing to install)
+  Windows:  LeanWrite\LeanWrite.exe [FILE ...]   (Windows 10 1903 or later; nothing to install)
+  Use -- before file names that start with a dash.
+  --version shows the version. --help or -h lists the options.
 
 Files
   .leanwrite  the native format; keeps everything (also opens .leanword and .lword)

@@ -104,7 +104,7 @@ def install_resources(toolchain, prefix, resources, licenses):
     shutil.copy2(ROOT / 'LeanWrite.pdf', resources / 'LeanWrite.pdf')
     # For Help, LeanWrite Read Me (README.txt is also next to the program).
     shutil.copy2(TK / 'README.txt', resources / 'README.txt')
-    shutil.copy2(ROOT / 'assets/icons/option-c-writers-quill.png', resources / 'leanwrite.png')
+    shutil.copy2(ROOT / 'assets/icons/option-c-writers-quill-512.png', resources / 'leanwrite.png')
     (resources / 'examples').mkdir()
     for sample in sorted((ROOT / 'examples').iterdir()):
         if sample.is_file() and sample.suffix in ('.rtf', '.leanwrite', '.json'):
