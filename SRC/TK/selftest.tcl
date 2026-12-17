@@ -38,9 +38,61 @@ proc lw::test::styleOf {w n} {
     }
 }
 
+# Run the installed program with a time limit in case it waits for a window.
+proc lw::test::runCommand {dir expected args} {
+    if {$::lw::windows} {
+        # Windows has no DISPLAY to unset. Check before starting a GUI program.
+        check {[lindex [lw::commandLine $args] 0] in {stdout stderr}} "$args needs no window"
+    }
+    set name [list LeanWrite {*}$args]
+    set out [file join $dir stdout]
+    set err [file join $dir stderr]
+    set child [exec [info nameofexecutable] {*}$args > $out 2> $err &]
+    for {set i 0} {$i < 500} {incr i} {
+        set status [dict get [::tcl::process status $child] $child]
+        if {$status ne ""} break
+        after 20
+    }
+    if {$status eq ""} {
+        if {$::lw::windows} { exec taskkill /F /PID $child } else { exec kill -KILL $child }
+        error "$name timed out"
+    }
+    check {$status eq "0" ? $expected == 0 : [lindex $status 2] eq [list CHILDSTATUS $child $expected]} "$name exits with $expected"
+    set f [open $out]; set stdout [read $f]; close $f
+    set f [open $err]; set stderr [read $f]; close $f
+    check {$expected == 0 ? $stderr eq "" : $stdout eq ""} "$name writes to the right channel"
+    return [expr {$expected == 0 ? $stdout : $stderr}]
+}
+
+proc lw::test::startup {dir} {
+    unset -nocomplain ::env(DISPLAY)
+    set version [runCommand $dir 0 --version]
+    check {$version eq "LeanWrite [lindex [lw::versions] 0]\n"} "--version shows the release name"
+    set help [runCommand $dir 0 --help]
+    check {[string match "*FILE*--version*--help*--self-test*--gui-self-test*" $help]} "--help lists files and options"
+    set short [runCommand $dir 0 -h]
+    check {$short eq $help} "-h gives the same help"
+    set error [runCommand $dir 2 --bogus]
+    check {[regexp {^[^\n]*--bogus[^\n]*--help[^\n]*\n$} $error]} "an unknown option gets one line of help"
+    if {!$::lw::windows} {
+        set error [runCommand $dir 1]
+        check {$error eq "LeanWrite needs a graphical desktop: no display name and no \$DISPLAY environment variable\n"} "no stack trace without a display"
+        set files [runCommand $dir 1 -- --version -display invalid]
+        check {$files eq $error} "options after -- are file names"
+        set error [runCommand $dir 1 -sync -name --help -display invalid]
+        check {$error eq "LeanWrite needs a graphical desktop: couldn't connect to display \"invalid\"\n"} "Tk gets its options and their values"
+    }
+    set f [open [file join $::lw_resources leanwrite.png] rb]
+    set header [read $f 24]
+    close $f
+    binary scan $header x16II width height
+    check {$width == 512 && $height == 512} "the installed icon is 512 by 512"
+}
+
 # Engine protocol through this front end's request, file, clipboard and recovery code.
 proc lw::test::headless {dir} {
     variable png
+    startup $dir
     lw::loadSettings
     check {[lw::pref checkSpelling] && ![lw::privateMode]} "default preferences come from the engine"
     set w doc1
@@ -400,6 +452,23 @@ proc lw::test::gui {dir} {
     lw::destroyDoc $w2
     # Find
     lw::showFind $w
+    update
+    set body $w.find.body
+    set from $body.query
+    foreach name {replacement options.case options.whole options.wild buttons.previous buttons.next buttons.one buttons.all query} {
+        set to $body.$name
+        check {[tk_focusNext $from] eq $to && [tk_focusPrev $to] eq $from} "Tab and Shift+Tab between $from and $to"
+        set from $to
+    }
+    if {$::lw::test::direct} {
+        ttk::entry::Insert $body.query fish
+        ttk::entry::Insert [tk_focusNext $body.query] cat
+    } else {
+        focus -force $body.query
+        update
+        foreach key {f i s h Tab c a t} { event generate [focus] <Key-$key>; update }
+    }
+    check {$::lw::D($w,find,query) eq "fish" && $::lw::D($w,find,replacement) eq "cat"} "typing after Tab goes to Replace"
     set ::lw::D($w,find,query) Second
     lw::find $w 0
     check {[$real get sel.first sel.last] eq "Second"} "find selects and shows the match"

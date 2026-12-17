@@ -12,7 +12,9 @@
 # lw_json_items, lw_json_quote, lw_image_jpeg, lw_image_place and (Windows) lw_shell_open,
 # and sets ::lw_resources.
 #
-#   LeanWrite [FILE ...]        open the files (or a new document)
+#   LeanWrite [--] [FILE ...]   open the files (use -- before names starting with -)
+#   LeanWrite --version         show the version
+#   LeanWrite --help            show how to run LeanWrite (also -h)
 #   LeanWrite --self-test       headless checks of the engine through this front end
 #   LeanWrite --gui-self-test   the same through real windows (needs a display)
 
@@ -2017,7 +2019,7 @@ proc lw::mailMerge {w {input ""} {parent ""}} {
 proc lw::showFind {w} {
     variable D
     set f $w.find
-    if {[winfo exists $f]} { wm deiconify $f; raise $f; focus $f.query; return }
+    if {[winfo exists $f]} { wm deiconify $f; raise $f; focus $f.body.query; return }
     toplevel $f
     wm title $f "Find and Replace"
     wm transient $f $w
@@ -2028,9 +2030,9 @@ proc lw::showFind {w} {
     set D($w,find,status) "Wraps at the end of the document. Wildcards: ? is any one character, * any run of characters."
     ttk::frame $f.body -padding 12
     ttk::label $f.body.l1 -text Find
-    ttk::entry $f.query -textvariable ::lw::D($w,find,query) -width 50
+    ttk::entry $f.body.query -textvariable ::lw::D($w,find,query) -width 50
     ttk::label $f.body.l2 -text Replace
-    ttk::entry $f.replacement -textvariable ::lw::D($w,find,replacement) -width 50
+    ttk::entry $f.body.replacement -textvariable ::lw::D($w,find,replacement) -width 50
     ttk::frame $f.body.options
     foreach {name label} {case "Match case" whole "Whole words" wild "Wildcards (? and *)"} {
         ttk::checkbutton $f.body.options.$name -text $label -variable ::lw::D($w,find,$name)
@@ -2042,19 +2044,17 @@ proc lw::showFind {w} {
         pack $f.body.buttons.$name -side left -padx 3
     }
     ttk::label $f.body.status -textvariable ::lw::D($w,find,status) -foreground #555
-    grid $f.body.l1 $f.query -sticky we -pady 3 -in $f.body
-    grid $f.body.l2 $f.replacement -sticky we -pady 3 -in $f.body
-    grid x $f.body.options -sticky w -in $f.body
-    grid x $f.body.buttons -sticky w -pady 6 -in $f.body
-    grid $f.body.status - -sticky w -in $f.body
+    grid $f.body.l1 $f.body.query -sticky we -pady 3
+    grid $f.body.l2 $f.body.replacement -sticky we -pady 3
+    grid x $f.body.options -sticky w
+    grid x $f.body.buttons -sticky w -pady 6
+    grid $f.body.status - -sticky w
     grid columnconfigure $f.body 1 -weight 1
     pack $f.body -fill both -expand 1
-    raise $f.query $f.body
-    raise $f.replacement $f.body
-    bind $f.query <Return> [list lw::find $w 0]
+    bind $f.body.query <Return> [list lw::find $w 0]
     bind $f <Escape> [list wm withdraw $f]
     wm protocol $f WM_DELETE_WINDOW [list wm withdraw $f]
-    focus $f.query
+    focus $f.body.query
 }
 
 proc lw::useSelectionForFind {w} {
@@ -2262,7 +2262,12 @@ proc lw::families {} { return [lsort -dictionary -unique [concat [font families]
 proc lw::guiInit {} {
     # Tk creates its ttk widget commands in the namespace it is started from. Start it in the
     # global one, where Tk's own dialogs and combobox lists look for ttk::frame and the rest.
-    uplevel #0 lw_tk_init
+    try {
+        uplevel #0 lw_tk_init
+    } trap {TK NO_DISPLAY} {message} - trap {TK DISPLAY CONNECT} {message} {
+        puts stderr "LeanWrite needs a graphical desktop: [regsub -all {[\r\n]} $message { }]"
+        exit 1
+    }
     # Errors in event handlers: LeanWrite's own alert rather than Tk's "Application Error"
     # dialog. The self-tests keep their own handler, which stops the test.
     if {!$::lw::testing} { interp bgerror {} [list apply {{message options} { lw::showError $message $options }}] }
@@ -2904,7 +2909,56 @@ proc lw::offerRecovery {} {
 # ---------------------------------------------------------------------------------
 # Start
 
-set ::lw_mode [lindex $argv 0]
+proc lw::printAndExit {channel text status} {
+    try {
+        puts $channel $text
+        flush $channel
+    } on error {message options} {
+        if {!$::lw::windows} { return -options $options $message }
+        # A Windows GUI program may have no console.
+        set ::argv {}
+        set ::argc 0
+        uplevel #0 lw_tk_init
+        wm withdraw .
+        tk_messageBox -title LeanWrite -message $text
+    }
+    exit $status
+}
+
+# Tk takes its own options and -- out of argv. Leave their values to Tk too.
+proc lw::commandLine {argv} {
+    set mode window
+    set argc [llength $argv]
+    for {set i 0} {$i < $argc} {incr i} {
+        set arg [lindex $argv $i]
+        switch -glob -- $arg {
+            -- { break }
+            -sync {}
+            -display - -geometry - -name - -colormap - -visual - -use {
+                if {[incr i] == $argc} { return [list stderr "LeanWrite: $arg needs a value. See --help."] }
+            }
+            --version { return [list stdout "LeanWrite [lindex [lw::versions] 0]"] }
+            --help - -h {
+                return [list stdout {Usage: LeanWrite [--] [FILE ...]
+  --                  Treat all following arguments as file names.
+  --version           Show the version.
+  --help, -h          Show this help.
+  --self-test         Run the checks without a window.
+  --gui-self-test     Run the checks in real windows.}]
+            }
+            --self-test - --gui-self-test { set mode $arg }
+            -* {
+                set arg [regsub -all {[\r\n]} $arg { }]
+                return [list stderr "LeanWrite: unknown option $arg. See --help."]
+            }
+        }
+    }
+    return $mode
+}
+
+lassign [lw::commandLine $argv] ::lw_mode text
+if {$::lw_mode eq "stdout"} { lw::printAndExit stdout $text 0 }
+if {$::lw_mode eq "stderr"} { lw::printAndExit stderr $text 2 }
 if {$::lw_mode in {--self-test --gui-self-test}} {
     source -encoding utf-8 [file join $::lw_resources selftest.tcl]
     lw::test::run [expr {$::lw_mode eq "--self-test" ? "headless" : "gui"}]
@@ -2913,13 +2967,10 @@ if {$::lw_mode in {--self-test --gui-self-test}} {
     set icon [file join $::lw_resources leanwrite.png]
     if {[file exists $icon] && ![catch {image create photo -file $icon} source]} {
         image create photo lw::icon
-        lw::icon copy $source -subsample 8 8
+        lw::icon copy $source -subsample 4 4
         image delete $source
     }
     if {[catch {lw::offerRecovery} message options]} { lw::showError $message $options }
-    foreach path $argv {
-        if {[string match -* $path]} continue
-        lw::openFile $path
-    }
+    foreach path $argv { lw::openFile $path }
     if {![llength $::lw::docs]} { lw::newWindow }
 }
