@@ -1684,7 +1684,9 @@ proc lw::reference {w} {
     lw::syncSelection $w
     set result [lw::ask $w "Insert text from a bookmark" "" {"Bookmark name"} {""}]
     if {$result eq ""} return
-    lw::act $w insertReference target [list s [lindex $result 0]]
+    if {![lw::command $w [lw::op insertReference target [list s [lindex $result 0]]] 0]} return
+    # Leave the cursor after the new text: if it stayed selected, the next key would replace it (#12).
+    lw::selectRange $w [lw::state $w last] [lw::state $w last]
 }
 
 # Page numbers come from laying out the printed pages, which only the macOS app does.

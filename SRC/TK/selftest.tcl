@@ -703,6 +703,11 @@ proc lw::test::gui {dir} {
     cursor $w 12
     lw::followLink $w [lw::idx $w 0]
     check {[lw::state $w first] == 3 && [lw::state $w last] == 8} "a #bookmark link goes to its bookmark"
+    cursor $w 16
+    set ::lw::answers {place}
+    lw::reference $w
+    check {[lw::state $w first] == [lw::state $w last] && [string match "*there" [string range [text $w] 0 [lw::state $w first]-1]]} "after Insert Cross-reference the cursor is after the new text, nothing selected"
+    lw::undo $w
     set link [lindex [lw::state $w annotations] [lsearch [kinds $w] link]]
     foreach target {file:///etc/passwd calc.exe} {
         dict set ::lw::D($w,state) annotations [list [dict replace $link text $target]]
