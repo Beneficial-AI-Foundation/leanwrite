@@ -864,6 +864,8 @@ def searchPattern (doc : Document) (query : String) (caseSensitive wholeWords wi
   if pat.isEmpty then throw "Enter text to find."
   if pat.length > 1000 then throw "The search text is limited to 1000 characters when options are on."
   if pat.all (· == .many) then throw "A wildcard search needs at least one character besides *."
+  -- Each further * multiplies the time a search can take; with three it can take minutes (#28).
+  if (pat.filter (· == .many)).length > 2 then throw "A wildcard search can use * at most twice."
   return patternMatches doc caseSensitive wholeWords pat doc.size 0 #[]
 
 /-- Which match Find selects, as `chooseMatch` does for the plain search. -/
