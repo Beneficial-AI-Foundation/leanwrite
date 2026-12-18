@@ -430,8 +430,8 @@ proc lw::isRich {w} {
     return 0
 }
 
-# Save to $path in the format its extension names. Returns 1 when saved, and 0 when the
-# user chose not to replace a file that changed outside LeanWrite.
+# Save to $path in the format its extension names. Returns 1 only if the current document
+# was saved; a converted copy does not make it safe to close.
 proc lw::savePath {w path} {
     variable D
     set path [lw::realPath $path]
@@ -440,8 +440,6 @@ proc lw::savePath {w path} {
             error "That file is already open in another LeanWrite window. Choose a different filename."
         }
     }
-    # Returns 1 when the document was saved and 0 when the user chose not to save, which is
-    # not an error. Everything that prevents a save is raised as an error.
     if {$D($w,file) eq $path && [file exists $path] && [lw::stamp $path] ne $D($w,stamp)} {
         switch [lw::changedOnDiskChoice $w $path] {
             overwrite {}
@@ -450,6 +448,7 @@ proc lw::savePath {w path} {
         }
     }
     set ext [lw::extension $path]
+    set copy 0
     if {[lw::isNative $ext]} {
         lw::call $w [lw::op exportNative] 0
         set bytes [encoding convertto utf-8 [lw_json_raw $D($w,line) file]]
@@ -465,7 +464,8 @@ proc lw::savePath {w path} {
         if {[string length $bytes] > $::lw::otherLimit} { error "ODT exceeds 10 MB." }
         set format odt
     } elseif {$ext eq "txt"} {
-        if {([lw::hasStructure $w] || [lw::isRich $w]) && ![lw::confirm "Save a converted copy?" \
+        set copy [expr {[lw::hasStructure $w] || [lw::isRich $w]}]
+        if {$copy && ![lw::confirm "Save a converted copy?" \
             "Plain text keeps only the characters. Formatting, lists, document structure, review information and page settings are not saved. Use the native .leanwrite format to keep all LeanWrite features."]} {
             error "Conversion cancelled; use .leanwrite to preserve the complete document."
         }
@@ -475,6 +475,11 @@ proc lw::savePath {w path} {
         error "Choose .leanwrite, .odt, .rtf or .txt."
     }
     lw::writeAtomic $path $bytes
+    if {$copy} {
+        # The copy does not contain the complete document. Keep the original file and recovery state.
+        lw::noteRecent $path
+        return 0
+    }
     lw::dropRecovery $w
     lw::call $w [lw::op saved] 0
     set D($w,file) $path

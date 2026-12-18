@@ -206,6 +206,25 @@ proc lw::test::headless {dir} {
     lw::openPath doc4 $txt
     check {[text doc4] eq $before && ![lw::isRich doc4]} "plain text saves and opens through Lean's interchange validation"
     refused {lw::openPath doc4 [file join $dir x.docx]} "other formats are refused with the list of what opens" "*opens .leanwrite, .rtf, .odt and .txt*"
+    # A converted copy must not take the place of a dirty rich document.
+    lw::newDoc richExport
+    lw::openPath richExport $native
+    lw::call richExport [lw::op replace first {n 0} last {n 0} text {s Draft}]
+    set stamp $::lw::D(richExport,stamp)
+    lw::writeRecovery richExport
+    set recovery $::lw::D(richExport,recovery)
+    set copy [file join $dir rich-copy.txt]
+    set ::lw::answers [list $copy 1]
+    check {![lw::saveAs richExport]} "exporting a converted copy does not count as saving the document"
+    check {[lw::state richExport dirty] && $::lw::D(richExport,file) eq [lw::realPath $native] &&
+        $::lw::D(richExport,format) eq "native" && $::lw::D(richExport,stamp) eq $stamp} "converted copy leaves the original file and dirty state"
+    check {$recovery ne "" && [file exists $recovery]} "converted copy keeps the recovery file"
+    lw::newDoc exportedText
+    lw::openPath exportedText $copy
+    check {[text exportedText] eq [text richExport] && ![lw::isRich exportedText]} "converted copy holds the current characters"
+    lw::freeDoc exportedText
+    lw::dropRecovery richExport
+    lw::freeDoc richExport
     # Structure: table, footnote, comment thread, tracked change, named style, image
     pick doc4 0 0
     lw::call doc4 [lw::op insertTable rows {n 2} columns {n 2}]
