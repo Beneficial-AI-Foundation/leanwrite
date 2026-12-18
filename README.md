@@ -132,7 +132,7 @@ listed in `veriapps-build.toml`.
 
 ## Versions
 
-`SRC/DATA/version.txt` holds the release version (now `0.7`) and a build
+`SRC/DATA/version.txt` holds the release version (now `0.7.1`) and a build
 number that goes up with each release. Every build shows both in its About box.
 `SRC/TOOLS/version.py --check` fails if the Mac `Info.plist`, the lakefiles or the user
 guide disagree with that file, or if `LEANWRITE_RELEASE_VERSION` names a different

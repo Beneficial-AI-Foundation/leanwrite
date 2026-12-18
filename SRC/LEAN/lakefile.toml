@@ -2,7 +2,7 @@
 # Challenge in SPEC/Challenge.lean. It has the same three libraries as the root lakefile.toml
 # (CODE, SPECS, PROOFS). The app itself is still built with the root lakefile.toml.
 name = "leanwrite"
-version = "0.7.0"
+version = "0.7.1"
 defaultTargets = ["LeanWrite", "LeanWriteSpec", "LeanWriteProof"]
 
 [[lean_lib]]
