@@ -60,7 +60,11 @@ def checkRange (doc : Document) (a b : Nat) : Except String Unit := do
 
 def State.select (e : State) (a b : Nat) : Except String State := do
   checkRange e.now.doc a b
-  let style := if a < e.now.doc.size then (e.now.doc.getD (a) default).style
+  -- A cursor inside a line continues the formatting of the character before it, as other
+  -- word processors do; at the start of a line, and for a selection, the first character counts.
+  let style := if a == b && 0 < a && a ≤ e.now.doc.size && (e.now.doc.getD (a - 1) default).char != '\n'
+    then (e.now.doc.getD (a - 1) default).style
+    else if a < e.now.doc.size then (e.now.doc.getD (a) default).style
     else if a > 0 then (e.now.doc.getD (a - 1) default).style else e.now.typing
   return { e with now := { e.now with first := a, last := b, typing := style } }
 
@@ -860,6 +864,8 @@ def searchPattern (doc : Document) (query : String) (caseSensitive wholeWords wi
   if pat.isEmpty then throw "Enter text to find."
   if pat.length > 1000 then throw "The search text is limited to 1000 characters when options are on."
   if pat.all (· == .many) then throw "A wildcard search needs at least one character besides *."
+  -- Each further * multiplies the time a search can take; with three it can take minutes (#28).
+  if (pat.filter (· == .many)).length > 2 then throw "A wildcard search can use * at most twice."
   return patternMatches doc caseSensitive wholeWords pat doc.size 0 #[]
 
 /-- Which match Find selects, as `chooseMatch` does for the plain search. -/

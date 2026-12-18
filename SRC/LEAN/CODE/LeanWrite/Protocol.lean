@@ -113,4 +113,39 @@ def handle (e : State) (j : Json) : Except String (State × Json) := do
   reopenCheck next.now
   return (next, response next extra)
 
+/-- The scan state of `hasHugeExponent`: inside a string, after a backslash in one, the
+previous character, digits seen in a positive exponent (`none` when not in one), and
+whether a too large exponent was found. -/
+structure ExponentScan where
+  inString : Bool := false
+  escaped : Bool := false
+  previous : Char := ' '
+  exponent : Option Nat := none
+  found : Bool := false
+
+/-- One character of `hasHugeExponent`'s scan. Only numbers outside JSON strings count. -/
+def ExponentScan.step (s : ExponentScan) (c : Char) : ExponentScan :=
+  if s.found then s
+  else if s.inString then
+    if s.escaped then { s with escaped := false, previous := c }
+    else if c == '\\' then { s with escaped := true, previous := c }
+    else if c == '"' then { s with inString := false, previous := c }
+    else { s with previous := c }
+  else
+    match s.exponent with
+    | some n =>
+      if c.isDigit then
+        if n + 1 > 3 then { s with found := true } else { s with exponent := some (n + 1), previous := c }
+      else if c == '+' && n == 0 then { s with previous := c }
+      else { s with exponent := none, previous := c, inString := c == '"' }
+    | none =>
+      if (c == 'e' || c == 'E') && s.previous.isDigit then { s with exponent := some 0, previous := c }
+      else { s with previous := c, inString := c == '"' }
+
+/-- True when a JSON text holds a number whose positive exponent has more than three digits
+(1e1000 or larger). Reading such a number computes a power of ten of that size, which can take
+minutes and gigabytes, or stop the engine; no document or merge file needs one. -/
+def hasHugeExponent (line : String) : Bool :=
+  (line.foldl ExponentScan.step {}).found
+
 end LeanWrite

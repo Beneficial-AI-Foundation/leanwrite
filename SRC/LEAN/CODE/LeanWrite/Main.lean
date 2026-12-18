@@ -22,6 +22,7 @@ namespace LeanWrite
 or an error message. -/
 def engineResult (editor : State) (line : String) : Except String (State × Lean.Json) := do
   if line.utf8ByteSize > 1200000000 then throw "Request exceeds the protocol size limit."
+  if hasHugeExponent line then throw "The file holds a number that is too large (an exponent of 1000 or more)."
   handle editor (← Lean.Json.parse line)
 
 /-- One turn of the engine: the state to keep and the reply line to write.
