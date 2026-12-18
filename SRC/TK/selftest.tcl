@@ -5,6 +5,7 @@
 namespace eval lw::test {
     variable passed 0
     variable direct 0
+    variable gif R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==
     variable png iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==
     # A 64 x 32 JPEG: the left half is red, the right half is blue.
     variable jpeg /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAgAEADAREAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAcI/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABYBAQEBAAAAAAAAAAAAAAAAAAAJB//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AM6MMVTAAAQJcZHQAABfUOViwAAECXGR0AAAX1DlYsAABAlxkdAAAF9Q5WLAAAQJcZHQAAB//9k=
@@ -40,7 +41,7 @@ proc lw::test::styleOf {w n} {
 
 # Run the installed program with a time limit in case it waits for a window.
 proc lw::test::runCommand {dir expected args} {
-    if {$::lw::windows} {
+    if {$::lw::windows && !$::lw::gui} {
         # Windows has no DISPLAY to unset. Check before starting a GUI program.
         check {[lindex [lw::commandLine $args] 0] in {stdout stderr}} "$args needs no window"
     }
@@ -62,6 +63,55 @@ proc lw::test::runCommand {dir expected args} {
     set f [open $err]; set stderr [read $f]; close $f
     check {$expected == 0 ? $stderr eq "" : $stdout eq ""} "$name writes to the right channel"
     return [expr {$expected == 0 ? $stdout : $stderr}]
+}
+
+proc lw::test::fileChecks {dir} {
+    set path [lw::realPath [file join $dir private.txt]]
+    set original "\xef\xbb\xbfone\r\ntwo\r\n"
+    lw::writeAtomic $path $original
+    lw::newDoc plain
+    lw::openPath plain $path
+    if {!$::lw::windows} {
+        file attributes $path -permissions 0o600
+        lw::writeAtomic $path.bak old
+        file attributes $path.bak -permissions 0o644
+    }
+    lw::save plain
+    check {[lw::readBounded $path 100 text] eq $original} "opening and saving text keeps CRLF and the byte-order mark"
+    if {$::lw::windows} {
+        file attributes $path -readonly 1
+    } else {
+        check {([file attributes $path -permissions] & 0o777) == 0o600 &&
+               ([file attributes $path.bak -permissions] & 0o777) == 0o600} "save keeps both the document and an older backup private"
+        file delete $path.bak
+        file attributes $path -permissions 0o640
+        lw::save plain
+        check {([file attributes $path -permissions] & 0o777) == 0o640 &&
+               ([file attributes $path.bak -permissions] & 0o777) == 0o640} "a new backup shares the document's permissions"
+        file attributes $path -permissions 0o444
+    }
+    file delete $path.bak
+    if {![file writable $path]} {
+        put plain "three\nfour"
+        set ::lw::answers {cancel}
+        check {![lw::save plain] && [lw::state plain dirty]} "Cancel on a read-only file keeps unsaved changes"
+        set ::lw::answers [list $path]
+        refused {lw::saveAs plain} "Save As refuses a read-only file" "“private.txt” is read-only."
+        set copy [file join $dir copy.txt]
+        set ::lw::answers [list saveas $copy]
+        check {[lw::save plain] && [lw::readBounded $copy 100 text] eq "three\r\nfour"} "Save As from a read-only file keeps CRLF"
+        check {![file exists $path.bak] && [lw::readBounded $path 100 text] eq $original} "no write or backup of a read-only file"
+    } else {
+        puts "NOTE: this user can write a read-only file"
+    }
+    if {$::lw::windows} { file attributes $path -readonly 0 }
+    file delete $path
+    refused {lw::openPath plain $path} "a missing file is named" "“private.txt” was not found."
+    refused {lw::readBounded $dir 100 text} "a folder is refused" "Expected a single document file."
+    check {$path in [lw::pref recentFiles]} "the missing file is still in Open Recent"
+    refused {lw::openRecent $path} "Open Recent explains the removal" "“private.txt” was not found. It was removed from Open Recent."
+    check {$path ni [lw::pref recentFiles]} "the missing file leaves Open Recent"
+    lw::freeDoc plain
 }
 
 proc lw::test::startup {dir} {
@@ -95,6 +145,7 @@ proc lw::test::headless {dir} {
     startup $dir
     lw::loadSettings
     check {[lw::pref checkSpelling] && ![lw::privateMode]} "default preferences come from the engine"
+    fileChecks $dir
     set w doc1
     lw::newDoc $w
     check {[lw::state $w characters] == 0 && ![lw::state $w dirty]} "new document is empty and clean"
@@ -147,6 +198,17 @@ proc lw::test::headless {dir} {
     lw::openPath doc2 $native
     check {[text doc2] eq $before && [lw::state doc2 runs] eq [lw::state $w runs]} "native file reopens identically"
     check {[lindex [lw::pref recentFiles] 0] eq [lw::realPath $native]} "Open Recent remembers the file"
+    foreach number {1e999999999 -1.2E-0001001 0e+01001} {
+        refused {lw::jsonLine "\{\"n\":\[$number\]\}"} "refuse $number before calling Lean" "Invalid LeanWrite document."
+    }
+    set numbers {[1e1000,2E-001000,"1e999999999"]}
+    check {[lw::jsonLine $numbers] eq $numbers} "exponents up to 1000 and text that looks like a number are kept"
+    set bad [file join $dir bad.leanwrite]
+    lw::writeAtomic $bad {{"n":1e1001}}
+    refused {lw::openPath doc2 $bad} "a bad exponent is refused on open" "Invalid LeanWrite document."
+    check {[text doc2] eq $before && $::lw::D(doc2,file) eq [lw::realPath $native]} "the open document stays"
+    lw::writeAtomic $bad {[{"Name":1e-1001}]}
+    refused {lw::mailMerge doc2 $bad $dir} "mail merge refuses a bad exponent" "Invalid LeanWrite document."
     lw::call doc2 [lw::op replace first {n 0} last {n 0} text {s X}]
     lw::savePath doc2 $native
     check {[file exists $native.bak]} "saving over a file keeps a .bak of the previous one"
@@ -239,6 +301,8 @@ proc lw::test::headless {dir} {
     check {![dict get [styleOf doc4 $n] italic]} "rejecting it restores the old formatting"
     lw::call doc4 [lw::op tracking enabled {b 0}]
     pick doc4 0 0
+    refused {lw::photo [lw::base64 $::lw::test::gif] 100} "GIF is refused before decoding" "Invalid or oversized image*"
+    refused {lw::photo {<svg width="1" height="1"></svg>} 100} "SVG is refused before decoding" "Invalid or oversized image*"
     lw::call doc4 [lw::op insertImage data [list s $png] caption {s Dot} width {n 24}]
     check {"image" in [kinds doc4]} "insert image"
     set native2 [file join $dir structure.leanwrite]
@@ -298,6 +362,9 @@ proc lw::test::headless {dir} {
         lw::newDoc example
         lw::openPath example $example
         check {[lw::state example characters] > 0} "opens [file tail $example]"
+        if {[file tail $example] eq "Welcome.rtf"} {
+            check {[string match "*Command-Z*Ctrl+Z*Shift-Command-Z*Ctrl+Shift+Z*" [text example]]} "Welcome gives the shortcuts for all systems"
+        }
         lw::freeDoc example
     }
     # Help
@@ -366,11 +433,36 @@ proc lw::test::shown {w n option} {
 }
 proc lw::test::pixel {image x y} { return [$image get $x $y] }
 
+# Leave testing off so closing the last window really exits. Record the alerts.
+proc lw::test::startupFiles {dir} {
+    lw::guiInit
+    variable alerts {}
+    proc ::tk_messageBox {args} { lappend ::lw::test::alerts [dict get $args -detail] }
+    set missing [file join $dir missing.txt]
+    set bad [file join $dir broken.leanwrite]
+    lw::writeAtomic $bad "?"
+    lw::openFilesAtStart [list $missing $bad]
+    set w [lindex $::lw::docs 0]
+    check {[llength $alerts] == 2 && [string match "*missing.txt*" [lindex $alerts 0]] &&
+           [string match "*broken.leanwrite*" [lindex $alerts 1]]} "each failed file is named"
+    check {[llength $::lw::docs] == 1 && $::lw::D($w,file) eq "" && [text $w] eq "" && ![lw::state $w dirty]} "all files failed, leaving an empty window"
+    set alerts {}
+    lw::openFilesAtStart [list $missing [file join $::lw_resources examples Welcome.rtf] $bad]
+    check {[llength $alerts] == 2 && [llength $::lw::docs] == 1 &&
+           [string match "Welcome to LeanWrite*" [text $w]]} "startup opens the remaining file"
+}
+
 proc lw::test::gui {dir} {
     variable png
     variable jpeg
+    if {$::argv eq {--gui-self-test -- startup}} { startupFiles $dir; return }
     set ::lw::testing 1
     lw::guiInit
+    if {!$::lw::windows} {
+        check {[info commands ::send] eq "" && [tk appname] ni [winfo interps]} "Tk no longer accepts send"
+    }
+    set output [runCommand $dir 0 --gui-self-test -- startup]
+    check {[string match "*PASS: startup opens the remaining file*" $output]} "a failed first file does not end the program"
     check {[info commands ::ttk::frame] ne "" && [info commands ::lw::ttk::frame] eq ""} "Tk's own dialogs find the ttk widgets"
     set w [lw::newWindow]
     set t $w.text
@@ -587,6 +679,18 @@ proc lw::test::gui {dir} {
     check {[lw::count $w end-1c] == [lw::state $w characters]} "widget positions match Lean's character positions"
     set f [open [file join $dir bad.jpg] wb]; puts -nonewline $f "\xff\xd8\xffnonsense"; close $f
     refused {lw::insertImage $w [file join $dir bad.jpg]} "a damaged image is refused"
+    set path [file join $dir picture.leanwrite]
+    set pic [lw::newWindow]
+    lw::call $pic [lw::op insertImage data [list s $::lw::test::gif] caption {s Dot} width {n 24}]
+    lw::savePath $pic $path
+    lw::destroyDoc $pic
+    set pic [lw::openFile $path]
+    lw::setZoom $pic 2
+    check {[kinds $pic] eq "image" && [::lw::tk$pic.text get 1.0 end-1c] eq [text $pic]} "an unsupported picture keeps its placeholder after open and zoom"
+    cursor $pic 1
+    tk::TextInsert $pic.text "after"
+    check {[string match "*after" [text $pic]] && [kinds $pic] eq "image"} "the document is still editable"
+    lw::destroyDoc $pic
     # Links, bookmarks, comments, spelling
     put $w "go there recieve"
     lw::selectAll $w
