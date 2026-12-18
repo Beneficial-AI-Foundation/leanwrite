@@ -119,7 +119,7 @@ def validateAnnotation (doc : Document) (m : Annotation) : Except String Unit :=
     let cells := doc.extract m.first m.last
     let count := cells.foldl (fun n g => n + (if g.char == '\n' then 1 else 0)) 0
     unless count > 0 && count % m.level == 0 && (cells.getD (cells.size - 1) default).char == '\n' do
-      throw "Table cells must remain newline-terminated with a complete number of rows."
+      throw "A table cell holds one line of text. Press Tab to go to the next cell, or put the text after the table."
     if m.first > 0 && (doc.getD (m.first - 1) default).char != '\n' then throw "A table must start at a paragraph boundary."
     unless (tableOptions m).isSome do
       throw "Table settings: at most 100 header rows, border 0 to 8 points, column widths 1 to 1000, backgrounds 0 to 7."

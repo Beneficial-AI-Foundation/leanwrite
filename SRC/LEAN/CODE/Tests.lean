@@ -52,6 +52,13 @@ def preferencesTests : IO Unit := do
 
 -- This function holds many checks in one block; the default limit is too low for it.
 set_option maxRecDepth 8000 in
+def exponentTests : IO Unit := do
+  check "a number with a huge exponent is found (#25)" (hasHugeExponent "{\"op\":\"state\",\"x\":1e4999999999}")
+  check "also with a plus sign and a capital E" (hasHugeExponent "[1.5E+1000]")
+  check "ordinary numbers pass" (!hasHugeExponent "{\"a\":1e308,\"b\":-2.5e-4000,\"c\":12345678901234567890}")
+  check "text inside strings is not a number" (!hasHugeExponent "{\"text\":\"1e99999 and \\\"2e88888\\\"\"}")
+  check "a number after a string is still checked" (hasHugeExponent "[\"a\\\\\",7e12345]")
+
 def spellingTests : IO Unit := do
   let op (name : String) (rest : List (String × Lean.Json) := []) := obj (("op", Lean.toJson name) :: rest)
   let empty : State := {}
@@ -400,6 +407,11 @@ def main : IO Unit := do
   check "combine three formatting attributes" (underline.now.doc[2]!.style == { bold := true, italic := true, underline := true })
   let unbold ← require (underline.format "bold")
   check "toggle one attribute without removing others" (unbold.now.doc[2]!.style == { italic := true, underline := true })
+  -- "Hello" with "ell" bold: a cursor after the bold letters continues bold, one at the start
+  -- of the line takes the first letter's formatting (#22).
+  check "typing after a bold letter continues bold" ((← require (bold.select 4 4)).now.typing.bold)
+  check "a cursor at the start of a line takes the formatting of the first letter" (!(← require (bold.select 0 0)).now.typing.bold)
+  check "typing after a plain letter is plain" (!(← require (bold.select 1 1)).now.typing.bold)
   let mixed ← require ((← require (bold.select 0 5)).format "bold")
   check "mixed selection becomes uniformly bold" (mixed.now.doc.all (·.style.bold))
   let typing ← require (empty.format "bold")
@@ -658,5 +670,6 @@ def main : IO Unit := do
   let manyAliases := obj ((List.range 16385).map fun i => ("Alias" ++ toString i, aliasEntry))
   check "font catalogue entry limit enforced" (rejects (validateFontCatalog manyAliases))
   preferencesTests
+  exponentTests
   spellingTests
   IO.println "All Lean unit tests passed."

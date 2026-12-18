@@ -60,7 +60,11 @@ def checkRange (doc : Document) (a b : Nat) : Except String Unit := do
 
 def State.select (e : State) (a b : Nat) : Except String State := do
   checkRange e.now.doc a b
-  let style := if a < e.now.doc.size then (e.now.doc.getD (a) default).style
+  -- A cursor inside a line continues the formatting of the character before it, as other
+  -- word processors do; at the start of a line, and for a selection, the first character counts.
+  let style := if a == b && 0 < a && a ≤ e.now.doc.size && (e.now.doc.getD (a - 1) default).char != '\n'
+    then (e.now.doc.getD (a - 1) default).style
+    else if a < e.now.doc.size then (e.now.doc.getD (a) default).style
     else if a > 0 then (e.now.doc.getD (a - 1) default).style else e.now.typing
   return { e with now := { e.now with first := a, last := b, typing := style } }
 
