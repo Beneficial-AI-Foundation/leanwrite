@@ -199,7 +199,7 @@ proc lw::newDoc {w} {
     variable D
     set D($w,chan) [lw::engineOpen]
     foreach {key value} {file "" stamp "" format native applying 0 signature "" recovery "" ins {} words 0
-                         line "" reply {} zoom 1.0 count 0 comment 0} { set D($w,$key) $value }
+                         line "" reply {} zoom 1.0 count 0 comment 0 crlf 0} { set D($w,$key) $value }
     set D($w,images) {}
     lw::call $w [lw::preferencesRequest $::lw::prefsJson] 0
     lw::sendWords $w
@@ -311,6 +311,14 @@ proc lw::changedOnDiskChoice {w path} {
     return [lindex {saveas overwrite cancel} [expr {$choice < 0 ? 2 : $choice}]]
 }
 
+proc lw::readOnlyChoice {w path} {
+    if {$::lw::testing || !$::lw::gui} { return [lw::nextAnswer] }
+    set dialog $w.readonly
+    after idle [list lw::cancelWith $dialog 1]
+    set choice [tk_dialog $dialog LeanWrite "“[file tail $path]” is read-only." warning 0 "Save As…" Cancel]
+    return [expr {$choice == 0 ? "saveas" : "cancel"}]
+}
+
 # ---------------------------------------------------------------------------------
 # Files
 
@@ -322,6 +330,7 @@ proc lw::sizeText {limit} {
 }
 
 proc lw::readBounded {path limit what} {
+    if {![file exists $path]} { error "“[file tail $path]” was not found." }
     if {![file isfile $path]} { error "Expected a single document file." }
     set refusal "LeanWrite opens $what files up to [lw::sizeText $limit]."
     if {[file size $path] > $limit} { error $refusal }
@@ -332,19 +341,29 @@ proc lw::readBounded {path limit what} {
 }
 
 # Write bytes beside the target, keep a .bak of the previous file, then replace it.
-proc lw::writeAtomic {path bytes {backup 1}} {
+proc lw::writeAtomic {path bytes {backup 1} {permissions ""}} {
+    if {!$::lw::windows && $permissions eq "" && [file exists $path]} {
+        set permissions [file attributes $path -permissions]
+    }
     if {$backup && [file exists $path]} {
+        # The file may have become read-only while a dialog was open.
+        if {![file writable $path]} { error "“[file tail $path]” is read-only." }
         if {[file size $path] > $::lw::nativeLimit} { error "Refusing to overwrite a file larger than 1 GB." }
-        lw::writeAtomic $path.bak [lw::readBounded $path $::lw::nativeLimit backup] 0
+        lw::writeAtomic $path.bak [lw::readBounded $path $::lw::nativeLimit backup] 0 $permissions
     }
     set temp "$path.lw[pid][incr ::lw::serial].tmp"
-    set f [open $temp wb]
+    # A new file gets the usual permissions. A copy of an existing file stays private until
+    # it has that file's own permissions, so that a private document is never readable.
+    if {$::lw::windows || $permissions eq ""} {
+        set f [open $temp wb]
+    } else {
+        set f [open $temp {WRONLY CREAT EXCL BINARY} 0o600]
+    }
     try {
         puts -nonewline $f $bytes
         close $f
-        if {!$::lw::windows && [file exists $path]} {
-            catch {file attributes $temp -permissions [file attributes $path -permissions]}
-        }
+        # If the file system refuses, the copy stays private.
+        if {$permissions ne ""} { catch {file attributes $temp -permissions $permissions} }
         file rename -force $temp $path
     } on error {message options} {
         catch {close $f}
@@ -379,6 +398,7 @@ proc lw::openPath {w path} {
     variable D
     set path [lw::realPath $path]
     set ext [lw::extension $path]
+    set crlf 0
     if {[lw::isNative $ext]} {
         set file [lw::jsonLine [lw::readBounded $path $::lw::nativeLimit LeanWrite]]
         lw::call $w [lw::op openNative file [list r $file]]
@@ -394,6 +414,8 @@ proc lw::openPath {w path} {
         set format rtf
     } elseif {$ext eq "txt"} {
         set text [lw::utf8 [lw::readBounded $path $::lw::otherLimit text] "Text files"]
+        # Keep CRLF when the file has at least one and no lone LF.
+        set crlf [expr {[string first "\r\n" $text] >= 0 && ![regexp {(^|[^\r])\n} $text]}]
         lw::call $w [lw::op openInterchange runs [list r "\[[lw::obj text [list s $text] style {r {{}}}]\]"]]
         set format txt
     } elseif {$ext eq "odt"} {
@@ -402,6 +424,7 @@ proc lw::openPath {w path} {
     } else {
         error "On Linux and Windows LeanWrite opens .leanwrite, .rtf, .odt and .txt files, not [expr {$ext eq "" ? "files without an extension" : ".$ext files"}]."
     }
+    set D($w,crlf) $crlf
     set D($w,format) $format
     set D($w,file) $path
     set D($w,stamp) [lw::stamp $path]
@@ -430,11 +453,15 @@ proc lw::isRich {w} {
     return 0
 }
 
-# Save to $path in the format its extension names. Returns 1 when saved, and 0 when the
-# user chose not to replace a file that changed outside LeanWrite.
-proc lw::savePath {w path} {
+# Save to $path in the format its extension names. Returns 0 on Cancel.
+proc lw::savePath {w path {saveAs 0}} {
     variable D
     set path [lw::realPath $path]
+    if {[file exists $path] && ![file writable $path]} {
+        if {$saveAs || $D($w,file) ne $path} { error "“[file tail $path]” is read-only." }
+        if {[lw::readOnlyChoice $w $path] eq "saveas"} { return [lw::saveAs $w] }
+        return 0
+    }
     foreach other $::lw::docs {
         if {$other ne $w && $D($other,file) eq $path} {
             error "That file is already open in another LeanWrite window. Choose a different filename."
@@ -469,7 +496,9 @@ proc lw::savePath {w path} {
             "Plain text keeps only the characters. Formatting, lists, document structure, review information and page settings are not saved. Use the native .leanwrite format to keep all LeanWrite features."]} {
             error "Conversion cancelled; use .leanwrite to preserve the complete document."
         }
-        set bytes [encoding convertto utf-8 [lw::documentText $w]]
+        set text [lw::documentText $w]
+        if {$D($w,crlf)} { set text [string map [list \n \r\n] $text] }
+        set bytes [encoding convertto utf-8 $text]
         set format txt
     } else {
         error "Choose .leanwrite, .odt, .rtf or .txt."
@@ -915,15 +944,19 @@ proc lw::base64 {text} { return [binary decode base64 $text] }
 
 # A Tk photo of the picture in these bytes, at least `want` pixels in size if it is that large.
 proc lw::photo {bytes want} {
+    set jpeg [string match "\xff\xd8\xff*" $bytes]
+    if {!$jpeg && ![string match "\x89PNG\r\n\x1a\n*" $bytes]} {
+        error "Invalid or oversized image: expected PNG or JPEG."
+    }
     set image [image create photo]
     if {[catch {
-        if {[string match "\xff\xd8\xff*" $bytes]} {
+        if {$jpeg} {
             lw_image_jpeg $image $bytes $want
         } else {
-            if {[string match "\x89PNG*" $bytes] && [binary scan $bytes @16IuIu wide high] == 2 && ($wide > 12000 || $high > 12000)} {
+            if {[binary scan $bytes @16IuIu wide high] == 2 && ($wide > 12000 || $high > 12000)} {
                 error "the image is larger than 12000 pixels"
             }
-            $image configure -data $bytes
+            $image configure -format png -data $bytes
         }
         if {![image width $image] || ![image height $image]} { error "the image is empty" }
     } message]} {
@@ -2258,6 +2291,8 @@ proc lw::guiInit {} {
     # global one, where Tk's own dialogs and combobox lists look for ttk::frame and the rest.
     try {
         uplevel #0 lw_tk_init
+        # Do not accept Tcl commands from other programs on the display.
+        if {[info commands ::send] ne ""} { rename ::send {} }
     } trap {TK NO_DISPLAY} {message} - trap {TK DISPLAY CONNECT} {message} {
         puts stderr "LeanWrite needs a graphical desktop: [regsub -all {[\r\n]} $message { }]"
         exit 1
@@ -2660,7 +2695,7 @@ proc lw::recentMenu {m} {
 proc lw::openRecent {path} {
     if {[file exists $path]} { lw::openFile $path; return }
     lw::setPreferences recentFiles [list r [lw::stringArray [lsearch -all -inline -not -exact [lw::pref recentFiles] $path]]]
-    lw::showError "“[file tail $path]” is no longer at that location. It was removed from Open Recent."
+    lw::showError "“[file tail $path]” was not found. It was removed from Open Recent."
 }
 
 proc lw::updateWindowMenus {} {
@@ -2742,7 +2777,24 @@ proc lw::openDialog {{w ""}} {
     foreach path $paths { lw::openFile $path }
 }
 
-proc lw::openFile {path} {
+proc lw::openFilesAtStart {paths} {
+    # The first file can reuse this window. If it fails, keep the window for the next one.
+    if {![llength $::lw::docs]} { lw::newWindow }
+    foreach path $paths { lw::openFile $path 1 }
+}
+
+proc lw::openFile {path {startup 0}} {
+    try {
+        return [lw::tryOpenFile $path]
+    } on error {message options} {
+        set name "“[file tail $path]”"
+        if {$startup && [string first $name $message] < 0} { set message "$name\n\n$message" }
+        lw::showError $message $options
+        return ""
+    }
+}
+
+proc lw::tryOpenFile {path} {
     variable D
     set path [lw::realPath $path]
     foreach w $::lw::docs {
@@ -2757,8 +2809,7 @@ proc lw::openFile {path} {
     if {$fresh} { set w [lw::newWindow]; if {$w eq ""} return }
     if {[catch {lw::openPath $w $path} message options]} {
         if {$fresh} { lw::destroyDoc $w }
-        lw::showError $message $options
-        return ""
+        return -options $options $message
     }
     set D($w,signature) ""
     lw::render $w
@@ -2810,7 +2861,7 @@ proc lw::saveAs {w} {
     set initial [expr {$D($w,file) ne "" ? [file tail $D($w,file)] : "$D($w,untitled).leanwrite"}]
     if {$::lw::testing || !$::lw::gui} { set path [lw::nextAnswer] } else { set path [lw::chooseSaveFile $w $initial] }
     if {$path eq ""} { return 0 }
-    if {[catch {lw::savePath $w $path} saved options]} { lw::showError $saved $options; return 0 }
+    if {[catch {lw::savePath $w $path 1} saved options]} { lw::showError $saved $options; return 0 }
     return $saved
 }
 
@@ -2965,6 +3016,5 @@ if {$::lw_mode in {--self-test --gui-self-test}} {
         image delete $source
     }
     if {[catch {lw::offerRecovery} message options]} { lw::showError $message $options }
-    foreach path $argv { lw::openFile $path }
-    if {![llength $::lw::docs]} { lw::newWindow }
+    lw::openFilesAtStart $argv
 }

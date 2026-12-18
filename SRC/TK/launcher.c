@@ -161,8 +161,27 @@ static Tcl_Obj *parse_value(Parser *s, int depth) {
     if (s->end - s->p >= 4 && !memcmp(s->p, "null", 4)) { s->p += 4; return Tcl_NewObj(); }
     const char *start = s->p;
     if (*s->p == '-') s->p++;
-    while (s->p < s->end && ((*s->p >= '0' && *s->p <= '9') || *s->p == '.' || *s->p == 'e' || *s->p == 'E' || *s->p == '+' || *s->p == '-')) s->p++;
-    if (s->p == start || (s->p == start + 1 && *start == '-')) { s->error = "unexpected character"; return NULL; }
+    if (s->p == s->end || *s->p < '0' || *s->p > '9') { s->error = "expected number"; return NULL; }
+    if (*s->p == '0') s->p++;
+    else while (s->p < s->end && *s->p >= '0' && *s->p <= '9') s->p++;
+    if (s->p < s->end && *s->p == '.') {
+        s->p++;
+        const char *digits = s->p;
+        while (s->p < s->end && *s->p >= '0' && *s->p <= '9') s->p++;
+        if (s->p == digits) { s->error = "expected fraction"; return NULL; }
+    }
+    if (s->p < s->end && (*s->p == 'e' || *s->p == 'E')) {
+        /* Lean computes a power of ten. Bound it before sending the file. */
+        s->p++;
+        if (s->p < s->end && (*s->p == '+' || *s->p == '-')) s->p++;
+        const char *digits = s->p;
+        int exponent = 0;
+        while (s->p < s->end && *s->p >= '0' && *s->p <= '9') {
+            exponent = 10 * exponent + (*s->p++ - '0');
+            if (exponent > 1000) { s->error = "exponent too large"; return NULL; }
+        }
+        if (s->p == digits) { s->error = "expected exponent"; return NULL; }
+    }
     return Tcl_NewStringObj(start, (Tcl_Size)(s->p - start));
 }
 
