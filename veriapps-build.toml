@@ -10,8 +10,8 @@
 # Tcl/Tk 9.0.4 one (SRC/TK). Every build checks the proofs (SRC/TOOLS/check_proofs.py), runs twice
 # offline, and both archives must be identical.
 #
-# The release version and build number are in SRC/DATA/version.txt (now 0.7 and
-# 8); every build shows them in its About box. Each build runs SRC/TOOLS/version.py, which fails
+# The release version and build number are in SRC/DATA/version.txt (now 0.7.1 and
+# 9); every build shows them in its About box. Each build runs SRC/TOOLS/version.py, which fails
 # unless the Mac Info.plist, the lakefiles and the user guide agree with that file. Set
 # LEANWRITE_RELEASE_VERSION to the version of the store page and of the packages (.deb, installer,
 # disk image): the build then also fails unless that is the version in the source.

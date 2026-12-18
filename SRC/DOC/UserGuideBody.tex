@@ -58,7 +58,8 @@ curly ones and two hyphens into a dash as you type.
 Cmd+F opens Find and Replace; Cmd+G and Shift+Cmd+G go to the next and
 previous match. The options are \textbf{Match Case}, \textbf{Whole words}
 and \textbf{Wildcards}: a question mark stands for any one character, an
-asterisk for a run of up to 1{,}000 characters on one line. Search wraps at
+asterisk for a run of up to 1{,}000 characters on one line (at most two
+asterisks in one search). Search wraps at
 the end of the document. Replace All changes every match in one step, which
 a single Undo takes back.
 
@@ -72,7 +73,8 @@ Insert $>$ Table makes a table of 1 to 100 rows and 1 to 20 columns. With the
 cursor in a table, the Table menu inserts and deletes rows and columns,
 merges a cell with the next one, sets header rows, column widths, borders
 and a cell's background. Tab moves to the next cell and Shift+Tab to the
-previous one, selecting what is in it. A right-click in a table offers the
+previous one, selecting what is in it. A cell holds one line of text, so
+Return in a cell is refused. A right-click in a table offers the
 same commands.
 
 Insert $>$ Image places a PNG or JPEG picture (at most 3 MB) in the text.
