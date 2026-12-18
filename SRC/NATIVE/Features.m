@@ -118,7 +118,14 @@
 }
 - (void)insertReference:(id)sender {
     [self syncSelection];NSArray *v=[self ask:@"Insert text from a bookmark" labels:@[@"Bookmark name"] values:@[@""]];if(!v)return;
-    [self command:@{@"op":@"insertReference",@"target":v[0]} render:YES];
+    if(![self command:@{@"op":@"insertReference",@"target":v[0]} render:NO])return;
+    [self caretAfterInsertion];
+}
+// Leave the caret after newly inserted text. If it stayed selected, the next
+// key pressed would replace it and delete the new field (#12).
+- (void)caretAfterInsertion {
+    NSNumber *end=self.state[@"last"];
+    if(![self command:@{@"op":@"select",@"first":end,@"last":end} render:YES])[self applyState];
 }
 // Generated fields: contents lists, cross-references, page numbers and page
 // counts. Page numbers come from the same layout that makes the PDF; the Lean
@@ -150,7 +157,9 @@
 - (void)updateFields:(id)sender { [self bringFieldsUpToDate:YES]; }
 - (void)insertPageField:(BOOL)count {
     [self syncSelection];
-    if([self command:@{@"op":@"insertPageField",@"count":@(count),@"pageStarts":[self pageStarts]} render:YES]) [self bringFieldsUpToDate:NO];
+    if(![self command:@{@"op":@"insertPageField",@"count":@(count),@"pageStarts":[self pageStarts]} render:YES])return;
+    [self bringFieldsUpToDate:NO];
+    [self caretAfterInsertion];
 }
 - (void)insertPageNumber:(id)sender { [self insertPageField:NO]; }
 - (void)insertPageCount:(id)sender { [self insertPageField:YES]; }
