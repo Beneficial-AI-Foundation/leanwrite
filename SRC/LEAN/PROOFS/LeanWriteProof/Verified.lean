@@ -1869,11 +1869,13 @@ private theorem step_sound (e : State) (line : String) (he : e.sound = true) : (
     unfold engineResult at hr
     by_cases hs : line.utf8ByteSize > 1200000000
     · simp [hs, bind, Except.bind] at hr
-    · cases hj : Lean.Json.parse line with
-      | error m => simp [hs, hj, bind, Except.bind] at hr
-      | ok j =>
-        simp [hs, hj, bind, Except.bind] at hr
-        exact handle_sound e next j reply he hr
+    · by_cases hx : hasHugeExponent line = true
+      · simp [hs, hx, bind, Except.bind] at hr
+      · cases hj : Lean.Json.parse line with
+        | error m => simp [hs, hx, hj, bind, Except.bind] at hr
+        | ok j =>
+          simp [hs, hx, hj, bind, Except.bind] at hr
+          exact handle_sound e next j reply he hr
 
 private theorem fold_sound (lines : List String) :
     ∀ e : State, e.sound = true →
@@ -2211,11 +2213,13 @@ theorem engine_step_keeps_well_formed : Spec.engine_step_keeps_well_formed := by
     unfold engineResult at hr
     by_cases hs : line.utf8ByteSize > 1200000000
     · simp [hs, bind, Except.bind] at hr
-    · cases hj : Lean.Json.parse line with
-      | error m => simp [hs, hj, bind, Except.bind] at hr
-      | ok j =>
-        simp [hs, hj, bind, Except.bind] at hr
-        exact accepted_request_is_well_formed e next j reply hr
+    · by_cases hx : hasHugeExponent line = true
+      · simp [hs, hx, bind, Except.bind] at hr
+      · cases hj : Lean.Json.parse line with
+        | error m => simp [hs, hx, hj, bind, Except.bind] at hr
+        | ok j =>
+          simp [hs, hx, hj, bind, Except.bind] at hr
+          exact accepted_request_is_well_formed e next j reply hr
 
 private theorem fold_keeps_well_formed (lines : List String) :
     ∀ e : State, e.wellFormed = true →

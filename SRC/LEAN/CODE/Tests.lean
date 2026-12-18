@@ -50,8 +50,6 @@ def preferencesTests : IO Unit := do
   let (privOff, _) ← require (handle priv (op "preferences" [("privateMode", Lean.toJson false)]))
   check "Private mode can be turned off again" (!privOff.preferences.privateMode && !rejects (handle privOff (op "exportSelection")))
 
--- This function holds many checks in one block; the default limit is too low for it.
-set_option maxRecDepth 8000 in
 def exponentTests : IO Unit := do
   check "a number with a huge exponent is found (#25)" (hasHugeExponent "{\"op\":\"state\",\"x\":1e4999999999}")
   check "also with a plus sign and a capital E" (hasHugeExponent "[1.5E+1000]")
@@ -59,12 +57,23 @@ def exponentTests : IO Unit := do
   check "text inside strings is not a number" (!hasHugeExponent "{\"text\":\"1e99999 and \\\"2e88888\\\"\"}")
   check "a number after a string is still checked" (hasHugeExponent "[\"a\\\\\",7e12345]")
 
+def typingStyleTests : IO Unit := do
+  -- "Hello" with "ell" bold: a cursor after a bold letter continues bold (#22); one at the
+  -- start of a line takes the formatting of the first letter.
+  let hello ← require (({} : State).replace 0 0 "Hello")
+  let bold ← require ((← require (hello.select 1 4)).format "bold")
+  check "typing after a bold letter continues bold" ((← require (bold.select 4 4)).now.typing.bold)
+  check "a cursor at the start of a line takes the formatting of the first letter" (!(← require (bold.select 0 0)).now.typing.bold)
+  check "typing after a plain letter is plain" (!(← require (bold.select 1 1)).now.typing.bold)
+
 def wildcardLimitTests : IO Unit := do
   let doc := textDocument "a lot of text" {}
   check "a wildcard search with two * works" (!rejects (searchPattern doc "a*o*t" false false true))
   check "a wildcard search with three * is refused (#28)" (rejects (searchPattern doc "a*o*t*x" false false true))
   check "without wildcards * is an ordinary character" (!rejects (searchPattern doc "a*o*t*x" false false false))
 
+-- This function holds many checks in one block; the default limit is too low for it.
+set_option maxRecDepth 8000 in
 def spellingTests : IO Unit := do
   let op (name : String) (rest : List (String × Lean.Json) := []) := obj (("op", Lean.toJson name) :: rest)
   let empty : State := {}
@@ -413,11 +422,6 @@ def main : IO Unit := do
   check "combine three formatting attributes" (underline.now.doc[2]!.style == { bold := true, italic := true, underline := true })
   let unbold ← require (underline.format "bold")
   check "toggle one attribute without removing others" (unbold.now.doc[2]!.style == { italic := true, underline := true })
-  -- "Hello" with "ell" bold: a cursor after the bold letters continues bold, one at the start
-  -- of the line takes the first letter's formatting (#22).
-  check "typing after a bold letter continues bold" ((← require (bold.select 4 4)).now.typing.bold)
-  check "a cursor at the start of a line takes the formatting of the first letter" (!(← require (bold.select 0 0)).now.typing.bold)
-  check "typing after a plain letter is plain" (!(← require (bold.select 1 1)).now.typing.bold)
   let mixed ← require ((← require (bold.select 0 5)).format "bold")
   check "mixed selection becomes uniformly bold" (mixed.now.doc.all (·.style.bold))
   let typing ← require (empty.format "bold")
@@ -678,5 +682,6 @@ def main : IO Unit := do
   preferencesTests
   exponentTests
   wildcardLimitTests
+  typingStyleTests
   spellingTests
   IO.println "All Lean unit tests passed."
