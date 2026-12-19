@@ -924,7 +924,9 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     NSString *observed=LWFileDigest(url);
     if(office && [NSFileManager.defaultManager fileExistsAtPath:url.path] && !LWIsUnchangedOwnFile(url)){
         NSInteger decision=[self confirmForeignOverwrite:url];
-        if(decision==2)return [self chooseSaveAs];
+        // Choose New Filename…: chooseSaveAs saves under the new name and shows its own errors.
+        // If it saved nothing (its panel was cancelled), this save ends as a cancel: no alert.
+        if(decision==2 && [self chooseSaveAs])return YES;
         if(decision!=1){if(error)*error=LWCancelError(@"Save cancelled; the existing file was not changed.");return NO;}
     }
     // The document's own LeanWrite or RTF file: has another program changed it
@@ -933,7 +935,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
         NSString *onDisk=LWDiskStamp(url);
         if(onDisk && ![onDisk isEqual:self.diskStamp]){
             NSInteger decision=[self confirmChangedOnDisk:url];
-            if(decision==2)return [self chooseSaveAs];
+            if(decision==2 && [self chooseSaveAs])return YES;   // as above: a cancelled panel is a cancel
             if(decision!=1){if(error)*error=LWCancelError(@"Save cancelled; the file on disk was not changed.");return NO;}
         }
     }
