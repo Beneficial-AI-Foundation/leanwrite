@@ -6,10 +6,19 @@
 @implementation LWController (Features)
 - (void)writeRecovery {
     if(!self.recoveryURL)return;
-    // Private mode: nothing is written automatically, and any earlier copy is removed.
-    if([self privateMode] || ![self.state[@"dirty"] boolValue]){[[NSFileManager defaultManager] removeItemAtURL:self.recoveryURL error:NULL];return;}
+    NSFileManager *files=NSFileManager.defaultManager;
+    if(!self.application.recoveryEnabled || [self privateMode] || ![self.state[@"dirty"] boolValue]){
+        [files removeItemAtURL:self.recoveryURL error:NULL];
+        return;
+    }
+    NSError *error=nil;
+    if(![files createDirectoryAtURL:self.recoveryURL.URLByDeletingLastPathComponent
+        withIntermediateDirectories:YES attributes:nil error:&error]){
+        self.status.stringValue=[@"Recovery copy failed: " stringByAppendingString:error.localizedDescription];
+        return;
+    }
     // "exportRecovery" names the purpose; Lean refuses it while Private mode is on.
-    NSError *error=nil; NSDictionary *exported=[self.core send:@{@"op":@"exportRecovery"} error:&error];
+    NSDictionary *exported=[self.core send:@{@"op":@"exportRecovery"} error:&error];
     NSData *data=exported?[NSJSONSerialization dataWithJSONObject:exported[@"file"] options:0 error:&error]:nil;
     if(!data || ![data writeToURL:self.recoveryURL options:NSDataWritingAtomic error:&error])self.status.stringValue=[@"Recovery copy failed: " stringByAppendingString:error.localizedDescription?:@"unknown error"];
 }

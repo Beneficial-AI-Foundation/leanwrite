@@ -1,5 +1,6 @@
 #import "App.h"
 #import "Layout.h"
+#import "Interchange.h"
 #import <PDFKit/PDFKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
@@ -482,7 +483,9 @@ static NSString *LWPlural(NSUInteger n, NSString *unit) {
     for (NSArray *format in formats) [popup addItemWithTitle:format[0]];
     NSString *current = self.fileURL.pathExtension.lowercaseString;
     NSUInteger chosen = 0;
-    for (NSUInteger i = 0; i < formats.count; i++) if ([formats[i][1] isEqual:current]) chosen = i;
+    if (!current.length || !LWIsOfficeExtension(current) || [current isEqual:@"txt"]) {
+        for (NSUInteger i = 0; i < formats.count; i++) if ([formats[i][1] isEqual:current]) chosen = i;
+    }
     [popup selectItemAtIndex:chosen];
     popup.target = self; popup.action = @selector(saveFormatChanged:);
     [popup setAccessibilityLabel:@"File format"];

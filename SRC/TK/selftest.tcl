@@ -267,12 +267,33 @@ proc lw::test::headless {dir} {
     lw::newDoc doc4
     lw::openPath doc4 $txt
     check {[text doc4] eq $before && ![lw::isRich doc4]} "plain text saves and opens through Lean's interchange validation"
-    refused {lw::openPath doc4 [file join $dir x.docx]} "other formats are refused with the list of what opens" "*opens .leanwrite, .rtf, .odt and .txt*"
+    refused {lw::openPath doc4 [file join $dir x.doc]} "other formats are refused with the list of what opens" "*opens .leanwrite, .rtf, .odt, .txt and .docx*"
+    set word [file join $dir copy.docx]
+    lw::newDoc wordSource
+    put wordSource "  Hi & <café> 😀\tthere\n\nlast\n"
+    pick wordSource 2 4
+    lw::call wordSource [lw::op setStyle bold {b 1} color {s "#224466"}]
+    set ::lw::answers {0 1}
+    check {![lw::savePath wordSource $word] && ![file exists $word]} "cancelling a Word export writes nothing"
+    check {![lw::savePath wordSource $word] && [file exists $word] && [lw::state wordSource dirty]} "Word copy writes without clearing unsaved state"
+    lw::newDoc wordReader
+    lw::openPath wordReader $word
+    check {[text wordReader] eq [text wordSource] && [dict get [styleOf wordReader 2] bold] && [dict get [styleOf wordReader 2] color] eq "#224466"} "Word keeps text, whitespace and basic formatting"
+    set broken [file join $dir unsupported.docx]
+    set xml {<z:document xmlns:z="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><z:body><z:tbl/></z:body></z:document>}
+    lw::writeAtomic $broken [lw::zipStore [list {[Content_Types].xml} {} word/document.xml $xml]] 0
+    refused {lw::openPath wordReader $broken} "Word import refuses tables it cannot represent" "*cannot import*"
+    check {[text wordReader] eq [text wordSource]} "refused Word import preserves the open document"
+    lw::freeDoc wordReader
+    lw::freeDoc wordSource
     # A converted copy must not take the place of a dirty rich document.
     lw::newDoc richExport
     lw::openPath richExport $native
     lw::call richExport [lw::op replace first {n 0} last {n 0} text {s Draft}]
     set stamp $::lw::D(richExport,stamp)
+    lw::writeRecovery richExport
+    check {$::lw::D(richExport,recovery) eq ""} "automatic recovery starts off"
+    lw::setRecoveryEnabled 1
     lw::writeRecovery richExport
     set recovery $::lw::D(richExport,recovery)
     set copy [file join $dir rich-copy.txt]
@@ -345,6 +366,11 @@ proc lw::test::headless {dir} {
     lw::command target2 [lw::op setList kind {s number}]
     check {[lw::state target2 markers] eq {{0 1.} {4 2.} {8 3.}} && [text target2] eq "one\ntwo\nthree"} "numbered list markers"
     # Recovery snapshot, Private mode and mail merge
+    lw::writeRecovery target2
+    set ::lw::docs {target2}
+    lw::setRecoveryEnabled 0
+    check {![file exists $::lw::D(target2,recovery)]} "turning recovery off removes the current copy"
+    lw::setRecoveryEnabled 1
     lw::writeRecovery target2
     set copies [glob -nocomplain -directory [lw::recoveryDir] *.leanwrite]
     check {[llength $copies] == 1} "recovery copy written for unsaved changes"
@@ -798,7 +824,12 @@ proc lw::test::gui {dir} {
     update
     .prefs.b.private invoke
     check {[lw::privateMode] && [string match "*Private mode*" [$w.status cget -text]]} "Private mode from the Preferences window"
+    check {[.prefs.b.recovery instate disabled]} "Private mode disables the recovery opt-in control"
     .prefs.b.private invoke
+    .prefs.b.recovery invoke
+    check {[lw::recoveryAllowed]} "recovery can be enabled in the Preferences window"
+    .prefs.b.recovery invoke
+    check {![lw::recoveryAllowed]} "recovery can be disabled in the Preferences window"
     set ::lw::Pref(paper) A4
     set ::lw::Pref(size) 14
     check {[lw::applyDefaults]} "defaults for new documents"

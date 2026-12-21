@@ -25,6 +25,7 @@ namespace eval lw {
     variable windows [expr {$::tcl_platform(platform) eq "windows"}]
     variable gui 0
     variable testing 0
+    variable recoveryEnabled 0
     # Self-tests put the answers to the next dialogs here.
     variable answers {}
     array set D {}
@@ -41,6 +42,7 @@ namespace eval lw {
     variable nativeLimit 1000000000
     variable rtfLimit 200000000
     variable otherLimit 10000000
+    variable xmlNodeLimit 200000
     variable highlightNames {"No Highlight" Yellow Green Blue Pink Orange Purple Gray}
     variable highlightColors {"" #ffff00 #a8f0a8 #a8d8ff #ffb3d9 #ffd08a #d9b3ff #d9d9d9}
     variable papers {"US Letter" 612 792 A4 595 842 "US Legal" 612 1008 A5 420 595}
@@ -167,9 +169,20 @@ proc lw::togglePreference {key} {
     if {[catch {lw::setPreferences $key [list b [expr {![lw::pref $key]}]]} message options]} { lw::showError $message $options }
 }
 
+proc lw::recoveryAllowed {} {
+    return [expr {$::lw::recoveryEnabled && ![lw::privateMode]}]
+}
+
+proc lw::setRecoveryEnabled {enabled} {
+    set ::lw::recoveryEnabled $enabled
+    if {![lw::recoveryAllowed]} {
+        foreach w $::lw::docs { lw::dropRecovery $w }
+    }
+}
+
 proc lw::preferencesChanged {w} {
     variable D
-    if {[lw::privateMode]} { lw::dropRecovery $w }
+    if {![lw::recoveryAllowed]} { lw::dropRecovery $w }
     lw::sendWords $w
     if {$::lw::gui && [info exists D($w,built)]} { lw::render $w }
 }
@@ -421,8 +434,16 @@ proc lw::openPath {w path} {
     } elseif {$ext eq "odt"} {
         lw::call $w [lw::op openODT xml [list r [lw::readOdt $path]]]
         set format odt
+    } elseif {$ext eq "docx"} {
+        set runs [lw::readDocx $path]
+        if {$::lw::gui && !$::lw::testing} {
+            tk_messageBox -icon info -title "Word import" -message "LeanWrite imports the text and basic direct formatting." \
+                -detail "Named styles, page layout and review metadata are outside this import. Keep the original Word file."
+        }
+        lw::call $w [lw::op openInterchange runs [list r $runs]]
+        set format docx
     } else {
-        error "On Linux and Windows LeanWrite opens .leanwrite, .rtf, .odt and .txt files, not [expr {$ext eq "" ? "files without an extension" : ".$ext files"}]."
+        error "On Linux and Windows LeanWrite opens .leanwrite, .rtf, .odt, .txt and .docx files, not [expr {$ext eq "" ? "files without an extension" : ".$ext files"}]."
     }
     set D($w,crlf) $crlf
     set D($w,format) $format
@@ -435,7 +456,8 @@ proc lw::openPath {w path} {
 proc lw::hasStructure {w} {
     set page [lw::state $w page]
     if {[llength [lw::state $w annotations]] || [llength [lw::state $w styles]] || [llength [lw::state $w revisions]]
-        || [lw::state $w tracking] || [dict get $page header] ne "" || [dict get $page footer] ne ""} { return 1 }
+        || [lw::state $w tracking] || [dict get $page header] ne "" || [dict get $page footer] ne ""
+        || [dict get $page tabs] ne "" || ![dict get $page numbers]} { return 1 }
     foreach {key value} {width 612 height 792 left 72 right 72 top 72 bottom 72} {
         if {[dict get $page $key] != $value} { return 1 }
     }
@@ -446,7 +468,7 @@ proc lw::isRich {w} {
     foreach run [lw::state $w runs] {
         set s [dict get $run style]
         foreach {key value} {bold 0 italic 0 underline 0 strike 0 position 0 highlight 0 font Helvetica size 24 color auto
-                             alignment left indent 0 firstIndent 0 rightIndent 0 spaceBefore 0 spaceAfter 0 lineSpacing 240 list 0} {
+                             alignment left indent 0 firstIndent 0 rightIndent 0 spaceBefore 0 spaceAfter 0 lineSpacing 240 lineMultiple 1 list 0 colorSpace srgb} {
             if {[dict get $s $key] ne $value} { return 1 }
         }
     }
@@ -468,7 +490,8 @@ proc lw::savePath {w path {saveAs 0}} {
             error "That file is already open in another LeanWrite window. Choose a different filename."
         }
     }
-    if {$D($w,file) eq $path && [file exists $path] && [lw::stamp $path] ne $D($w,stamp)} {
+    set observed [lw::stamp $path]
+    if {$D($w,file) eq $path && $observed ne "" && $observed ne $D($w,stamp)} {
         switch [lw::changedOnDiskChoice $w $path] {
             overwrite {}
             saveas { return [lw::saveAs $w] }
@@ -488,9 +511,27 @@ proc lw::savePath {w path {saveAs 0}} {
         if {[string length $bytes] > $::lw::rtfLimit} { error "This document's RTF exceeds the limit of 200 MB. Shorten it before saving." }
         set format rtf
     } elseif {$ext eq "odt"} {
-        set bytes [lw::odtPackage [dict get [lw::call $w [lw::op exportODT] 0] content]]
+        set content [dict get [lw::call $w [lw::op exportODT] 0] content]
+        set bytes [lw::odtPackage $content]
         if {[string length $bytes] > $::lw::otherLimit} { error "ODT exceeds 10 MB." }
+        set reader [lw::engineOpen]
+        try {
+            lassign [lw::engineCall $reader [lw::op openODT xml [list r [lw::xmlJson $content]]]] reopened
+        } finally {
+            lw::engineClose $reader
+        }
+        if {[dict get $reopened runs] ne [lw::state $w runs]} {
+            if {![lw::confirm "Export an OpenDocument copy?" \
+                "This file reopens with different text or formatting. Use .leanwrite to save the complete document."]} { return 0 }
+            set copy 1
+        }
         set format odt
+    } elseif {$ext eq "docx"} {
+        if {![lw::confirm "Export a Word copy?" \
+            "The .docx copy contains text and basic character formatting. To save the complete document, choose .leanwrite."]} { return 0 }
+        set bytes [lw::docxPackage [lw::state $w runs]]
+        if {[string length $bytes] > $::lw::otherLimit} { error "DOCX exceeds 10 MB." }
+        set copy 1
     } elseif {$ext eq "txt"} {
         set copy [expr {[lw::hasStructure $w] || [lw::isRich $w]}]
         if {$copy && ![lw::confirm "Save a converted copy?" \
@@ -502,11 +543,15 @@ proc lw::savePath {w path {saveAs 0}} {
         set bytes [encoding convertto utf-8 $text]
         set format txt
     } else {
-        error "Choose .leanwrite, .odt, .rtf or .txt."
+        error "Choose .leanwrite, .odt, .rtf, .txt or .docx."
+    }
+    if {[lw::stamp $path] ne $observed} {
+        error "The destination changed while confirming the save. Review it and try again."
     }
     lw::writeAtomic $path $bytes
     if {$copy} {
-        # The copy does not contain the complete document. Keep the original file and recovery state.
+        # A converted copy does not replace the current document or its recovery snapshot.
+        if {$D($w,file) eq $path} { set D($w,stamp) [lw::stamp $path] }
         lw::noteRecent $path
         return 0
     }
@@ -627,12 +672,14 @@ proc lw::xmlText {text} {
 
 # An XML document as the JSON tree the Lean ODT reader takes: each element is
 # {"tag":…,"attrs":{…},"children":[…]}, text is a string, names carry the usual prefixes.
-proc lw::xmlJson {xml} {
+proc lw::xmlJson {xml {kind ODT}} {
     set known {urn:oasis:names:tc:opendocument:xmlns:office:1.0 office urn:oasis:names:tc:opendocument:xmlns:text:1.0 text
-               urn:oasis:names:tc:opendocument:xmlns:style:1.0 style urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0 fo}
-    if {[regexp -nocase {<!(DOCTYPE|ENTITY)} $xml]} { error "ODT XML must be UTF-8 without DTDs or entity declarations." }
+               urn:oasis:names:tc:opendocument:xmlns:style:1.0 style urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0 fo
+               http://schemas.openxmlformats.org/wordprocessingml/2006/main w
+               http://purl.oclc.org/ooxml/wordprocessingml/main w}
+    if {[regexp -nocase {<!(DOCTYPE|ENTITY)} $xml]} { error "$kind XML must be UTF-8 without DTDs or entity declarations." }
     set xml [string map [list \r\n \n \r \n] $xml]
-    set bad "ODT content.xml is not well-formed XML."
+    set bad "$kind document XML is not well formed."
     set at [expr {[string index $xml 0] eq "﻿" ? 1 : 0}]
     set end [string length $xml]
     set depth 0
@@ -647,7 +694,7 @@ proc lw::xmlJson {xml} {
             if {$next < 0} { set next $end }
             set text [lw::xmlText [string range $xml $at $next-1]]
             set at $next
-            if {$name($depth) ni {text:p text:span} && [string trim $text] eq ""} continue
+            if {$name($depth) ni {text:p text:span w:t} && [string trim $text] eq ""} continue
             if {!$depth} { error $bad }
             lappend kids($depth) [lw_json_quote $text]
             incr nodes
@@ -667,7 +714,7 @@ proc lw::xmlJson {xml} {
             incr at [string length $match]
         } elseif {[regexp -start $at {\A<([^\s/>=<]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(/?)>} $xml match tag attributes empty]} {
             if {!$depth && [llength $kids(0)]} { error $bad }
-            if {$depth >= 64 || [incr nodes] > 200000} { error "ODT XML exceeds nesting or node limits." }
+            if {$depth >= 64 || [incr nodes] > $::lw::xmlNodeLimit} { error "$kind XML exceeds nesting or node limits." }
             incr at [string length $match]
             incr depth
             set spaces $space([expr {$depth - 1}])
@@ -707,6 +754,135 @@ proc lw::xmlJson {xml} {
     return [lindex $kids(0) 0]
 }
 
+# WordprocessingML body text and direct character formatting. No relationships
+# are followed. Reject body elements that would otherwise lose text or objects.
+proc lw::readDocx {path} {
+    set files [lw::unzip [lw::readBounded $path $::lw::otherLimit DOCX]]
+    if {![dict exists $files word/document.xml] || ![dict exists $files {[Content_Types].xml}]} {
+        error "DOCX package is missing its main document or content types."
+    }
+    set root [lw_json_parse [lw::xmlJson [lw::utf8 [dict get $files word/document.xml] "DOCX XML"] DOCX]]
+    if {[dict get $root tag] ne "w:document"} { error "The DOCX has no Word document." }
+    set body {}
+    foreach child [dict get $root children] {
+        if {[dict get $child tag] eq "w:body"} { lappend body $child }
+    }
+    if {[llength $body] != 1} { error "The DOCX must contain one document body." }
+    set paragraphs {}
+    foreach paragraph [dict get [lindex $body 0] children] {
+        switch [dict get $paragraph tag] {
+            w:p { lappend paragraphs [lw::docxParagraph $paragraph] }
+            w:sectPr {}
+            default { error "This Word file has body content LeanWrite cannot import. Try a copy with only paragraphs and text." }
+        }
+    }
+    set newline [lw::obj text [list s "\n"] style {r {{}}}]
+    set runs {}
+    set separator {}
+    foreach paragraph $paragraphs {
+        lappend runs {*}$separator {*}$paragraph
+        set separator [list $newline]
+    }
+    return "\[[join $runs ,]\]"
+}
+
+proc lw::docxParagraph {paragraph} {
+    set runs {}
+    foreach run [dict get $paragraph children] {
+        switch [dict get $run tag] {
+            w:pPr - w:proofErr - w:bookmarkStart - w:bookmarkEnd - w:commentRangeStart - w:commentRangeEnd { continue }
+            w:hyperlink { lappend runs {*}[lw::docxParagraph $run]; continue }
+            w:r {}
+            default { error "This Word file has paragraph content LeanWrite cannot import." }
+        }
+        set text ""
+        set style {}
+        foreach item [dict get $run children] {
+            switch [dict get $item tag] {
+                w:t { append text [join [dict get $item children] ""] }
+                w:tab { append text "\t" }
+                w:br - w:cr { append text "\n" }
+                w:rPr { set style [lw::docxStyle [dict get $item children]] }
+                w:commentReference - w:lastRenderedPageBreak {}
+                default { error "This Word file has run content LeanWrite cannot import." }
+            }
+        }
+        if {$text ne ""} { lappend runs [lw::obj text [list s $text] style [list r [lw::obj {*}$style]]] }
+    }
+    return $runs
+}
+
+proc lw::docxStyle {properties} {
+    set style {}
+    foreach property $properties {
+        set attrs [dict get $property attrs]
+        set val [expr {[dict exists $attrs w:val] ? [dict get $attrs w:val] : ""}]
+        switch [dict get $property tag] {
+            w:b - w:i - w:strike - w:u {
+                set key [dict get {w:b bold w:i italic w:strike strike w:u underline} [dict get $property tag]]
+                lappend style $key [list b [expr {$val ni {0 false off none}}]]
+            }
+            w:sz {
+                if {[string is integer -strict $val] && $val >= 2 && $val <= 400} {
+                    lappend style size [list n [expr {int($val)}]]
+                }
+            }
+            w:rFonts {
+                if {[dict exists $attrs w:ascii] && [dict get $attrs w:ascii] ne ""} {
+                    lappend style font [list s [dict get $attrs w:ascii]]
+                }
+            }
+            w:color {
+                if {[regexp {^[0-9a-fA-F]{6}$} $val]} { lappend style color [list s #[string tolower $val]] }
+            }
+        }
+    }
+    return $style
+}
+
+proc lw::docxEscape {s} {
+    return [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
+}
+
+proc lw::docxPackage {runs} {
+    set main http://schemas.openxmlformats.org/wordprocessingml/2006/main
+    set doc "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document xmlns:w=\"$main\"><w:body><w:p>"
+    foreach run $runs {
+        set style [dict get $run style]
+        set props ""
+        foreach {key tag} {bold b italic i strike strike} {
+            if {[dict get $style $key]} { append props "<w:$tag/>" }
+        }
+        if {[dict get $style underline]} { append props {<w:u w:val="single"/>} }
+        set font [lw::docxEscape [dict get $style font]]
+        set size [dict get $style size]
+        append props "<w:rFonts w:ascii=\"$font\" w:hAnsi=\"$font\"/><w:sz w:val=\"$size\"/>"
+        set color [dict get $style color]
+        if {$color ne "auto"} { append props "<w:color w:val=\"[string range $color 1 end]\"/>" }
+
+        set separator ""
+        foreach line [split [dict get $run text] "\n"] {
+            append doc $separator
+            set separator "</w:p><w:p>"
+            if {[string length $doc] > $::lw::otherLimit} { error "DOCX exceeds 10 MB." }
+            if {[regexp {[\x00-\x08\x0b-\x1f\ufffe\uffff]} $line]} {
+                error "Word export cannot represent a control character in this document. Use .leanwrite."
+            }
+            if {$line eq ""} continue
+            set text [string map [list "\t" {</w:t><w:tab/><w:t xml:space="preserve">}] [lw::docxEscape $line]]
+            append doc "<w:r><w:rPr>$props</w:rPr><w:t xml:space=\"preserve\">$text</w:t></w:r>"
+            if {[string length $doc] > $::lw::otherLimit} { error "DOCX exceeds 10 MB." }
+        }
+    }
+    append doc "</w:p></w:body></w:document>"
+    if {[regexp -all {<[^/?]} $doc] + [regexp -all {<w:t [^>]*>[^<]} $doc] > $::lw::xmlNodeLimit} {
+        error "DOCX exceeds the XML node limit. Use .leanwrite or split the document."
+    }
+    set types {<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>}
+    set relationships {<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>}
+    return [lw::zipStore [list {[Content_Types].xml} $types _rels/.rels $relationships word/document.xml [encoding convertto utf-8 $doc]]]
+}
+
 # ---------------------------------------------------------------------------------
 # Recovery snapshots (every ten seconds while a window has unsaved changes; the engine
 # refuses them while Private mode is on)
@@ -737,7 +913,7 @@ proc lw::writeRecovery {w} {
     variable D
     if {![info exists D($w,chan)]} return
     after 10000 [list lw::writeRecovery $w]
-    if {[lw::privateMode] || ![lw::state $w dirty]} { lw::dropRecovery $w; return }
+    if {![lw::recoveryAllowed] || ![lw::state $w dirty]} { lw::dropRecovery $w; return }
     if {[catch {
         if {$D($w,recovery) eq ""} {
             file mkdir [lw::recoveryDir]
@@ -2209,6 +2385,8 @@ proc lw::showPreferences {args} {
         pack $f.b
         ttk::checkbutton $f.b.private -text "Private mode" -variable ::lw::Pref(privateMode) -command {lw::togglePreference privateMode}
         ttk::label $f.b.privateNote -wraplength 420 -foreground #555 -justify left -text "When Private mode is on, document content leaves LeanWrite only when you save. Copy and Cut go to a buffer inside LeanWrite, so the text can be pasted into this or another open LeanWrite window but not into other programs. Recovery copies, the Open Recent list, the middle-button selection and opening web links are switched off."
+        ttk::checkbutton $f.b.recovery -text "Write local recovery copies every 10 seconds (this session)" \
+            -variable ::lw::Pref(recoveryEnabled) -command {lw::setRecoveryEnabled $::lw::Pref(recoveryEnabled)}
         ttk::checkbutton $f.b.spelling -text "Check spelling" -variable ::lw::Pref(checkSpelling) -command {lw::togglePreference checkSpelling}
         ttk::label $f.b.spellingNote -foreground #555 -text "Uses the checker built into LeanWrite. No text is sent to any other program."
         ttk::separator $f.b.rule
@@ -2231,7 +2409,7 @@ proc lw::showPreferences {args} {
             pack $f.b.margins.l$side $f.b.margins.$side -side left -padx 3
         }
         ttk::button $f.b.apply -text "Use for New Documents" -command lw::applyDefaults
-        pack $f.b.private $f.b.privateNote $f.b.spelling $f.b.spellingNote -side top -anchor w -pady 2
+        pack $f.b.private $f.b.privateNote $f.b.recovery $f.b.spelling $f.b.spellingNote -side top -anchor w -pady 2
         pack $f.b.rule -side top -fill x -pady 8
         pack $f.b.heading $f.b.new $f.b.margins -side top -anchor w -pady 2
         pack $f.b.apply -side top -anchor e -pady {8 0}
@@ -2246,6 +2424,8 @@ proc lw::refreshPreferencesWindow {} {
     variable Pref
     foreach key {privateMode checkSpelling smartQuotes smartDashes} { set Pref($key) [lw::pref $key] }
     if {![winfo exists .prefs]} return
+    set Pref(recoveryEnabled) $::lw::recoveryEnabled
+    .prefs.b.recovery configure -state [expr {[lw::privateMode] ? "disabled" : "normal"}]
     set page [lw::pref defaultPage]
     set Pref(font) [lw::pref defaultFont]
     set Pref(size) [format %g [expr {[lw::pref defaultSize] / 2.0}]]
@@ -2776,8 +2956,8 @@ proc lw::buildContextMenu {w n} {
 # Opening, saving and closing windows
 
 proc lw::fileTypes {} {
-    return {{"LeanWrite can open" {.leanwrite .leanword .lword .rtf .odt .txt}} {"LeanWrite" {.leanwrite .leanword .lword}}
-            {"Rich Text" {.rtf}} {"OpenDocument" {.odt}} {"Plain text" {.txt}} {"All files" *}}
+    return {{"LeanWrite can open" {.leanwrite .leanword .lword .rtf .odt .txt .docx}} {"LeanWrite" {.leanwrite .leanword .lword}}
+            {"Rich Text" {.rtf}} {"OpenDocument" {.odt}} {"Word" {.docx}} {"Plain text" {.txt}} {"All files" *}}
 }
 
 proc lw::openDialog {{w ""}} {
@@ -2859,7 +3039,7 @@ proc lw::revert {w} {
 # 1 when the document was saved.
 proc lw::save {w} {
     variable D
-    if {$D($w,file) eq ""} { return [lw::saveAs $w] }
+    if {$D($w,file) eq "" || $D($w,format) eq "docx"} { return [lw::saveAs $w] }
     if {[catch {lw::savePath $w $D($w,file)} saved options]} { lw::showError $saved $options; return 0 }
     return $saved
 }
@@ -2867,6 +3047,7 @@ proc lw::save {w} {
 proc lw::saveAs {w} {
     variable D
     set initial [expr {$D($w,file) ne "" ? [file tail $D($w,file)] : "$D($w,untitled).leanwrite"}]
+    if {$D($w,format) eq "docx"} { set initial "[file rootname $initial].leanwrite" }
     if {$::lw::testing || !$::lw::gui} { set path [lw::nextAnswer] } else { set path [lw::chooseSaveFile $w $initial] }
     if {$path eq ""} { return 0 }
     if {[catch {lw::savePath $w $path 1} saved options]} { lw::showError $saved $options; return 0 }
@@ -2878,7 +3059,7 @@ proc lw::chooseSaveFile {w initial} {
     # Start in the document's folder, not in the program's working directory.
     set where [expr {$D($w,file) ne "" ? [list -initialdir [file dirname $D($w,file)]] : {}}]
     return [tk_getSaveFile -parent $w -title "Save As" {*}$where -initialfile $initial -defaultextension .leanwrite \
-        -filetypes {{"LeanWrite Document" {.leanwrite}} {"OpenDocument / LibreOffice" {.odt}} {"Rich Text" {.rtf}} {"Plain text" {.txt}}}]
+        -filetypes {{"LeanWrite Document" {.leanwrite}} {"OpenDocument / LibreOffice" {.odt}} {"Word copy" {.docx}} {"Rich Text" {.rtf}} {"Plain text" {.txt}}}]
 }
 
 proc lw::saveAll {} {

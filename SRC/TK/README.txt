@@ -26,10 +26,17 @@ Files
               ODT files from other programs are mostly refused, for example when they use
               styles this codec does not know.
   .txt        UTF-8 plain text (Save As .txt keeps only the characters)
+  .docx       Word body text and basic direct formatting (font, size, colour, bold, italic,
+              underline and strikethrough). Files with unsupported body structures such as
+              tables and inline images are refused. Named styles and page or review settings
+              are outside the import scope. Save As .docx writes a converted copy and keeps
+              unsaved edits in the current document. Use .leanwrite for the full document.
   Saving keeps a .bak of the previous file and replaces the file in one step. If another
   program changed the file since it was opened or saved here, LeanWrite asks first:
   Save As, Overwrite or Cancel.
-  Windows with unsaved changes write a recovery copy every ten seconds
+  Recovery copies start off. In Preferences, enable local recovery copies for this session
+  to write a copy every ten seconds while a window has unsaved changes. Private mode
+  suspends these writes.
   (Linux: ~/.local/share/LeanWrite/Recovery, Windows: %LOCALAPPDATA%\LeanWrite\Recovery).
   Preferences: ~/.config/LeanWrite (Linux), %APPDATA%\LeanWrite (Windows).
 
@@ -38,7 +45,7 @@ the Mac: Ctrl+Shift+V pastes without formatting, Ctrl+Shift+C and Ctrl+Shift+P c
 paste a style, Ctrl+Shift+X strikes through, Ctrl+M and Ctrl+Shift+M change the indent.
 
 Not in this version (the macOS app has them)
-  - Word (DOCX), HTML and Apple Pages files
+  - HTML and Apple Pages files
   - printing, print preview and PDF export; with them page counts, and page number fields
     (existing ones are kept in the document, and Update Contents and References refuses
     to change them)

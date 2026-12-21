@@ -15,9 +15,10 @@ Save, Discard or Cancel.
 \textbf{Which format?} Use \texttt{.leanwrite} to keep everything LeanWrite
 can do: tables, images, comments, tracked changes, styles, page settings.
 Rich Text holds text and its formatting only, and LeanWrite refuses to save
-a document as RTF if something would be lost. Word, OpenDocument, Pages and
-plain text are converted formats: LeanWrite asks first when a document
-contains things they may simplify. A document opened from one of these shows
+a document as RTF if something would be lost. On the Mac, Word, OpenDocument,
+Pages and HTML exports ask before writing a converted copy. Plain-text exports
+also ask when the document has formatting or structure. A converted copy
+keeps the active document's unsaved changes. A document opened from one of these shows
 ``Imported'' in the status line. If a Word or OpenDocument file holds
 tables, pictures, comments, tracked changes or notes, LeanWrite says on
 opening which of them it did not bring in.
@@ -28,9 +29,10 @@ changed the file after LeanWrite opened or last saved it, Save asks before
 replacing it: Choose New Filename, Overwrite or Cancel. If a save fails, the
 document stays marked as unsaved.
 
-\textbf{Recovery.} Every ten seconds a window with unsaved changes writes a
-recovery copy. After a crash, LeanWrite offers to recover it as a separate
-unsaved document. Recovery copies are not written in Private mode.
+\textbf{Recovery.} In Preferences, enable local recovery copies for this session
+to write a copy every ten seconds while there are unsaved changes. The setting
+starts off. Private mode suspends these writes. After a crash, LeanWrite offers
+to recover an available copy as a separate unsaved document.
 
 \subsection*{Writing and formatting}
 The toolbar and the Format menu set the font, size (1 to 200 points), colour,
@@ -165,7 +167,10 @@ through, Ctrl+M and Ctrl+Shift+M change the indent. Preferences are in the
 File menu.
 
 \textbf{Files.} It opens and saves LeanWrite files, Rich Text, OpenDocument
-and plain text. Rich Text and OpenDocument hold text and formatting only,
+and plain text. Word (DOCX) import and export cover body text and basic direct
+character formatting. Save As DOCX writes a converted copy and keeps the active
+document's unsaved changes. Use the native format for a complete save.
+Rich Text and OpenDocument hold text and formatting only,
 without tables, images, notes and other structure. A Rich Text or
 OpenDocument file made by another program opens only if it uses nothing but
 what LeanWrite itself writes; otherwise it is refused, and nothing is
@@ -175,7 +180,7 @@ copies work as on the Mac.
 
 \textbf{Not in this edition} (the Mac app has them):
 \begin{itemize}\setlength{\itemsep}{0pt}
-\item Word, HTML and Pages files.
+\item HTML and Pages files.
 \item Printing, Print Preview and PDF export, and with them page counts.
 Page number fields already in a document are kept, and Update Contents and
 References refuses to change them.

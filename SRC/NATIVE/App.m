@@ -145,11 +145,9 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     [self applyState];
     if (!self.application.smokeMode) {
         NSURL *directory=[[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"LeanWrite/Recovery" isDirectory:YES];
-        if ([[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:NULL]) {
-            self.recoveryURL=[directory URLByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"leanwrite"]];
-            __weak LWController *weakSelf=self;
-            self.recoveryTimer=[NSTimer scheduledTimerWithTimeInterval:10 repeats:YES block:^(NSTimer *timer){[weakSelf writeRecovery];}];
-        }
+        self.recoveryURL=[directory URLByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"leanwrite"]];
+        __weak LWController *weakSelf=self;
+        self.recoveryTimer=[NSTimer scheduledTimerWithTimeInterval:10 repeats:YES block:^(NSTimer *timer){[weakSelf writeRecovery];}];
     }
     return self;
 }
@@ -702,7 +700,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
 - (BOOL)privateMode { return [self.state[@"preferences"][@"privateMode"] boolValue]; }
 // Called after a preference has been set in this document's Lean state.
 - (void)preferencesChanged {
-    if ([self privateMode] && self.recoveryURL) [[NSFileManager defaultManager] removeItemAtURL:self.recoveryURL error:NULL];
+    if (([self privateMode] || !self.application.recoveryEnabled) && self.recoveryURL) [[NSFileManager defaultManager] removeItemAtURL:self.recoveryURL error:NULL];
     if ([self.state[@"preferences"][@"checkSpelling"] boolValue]) {
         NSDictionary *withWords = [self.core loadSpellingWords];
         if (withWords) self.state = withWords;
@@ -904,11 +902,11 @@ static NSArray<UTType *> *LWOpenTypes(void) {
 }
 - (BOOL)confirmLossyExport:(NSURL *)url {
     if(self.smokeMode)return NO;
-    NSAlert *alert=[NSAlert new];alert.messageText=@"Save a converted copy?";
-    alert.informativeText=@"This format may simplify document structure, review information, page settings, or formatting. Notes are exported as readable text. Highlight colours are not carried into Word or Pages files. Automatic list bullets and numbers become ordinary text. Use the native .leanwrite format to retain all LeanWrite features.";
-    [alert addButtonWithTitle:@"Save Converted Document"];
+    NSAlert *alert=[NSAlert new];alert.messageText=@"Export a converted copy?";
+    alert.informativeText=@"This format may simplify document structure, review information, page settings, or formatting. Notes are exported as readable text. Highlight colours are not carried into Word or Pages files. Automatic list bullets and numbers become ordinary text. Use the native .leanwrite format to retain all LeanWrite features. Exporting the copy leaves this document open with any unsaved changes.";
     [alert addButtonWithTitle:@"Cancel"];
-    return [alert runModal]==NSAlertFirstButtonReturn;
+    [alert addButtonWithTitle:@"Export Copy"];
+    return [alert runModal]==NSAlertSecondButtonReturn;
 }
 - (BOOL)saveURL:(NSURL *)url error:(NSError **)error {
     NSURL *canonical = url.URLByStandardizingPath.URLByResolvingSymlinksInPath;
@@ -924,7 +922,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     NSString *observed=LWFileDigest(url);
     if(office && [NSFileManager.defaultManager fileExistsAtPath:url.path] && !LWIsUnchangedOwnFile(url)){
         NSInteger decision=[self confirmForeignOverwrite:url];
-        if(decision==2)return [self chooseSaveAs];
+        if(decision==2 && [self chooseSaveAs])return YES;
         if(decision!=1){if(error)*error=LWCancelError(@"Save cancelled; the existing file was not changed.");return NO;}
     }
     // The document's own LeanWrite or RTF file: has another program changed it
@@ -933,20 +931,30 @@ static NSArray<UTType *> *LWOpenTypes(void) {
         NSString *onDisk=LWDiskStamp(url);
         if(onDisk && ![onDisk isEqual:self.diskStamp]){
             NSInteger decision=[self confirmChangedOnDisk:url];
-            if(decision==2)return [self chooseSaveAs];
+            if(decision==2 && [self chooseSaveAs])return YES;
             if(decision!=1){if(error)*error=LWCancelError(@"Save cancelled; the file on disk was not changed.");return NO;}
         }
     }
-    NSDictionary *page=self.state[@"page"];
-    BOOL hasStructure=[self.state[@"annotations"] count] || [self.state[@"styles"] count] || [self.state[@"revisions"] count] || [self.state[@"tracking"] boolValue] || [page[@"header"] length] || [page[@"footer"] length];
-    BOOL customPage=[page[@"width"] integerValue]!=612 || [page[@"height"] integerValue]!=792 || [page[@"left"] integerValue]!=72 || [page[@"right"] integerValue]!=72 || [page[@"top"] integerValue]!=72 || [page[@"bottom"] integerValue]!=72;
-    BOOL richText=NO;
-    for(NSDictionary *run in self.state[@"runs"]){NSDictionary *style=run[@"style"];if([style[@"bold"] boolValue] || [style[@"italic"] boolValue] || [style[@"underline"] boolValue] || ![style[@"font"] isEqual:@"Helvetica"] || [style[@"size"] integerValue]!=24 || ![style[@"color"] isEqual:@"auto"] || ![style[@"alignment"] isEqual:@"left"] || [style[@"indent"] integerValue] || [style[@"firstIndent"] integerValue] || [style[@"rightIndent"] integerValue] || [style[@"spaceBefore"] integerValue] || [style[@"spaceAfter"] integerValue] || [style[@"lineSpacing"] integerValue]!=240)richText=YES;}
-    BOOL highlighted=NO,extraFormat=NO;
-    for(NSDictionary *run in self.state[@"runs"]){NSDictionary *style=run[@"style"];if([style[@"highlight"] integerValue])highlighted=YES;if([style[@"strike"] boolValue] || [style[@"position"] integerValue])extraFormat=YES;}
-    // macOS's Word converter, which also feeds the Pages conversion, drops background colours.
-    BOOL losesHighlight=highlighted && [@[@"docx",@"pages"] containsObject:ext];
-    if(office && (hasStructure || customPage || losesHighlight || ([ext isEqual:@"txt"] && (richText || highlighted || extraFormat))) && ![self confirmLossyExport:url]){
+    BOOL copy=office && ![ext isEqual:@"txt"];
+    if([ext isEqual:@"txt"]){
+        NSDictionary *page=self.state[@"page"];
+        copy=[self.state[@"annotations"] count] || [self.state[@"styles"] count] ||
+            [self.state[@"revisions"] count] || [self.state[@"tracking"] boolValue] ||
+            [page[@"header"] length] || [page[@"footer"] length] || [page[@"tabs"] isKindOfClass:NSArray.class] ||
+            ![page[@"numbers"] boolValue] || [page[@"width"] integerValue]!=612 ||
+            [page[@"height"] integerValue]!=792 || [page[@"left"] integerValue]!=72 ||
+            [page[@"right"] integerValue]!=72 || [page[@"top"] integerValue]!=72 || [page[@"bottom"] integerValue]!=72;
+        NSDictionary *plain=@{@"font":@"Helvetica",@"size":@24,@"color":@"auto",@"colorSpace":@"srgb",
+            @"alignment":@"left",@"lineSpacing":@240,@"lineMultiple":@YES};
+        for(NSDictionary *run in self.state[@"runs"]){
+            NSDictionary *style=run[@"style"];
+            for(NSString *key in plain) if(![style[key] isEqual:plain[key]]) copy=YES;
+            for(NSString *key in @[@"bold",@"italic",@"underline",@"strike",@"position",@"highlight",
+                @"indent",@"firstIndent",@"rightIndent",@"spaceBefore",@"spaceAfter",@"list"])
+                if([style[key] integerValue]) copy=YES;
+        }
+    }
+    if(copy && ![self confirmLossyExport:url]){
         if(error)*error=LWCancelError(@"Conversion cancelled; use .leanwrite to preserve the complete document.");return NO;
     }
     NSString *current=LWFileDigest(url);
@@ -957,6 +965,13 @@ static NSArray<UTType *> *LWOpenTypes(void) {
         if(native) { if(!LWWriteNative(url,exported[@"file"],error))return NO; }
         else if(!LWBackupFile(url,error) || !LWWriteRTF(url,exported[@"rtf"],error))return NO;
         LWMarkOwnFile(url);
+    }
+    if(copy){
+        if([self.fileURL.URLByStandardizingPath.URLByResolvingSymlinksInPath isEqual:canonical])
+            self.diskStamp=LWDiskStamp(url);
+        LWNotePanelFolder(url);
+        if(!self.smokeMode) [self.application noteRecentURL:url];
+        return YES;
     }
     if(self.recoveryURL)[[NSFileManager defaultManager] removeItemAtURL:self.recoveryURL error:NULL];
     NSDictionary *saved = [self.core send:@{@"op":@"saved"} error:error];
@@ -979,14 +994,14 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     NSError *error = nil;
     BOOL success = [self saveURL:panel.URL error:&error];
     if (!success && !LWIsCancel(error)) [self showError:error];   // Cancel is the user's choice, not an error.
-    return success;
+    return success && ![self.state[@"dirty"] boolValue];
 }
 - (BOOL)save {
     if (!self.fileURL) return [self chooseSaveAs];
     NSError *error = nil;
     BOOL success = [self saveURL:self.fileURL error:&error];
     if (!success && !LWIsCancel(error)) [self showError:error];
-    return success;
+    return success && ![self.state[@"dirty"] boolValue];
 }
 - (void)saveDocument:(id)sender { [self save]; }
 - (void)saveDocumentAs:(id)sender { [self chooseSaveAs]; }
@@ -1000,7 +1015,11 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     [alert addButtonWithTitle:@"Discard"];
     [self.window makeKeyAndOrderFront:nil];
     NSModalResponse choice = [alert runModal];
-    if (choice == NSAlertFirstButtonReturn) return [self save];
+    if (choice == NSAlertFirstButtonReturn) {
+        NSString *ext=self.fileURL.pathExtension.lowercaseString;
+        if(ext.length && LWIsOfficeExtension(ext) && ![ext isEqual:@"txt"]) return [self chooseSaveAs];
+        return [self save];
+    }
     return choice == NSAlertThirdButtonReturn;
 }
 // Mark the headings of a file just imported as headings, so that the style
@@ -1441,6 +1460,7 @@ static NSArray<UTType *> *LWOpenTypes(void) {
         }
     }
     self.privateModeBox.state = [self privateMode] ? NSControlStateValueOn : NSControlStateValueOff;
+    self.recoveryBox.enabled = ![self privateMode];
     self.spellingBox.state = [self.preferences[@"checkSpelling"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff;
     [self rebuildRecentMenu];
     [self showDefaults];
@@ -1454,6 +1474,15 @@ static NSArray<UTType *> *LWOpenTypes(void) {
     // With no usable file, an empty request still reports Lean's default preferences.
     if (![saved isKindOfClass:NSDictionary.class] || ![self applyPreferences:saved save:NO]) [self applyPreferences:@{} save:NO];
 }
+- (void)setRecoveryEnabled:(BOOL)enabled {
+    _recoveryEnabled = enabled;
+    if (!enabled) {
+        for (LWController *doc in self.documents) {
+            if (doc.recoveryURL) [NSFileManager.defaultManager removeItemAtURL:doc.recoveryURL error:NULL];
+        }
+    }
+}
+- (void)recoveryBoxChanged:(NSButton *)sender { self.recoveryEnabled = sender.state == NSControlStateValueOn; }
 - (void)privateModeBoxChanged:(NSButton *)sender { [self setPreference:@"privateMode" enabled:sender.state == NSControlStateValueOn]; }
 - (void)spellingBoxChanged:(NSButton *)sender { [self setPreference:@"checkSpelling" enabled:sender.state == NSControlStateValueOn]; }
 // The paper sizes offered for new documents, in points.
@@ -1494,9 +1523,12 @@ static NSArray *LWPapers(void) { return @[@[@"US Letter",@612,@792],@[@"A4",@595
 }
 - (void)showPreferences:(id)sender {
     if (!self.preferencesPanel) {
-        NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,460,420)
+        NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,460,452)
             styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
         panel.title = @"Preferences"; panel.releasedWhenClosed = NO; panel.restorable = NO;
+        NSButton *recovery = [NSButton checkboxWithTitle:@"Write local recovery copies every 10 seconds (this session)"
+            target:self action:@selector(recoveryBoxChanged:)];
+        recovery.frame = NSMakeRect(20,412,420,24);
         NSButton *box = [NSButton checkboxWithTitle:@"Private mode" target:self action:@selector(privateModeBoxChanged:)];
         box.frame = NSMakeRect(20,380,420,24);
         NSTextField *note = [NSTextField wrappingLabelWithString:@"When Private mode is on, document content leaves LeanWrite only when you save or print. Copy and Cut go to a buffer inside LeanWrite, so the text can be pasted into this or another open LeanWrite document but not into other apps or onto linked devices. Recovery copies, the Open Recent list, dragging text out, Services, Look Up and opening web links are turned off. A lock is shown at the top right of each window."];
@@ -1507,7 +1539,7 @@ static NSArray *LWPapers(void) { return @[@[@"US Letter",@612,@792],@[@"A4",@595
         spellingNote.frame = NSMakeRect(40,203,400,18); spellingNote.font = note.font; spellingNote.textColor = note.textColor;
         NSBox *rule = [[NSBox alloc] initWithFrame:NSMakeRect(20,190,420,1)]; rule.boxType = NSBoxSeparator;
         NSTextField *heading = [NSTextField labelWithString:@"New documents"]; heading.frame = NSMakeRect(20,162,420,20); heading.font = [NSFont boldSystemFontOfSize:NSFont.systemFontSize];
-        NSMutableArray *views = [@[box,note,spelling,spellingNote,rule,heading] mutableCopy];
+        NSMutableArray *views = [@[recovery,box,note,spelling,spellingNote,rule,heading] mutableCopy];
         NSMutableArray<NSTextField *> *fields = [NSMutableArray array];
         NSTextField *(^label)(NSString *,NSRect) = ^NSTextField *(NSString *text,NSRect frame) {
             NSTextField *l = [NSTextField labelWithString:text]; l.frame = frame; l.alignment = NSTextAlignmentRight; [views addObject:l]; return l; };
@@ -1528,9 +1560,11 @@ static NSArray *LWPapers(void) { return @[@[@"US Letter",@612,@792],@[@"A4",@595
         NSButton *apply = [NSButton buttonWithTitle:@"Use for New Documents" target:self action:@selector(applyDefaults:)];
         apply.frame = NSMakeRect(252,8,194,30); [views addObject:apply];
         for (NSView *view in views) [panel.contentView addSubview:view];
-        self.preferencesPanel = panel; self.privateModeBox = box; self.spellingBox = spelling; self.defaultFields = fields; self.defaultPaper = paper; [panel center];
+        self.preferencesPanel = panel; self.privateModeBox = box; self.recoveryBox = recovery; self.spellingBox = spelling; self.defaultFields = fields; self.defaultPaper = paper; [panel center];
     }
     self.privateModeBox.state = [self privateMode] ? NSControlStateValueOn : NSControlStateValueOff;
+    self.recoveryBox.state = self.recoveryEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    self.recoveryBox.enabled = ![self privateMode];
     self.spellingBox.state = [self.preferences[@"checkSpelling"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff;
     [self showDefaults];
     [self.preferencesPanel makeKeyAndOrderFront:nil];

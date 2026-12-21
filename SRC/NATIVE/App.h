@@ -233,6 +233,8 @@ NSArray<NSArray<NSString *> *> *LWSaveFormats(void);
 @property NSInteger internalClipboardChange;
 @property NSPanel *preferencesPanel;
 @property NSButton *privateModeBox;
+@property NSButton *recoveryBox;
+@property (nonatomic) BOOL recoveryEnabled;
 - (void)setPrivateModeEnabled:(BOOL)enabled;
 - (BOOL)applyPreferences:(NSDictionary *)patch save:(BOOL)save;
 - (void)openURL:(NSURL *)url;
