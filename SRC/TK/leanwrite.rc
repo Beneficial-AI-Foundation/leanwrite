@@ -1,0 +1,3 @@
+/* The icon of the Windows program LeanWrite.exe (Explorer, Start menu, taskbar). Made from
+   SRC/DATA/icons/option-c-writers-quill.png, the artwork of the macOS and Linux icons. */
+1 ICON "../DATA/icons/LeanWrite.ico"

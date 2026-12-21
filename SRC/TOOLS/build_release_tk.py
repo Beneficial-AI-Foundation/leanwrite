@@ -219,10 +219,14 @@ def build_windows(options, toolchain):
         shutil.copy2(prefix / 'bin' / name, tree / name)
     install_resources(toolchain, prefix, tree / 'lib', tree / 'licenses')
     shutil.copy2(core, tree / 'leanwriteCore.exe')
+    # The program's icon (SRC/DATA/icons/LeanWrite.ico, resource 1), which Explorer, the Start
+    # menu and the taskbar show.
+    icon = BUILD / 'leanwrite-icon.o'
+    run(sysroot / 'bin/windres.exe', '-i', 'leanwrite.rc', '-O', 'coff', '-o', icon, cwd=TK)
     # A GUI-subsystem program without timestamps or build paths. Windows' own imaging
     # component (through ole32) decodes JPEG.
     run(sysroot / 'bin/clang.exe', '-O2', '-Wall', '-Wextra', '-ffile-prefix-map=' + str(ROOT) + '=.',
-        '-I', prefix / 'include', '-o', tree / 'LeanWrite.exe', TK / 'launcher.c', TK / 'images.c',
+        '-I', prefix / 'include', '-o', tree / 'LeanWrite.exe', TK / 'launcher.c', TK / 'images.c', icon,
         '-L', prefix / 'lib', '-ltcl90', '-ltcl9tk90', '-lole32', '-mwindows', *no_stamp)
     for image in ['LeanWrite.exe', 'leanwriteCore.exe', *WINDOWS_DLLS]:
         names = pe_imports(tree / image)
