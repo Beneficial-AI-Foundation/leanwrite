@@ -30,4 +30,12 @@ def undo_is_a_true_inverse : Prop :=
     e.apply c = .ok (next, extra) →
     next.history = e.history ∨ (next.undo.now = e.now ∧ next.undo.redo = next)
 
+/--PRIMARY SPEC
+A commit preserves Undo and Redo history when both the document and the snapshot comparison key are unchanged.
+-/
+def unchanged_commit_history : Prop :=
+  ∀ (e : State) (s : Snapshot),
+    (s.doc == e.now.doc && snapshotExtras s == snapshotExtras e.now) = true →
+    (e.commit s).history = e.history
+
 end LeanWrite.Spec

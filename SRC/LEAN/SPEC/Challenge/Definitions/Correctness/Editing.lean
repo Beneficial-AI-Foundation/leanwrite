@@ -149,4 +149,29 @@ def rejecting_all_latest_first_restores_the_text : Prop :=
     final.now.doc.toList.map characterPart = e.now.doc.toList.map characterPart ∧
     final.now.revisions = e.now.revisions
 
+/--PRIMARY SPEC
+A successful collapsed selection takes the preceding character's style inside a line, the following character's style at the start of a nonempty line, and the preceding character's style at the end of the document. In an empty document it retains the typing style.
+-/
+def select_caret_typing : Prop :=
+  ∀ (e next : State) (a : Nat), e.select a a = .ok next →
+    (e.now.doc.size = 0 → next.now.typing = e.now.typing) ∧
+    (0 < a → a = e.now.doc.size → next.now.typing = e.now.doc[a - 1]!.style) ∧
+    (0 < a → e.now.doc[a - 1]!.char ≠ '\n' →
+      next.now.typing = e.now.doc[a - 1]!.style) ∧
+    (a < e.now.doc.size → (a = 0 ∨ e.now.doc[a - 1]!.char = '\n') →
+      next.now.typing = e.now.doc[a]!.style)
+
+/--PRIMARY SPEC
+Rich replacement succeeds for ordered in-bounds endpoints within the character limit, if the inserted characters are allowed and the edit does not overlap conflicting annotations or tracked insertions and formatting changes. Tracked deletions are points and do not block edits.
+-/
+def replaceRich_succeeds : Prop :=
+  ∀ (e : State) (a b : Nat) (added : Document),
+    a ≤ b → b ≤ e.now.doc.size → e.now.doc.size - (b - a) + added.size ≤ maxCharacters →
+    (e.now.tracking = true → ∀ m ∈ e.now.annotations, m.last ≤ a ∨ b ≤ m.first) →
+    (∀ r ∈ e.now.revisions,
+      ¬ ((r.first < r.last ∧ a < r.last ∧ r.first < b) ∨
+        (a = b ∧ r.first < a ∧ a < r.last))) →
+    (∀ g ∈ added, allowedChar g.char = true) →
+    ∃ next, e.replaceRich a b added = .ok next
+
 end LeanWrite.Spec

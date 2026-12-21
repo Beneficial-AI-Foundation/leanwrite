@@ -3,10 +3,10 @@
   "edge_direction": "specification -> specification used by its proof",
   "classification": "PRIMARY iff in-degree is zero; SECONDARY otherwise. Isolated nodes are PRIMARY.",
   "scope": "Dependencies of the current proofs, not mathematical necessity, module imports, or runtime calls. Library lemmas and uncatalogued helpers are not spec nodes.",
-  "node_count": 74,
-  "edge_count": 22,
-  "primary_count": 61,
-  "secondary_count": 13,
+  "node_count": 87,
+  "edge_count": 27,
+  "primary_count": 72,
+  "secondary_count": 15,
   "nodes": [
     {
       "name": "accepted_command_uses_next",
@@ -89,7 +89,7 @@
     {
       "name": "attached_items_stay_attached",
       "group": "TextAttachmentPositions",
-      "description": "Comments and bookmarks stay attached. After a successful replace operation (the one behind typing, deleting and pasting), every comment, bookmark, link or other attached item in the result is one of the items that was there before, with the same identifier, kind, text, data and level; an edit never invents an item or alters one's content. And every item that was there before is still present unless the edit deleted its text: an item covering a stretch of text is removed only when the deleted range is not empty and contains the whole stretch; an item at a single position, such as an image, is removed only when that position lies inside the deleted range. Where surviving items end up is not stated by any specification; that they stay inside the document is part of `invariants_always_hold`.",
+      "description": "Comments and bookmarks stay attached. After a successful replace operation (the one behind typing, deleting and pasting), every comment, bookmark, link or other attached item in the result is one of the items that was there before, with the same identifier, kind, text, data and level; an edit never invents an item or alters one's content. And every item that was there before is still present unless the edit deleted its text: an item covering a stretch of text is removed only when the deleted range is not empty and contains the whole stretch; an item at a single position, such as an image, is removed only when that position lies inside the deleted range. `moveAnnotations_survivors` specifies the positions computed for surviving items. The engine\u2019s range guarantee is part of `invariants_always_hold`.",
       "spec": "LeanWrite.Spec.attached_items_stay_attached",
       "proof": "LeanWrite.Proofs.attached_items_stay_attached",
       "kind": "PRIMARY",
@@ -156,6 +156,24 @@
       ]
     },
     {
+      "name": "checkText_iff",
+      "group": "Editing",
+      "description": "Text validation accepts exactly text without forbidden control characters; newline, tab and form feed are allowed.",
+      "spec": "LeanWrite.Spec.checkText_iff",
+      "proof": "LeanWrite.Proofs.checkText_iff",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
+      "dependencies": [],
+      "used_by": [
+        "validateAnnotation_iff",
+        "validatePage_iff"
+      ],
+      "primary_ancestors": [
+        "validateAnnotation_iff",
+        "validatePage_iff"
+      ]
+    },
+    {
       "name": "commands_run_the_named_functions",
       "group": "CommandHandling",
       "description": "Each command runs exactly the engine function of that name, with the values the command carries. This is the complete table: for every command there is, carrying it out is the listed function applied to the current state. Three search commands also report what they found. The five file-opening commands first check what was read from the file (`admitDocument`, `admitSnapshot`) and refuse it if the check fails. Not covered here: the preferences guard applied afterwards, which is the subject of the Private mode specifications.",
@@ -179,12 +197,14 @@
       "dependencies": [],
       "used_by": [
         "applyNamedStyle_characters",
+        "handle_replace_result",
         "replace_all_replaces_every_reported_occurrence",
         "typing_list_cases_apply_exactly_when",
         "typing_text_including_lists"
       ],
       "primary_ancestors": [
         "applyNamedStyle_plainText_and_size",
+        "handle_replace_result",
         "replace_all_replaces_every_reported_occurrence",
         "typing_list_cases_apply_exactly_when",
         "typing_text_including_lists"
@@ -203,6 +223,19 @@
         "editing_commands_keep_state_sound",
         "engine_states_are_sound"
       ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "copyParagraph_copies_settings",
+      "group": "Formatting",
+      "description": "The target receives all nine paragraph settings, including the list setting from the source style.",
+      "spec": "LeanWrite.Spec.copyParagraph_copies_settings",
+      "proof": "LeanWrite.Proofs.copyParagraph_copies_settings",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
       "used_by": [],
       "primary_ancestors": []
     },
@@ -421,6 +454,35 @@
       "primary_ancestors": []
     },
     {
+      "name": "format_updates_selected_styles",
+      "group": "Formatting",
+      "description": "Successful bold, italic, underline and strike commands update the typing style and the selected glyphs, preserving all glyphs outside the selection.",
+      "spec": "LeanWrite.Spec.format_updates_selected_styles",
+      "proof": "LeanWrite.Proofs.format_updates_selected_styles",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "handle_replace_result",
+      "group": "CommandHandling",
+      "description": "An ordinary JSON replacement returns the expected characters and cursor when the edit and the resulting document pass their respective checks, including the engine limits, consistency check and native reopen checks. The single-newline insertion case can continue or end a list and has separate behavior.",
+      "spec": "LeanWrite.Spec.handle_replace_result",
+      "proof": "LeanWrite.Proofs.handle_replace_result",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/CommandHandling.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "commit_snapshot",
+        "normalizeParagraphs_characters"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
       "name": "invariants_always_hold",
       "group": "Invariants",
       "description": "After any sequence of requests, starting from a new empty document, the state the Lean engine holds is well formed: the selection lies inside the document; every comment, bookmark and other attached item, and every tracked change, starts and ends inside the document, with its start not after its end; the document has at most 10 million characters; Undo and Redo together hold at most 100 steps; the text contains no control characters other than newline, tab and page break; and alignment, indents and spacing are the same throughout each paragraph. The engine enforces this itself: it checks every new state and refuses any request whose result would break one of these rules, leaving the state as it was.",
@@ -501,6 +563,50 @@
       "primary_ancestors": []
     },
     {
+      "name": "moveAnnotations_empty_edit",
+      "group": "TextAttachmentPositions",
+      "description": "An empty edit leaves the entire annotation array unchanged when all its ranges are ordered.",
+      "spec": "LeanWrite.Spec.moveAnnotations_empty_edit",
+      "proof": "LeanWrite.Proofs.moveAnnotations_empty_edit",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/TextAttachmentPositions.lean",
+      "category": "Correctness",
+      "dependencies": [
+        "moveBoundary_empty_edit"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "moveAnnotations_survivors",
+      "group": "TextAttachmentPositions",
+      "description": "An annotation survives exactly when it is outside the deletion rule, with its original fields and the specified shifted endpoints. Insertion at a table start preserves its start, and insertion at a nonempty annotation end preserves its end.",
+      "spec": "LeanWrite.Spec.moveAnnotations_survivors",
+      "proof": "LeanWrite.Proofs.moveAnnotations_survivors",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/TextAttachmentPositions.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "moveBoundary_empty_edit",
+      "group": "Editing",
+      "description": "An empty edit leaves each text boundary at its original position.",
+      "spec": "LeanWrite.Spec.moveBoundary_empty_edit",
+      "proof": "LeanWrite.Proofs.moveBoundary_empty_edit",
+      "kind": "SECONDARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Editing.lean",
+      "dependencies": [],
+      "used_by": [
+        "moveAnnotations_empty_edit"
+      ],
+      "primary_ancestors": [
+        "moveAnnotations_empty_edit"
+      ]
+    },
+    {
       "name": "nesting_limits_are_enforced",
       "group": "FileContents",
       "description": "Nesting limits are enforced. The RTF reader refuses to open a group when 128 groups are already open. The ODT reader allows a fixed number of nesting levels for the text of a paragraph, and refuses the text whenever it contains spans nested that many deep; the engine reads every paragraph with 64 levels, so a paragraph holding 64 spans one inside another is always refused. Not proved here: how long reading takes.",
@@ -538,11 +644,13 @@
       "source": "SRC/LEAN/SPECS/LeanWriteSpec/SECONDARY_SPECS/Formatting.lean",
       "dependencies": [],
       "used_by": [
+        "handle_replace_result",
         "replace_all_replaces_every_reported_occurrence",
         "typing_list_cases_apply_exactly_when",
         "typing_text_including_lists"
       ],
       "primary_ancestors": [
+        "handle_replace_result",
         "replace_all_replaces_every_reported_occurrence",
         "typing_list_cases_apply_exactly_when",
         "typing_text_including_lists"
@@ -762,6 +870,19 @@
       "primary_ancestors": []
     },
     {
+      "name": "replaceRich_succeeds",
+      "group": "Editing",
+      "description": "Rich replacement succeeds for ordered in-bounds endpoints within the character limit, if the inserted characters are allowed and the edit does not overlap conflicting annotations or tracked insertions and formatting changes. Tracked deletions are points and do not block edits.",
+      "spec": "LeanWrite.Spec.replaceRich_succeeds",
+      "proof": "LeanWrite.Proofs.replaceRich_succeeds",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
       "name": "replace_all_replaces_every_reported_occurrence",
       "group": "FindAndReplace",
       "description": "Replace All replaces exactly the occurrences Find reports, and reports how many there were. The text afterwards is the original text in which each reported occurrence, taken from the last to the first, has been removed and the replacement text put in its place; all other characters are unchanged and in the same order. Line endings in the search text and the replacement are first converted to plain newlines. If nothing is found, the document is unchanged and the count is 0. Not stated here: the formatting of the inserted text, and what happens to comments, bookmarks and tracked changes.",
@@ -873,6 +994,19 @@
       "primary_ancestors": []
     },
     {
+      "name": "select_caret_typing",
+      "group": "Editing",
+      "description": "A successful collapsed selection takes the preceding character's style inside a line, the following character's style at the start of a nonempty line, and the preceding character's style at the end of the document. In an empty document it retains the typing style.",
+      "spec": "LeanWrite.Spec.select_caret_typing",
+      "proof": "LeanWrite.Proofs.select_caret_typing",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Editing.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
       "name": "select_spec",
       "group": "Editing",
       "description": "Selecting text successfully updates the selection and may change formatting for future typing. It preserves the document and its settings, undo and redo history, saved-state records and font list.",
@@ -916,6 +1050,19 @@
       "primary_ancestors": [
         "applyNamedStyle_plainText_and_size"
       ]
+    },
+    {
+      "name": "setStyle_updates_only_flag",
+      "group": "Formatting",
+      "description": "Setting bold, italic, underline or strike changes only the requested flag.",
+      "spec": "LeanWrite.Spec.setStyle_updates_only_flag",
+      "proof": "LeanWrite.Proofs.setStyle_updates_only_flag",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/Formatting.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
     },
     {
       "name": "settings_file_holds_only_preferences",
@@ -1015,6 +1162,19 @@
       "primary_ancestors": []
     },
     {
+      "name": "unchanged_commit_history",
+      "group": "UndoAndRedo",
+      "description": "A commit preserves Undo and Redo history when both the document and the snapshot comparison key are unchanged.",
+      "spec": "LeanWrite.Spec.unchanged_commit_history",
+      "proof": "LeanWrite.Proofs.unchanged_commit_history",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Correctness/UndoAndRedo.lean",
+      "category": "Correctness",
+      "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
       "name": "undo_is_a_true_inverse",
       "group": "UndoAndRedo",
       "description": "Undo is a true inverse. Take any successful command other than Undo, Redo, New, and the five commands that open a file. Then one of two things is true. Either the command recorded no Undo step, and the Undo history is exactly as it was. Or it recorded exactly one step: Undo then brings back the complete earlier document, with its text, formatting, attached items, page settings, tracked changes and selection, and Redo after that brings back the complete state the command produced. This holds for every such command, including Replace All and the insert commands, which make several internal edits but count as one step. Limits: only the most recent 100 steps are kept; New and the open commands empty the history; preferences are not part of a step. Not proved here: that a command which records no step changed nothing that would be saved.",
@@ -1041,6 +1201,21 @@
       "primary_ancestors": []
     },
     {
+      "name": "validateAnnotation_iff",
+      "group": "InputChecks",
+      "description": "An annotation passes validation exactly when its range, kind, fields, text and kind-specific requirements are valid. Document-wide count, identifier uniqueness and bookmark uniqueness are enforced at their respective entry points.",
+      "spec": "LeanWrite.Spec.validateAnnotation_iff",
+      "proof": "LeanWrite.Proofs.validateAnnotation_iff",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean",
+      "category": "Stability",
+      "dependencies": [
+        "checkText_iff"
+      ],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
       "name": "validatePage_dimensions",
       "group": "InputChecks",
       "description": "Accepted page settings have a width and height of 2 to 40 inches and leave a text area at least 1 inch wide and 1 inch high inside the margins.",
@@ -1050,6 +1225,21 @@
       "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean",
       "category": "Stability",
       "dependencies": [],
+      "used_by": [],
+      "primary_ancestors": []
+    },
+    {
+      "name": "validatePage_iff",
+      "group": "InputChecks",
+      "description": "Page settings pass validation exactly when dimensions, margins, headers, footers, page numbers, running text and tab stops meet their limits.",
+      "spec": "LeanWrite.Spec.validatePage_iff",
+      "proof": "LeanWrite.Proofs.validatePage_iff",
+      "kind": "PRIMARY",
+      "source": "SRC/LEAN/SPECS/LeanWriteSpec/SPECS_FOR_HUMAN/Stability/InputChecks.lean",
+      "category": "Stability",
+      "dependencies": [
+        "checkText_iff"
+      ],
       "used_by": [],
       "primary_ancestors": []
     },
@@ -1169,11 +1359,38 @@
       ]
     },
     {
+      "from": "handle_replace_result",
+      "to": "commit_snapshot",
+      "proof_path": [
+        "LeanWrite.Proofs.handle_replace_result",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_result",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.commit_snapshot_eq",
+        "LeanWrite.Proofs.commit_snapshot"
+      ]
+    },
+    {
+      "from": "handle_replace_result",
+      "to": "normalizeParagraphs_characters",
+      "proof_path": [
+        "LeanWrite.Proofs.handle_replace_result",
+        "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
+        "LeanWrite.Proofs.normalizeParagraphs_characters"
+      ]
+    },
+    {
       "from": "invariants_always_hold",
       "to": "engine_states_pass_check",
       "proof_path": [
         "LeanWrite.Proofs.invariants_always_hold",
         "LeanWrite.Proofs.engine_states_pass_check"
+      ]
+    },
+    {
+      "from": "moveAnnotations_empty_edit",
+      "to": "moveBoundary_empty_edit",
+      "proof_path": [
+        "LeanWrite.Proofs.moveAnnotations_empty_edit",
+        "LeanWrite.Proofs.moveBoundary_empty_edit"
       ]
     },
     {
@@ -1265,6 +1482,22 @@
         "LeanWrite.Proofs.typing_text_including_lists",
         "_private.LeanWriteProof.Verified.0.LeanWrite.Proofs.replaceRich_chars",
         "LeanWrite.Proofs.normalizeParagraphs_characters"
+      ]
+    },
+    {
+      "from": "validateAnnotation_iff",
+      "to": "checkText_iff",
+      "proof_path": [
+        "LeanWrite.Proofs.validateAnnotation_iff",
+        "LeanWrite.Proofs.checkText_iff"
+      ]
+    },
+    {
+      "from": "validatePage_iff",
+      "to": "checkText_iff",
+      "proof_path": [
+        "LeanWrite.Proofs.validatePage_iff",
+        "LeanWrite.Proofs.checkText_iff"
       ]
     }
   ]

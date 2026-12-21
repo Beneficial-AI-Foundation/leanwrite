@@ -14,4 +14,7 @@ theorem request_names_select_the_listed_commands : Spec.request_names_select_the
 /-- Each command runs exactly the engine function of that name, with the values the command carries. This is the complete table: for every command there is, carrying it out is the listed function applied to the current state. Three search commands also report what they found. The five file-opening commands first check what was read from the file (`admitDocument`, `admitSnapshot`) and refuse it if the check fails. Not covered here: the preferences guard applied afterwards, which is the subject of the Private mode specifications. -/
 theorem commands_run_the_named_functions : Spec.commands_run_the_named_functions := sorry
 
+/-- An ordinary JSON replacement returns the expected characters and cursor when the edit and the resulting document pass their respective checks, including the engine limits, consistency check and native reopen checks. The single-newline insertion case can continue or end a list and has separate behavior. -/
+theorem handle_replace_result : Spec.handle_replace_result := sorry
+
 end LeanWrite.Proofs

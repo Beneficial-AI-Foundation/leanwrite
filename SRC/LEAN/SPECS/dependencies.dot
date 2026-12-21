@@ -11,9 +11,11 @@ digraph Specifications {
   "character_formatting_changes_only_named_properties" [fillcolor="#e6f2ff"];
   "character_formatting_touches_only_the_selection" [fillcolor="#e6f2ff"];
   "checkRange_rejects" [fillcolor="#fff2dc"];
+  "checkText_iff" [fillcolor="#fff2dc"];
   "commands_run_the_named_functions" [fillcolor="#e6f2ff"];
   "commit_snapshot" [fillcolor="#fff2dc"];
   "consistency_check_never_refuses_an_edit" [fillcolor="#e6f2ff"];
+  "copyParagraph_copies_settings" [fillcolor="#e6f2ff"];
   "copy_takes_exactly_the_selection" [fillcolor="#e6f2ff"];
   "deleted_text_is_gone" [fillcolor="#e6f2ff"];
   "editing_commands_keep_state_sound" [fillcolor="#fff2dc"];
@@ -28,12 +30,17 @@ digraph Specifications {
   "file_holds_only_the_listed_content" [fillcolor="#e6f2ff"];
   "find_misses_no_occurrence" [fillcolor="#e6f2ff"];
   "find_reports_only_real_occurrences" [fillcolor="#e6f2ff"];
+  "format_updates_selected_styles" [fillcolor="#e6f2ff"];
+  "handle_replace_result" [fillcolor="#e6f2ff"];
   "invariants_always_hold" [fillcolor="#e6f2ff"];
   "kept_documents_fit_rtf" [fillcolor="#e6f2ff"];
   "list_commands_never_change_the_text" [fillcolor="#e6f2ff"];
   "mail_merge_does_not_leak" [fillcolor="#e6f2ff"];
   "mergeFiles_record_limit" [fillcolor="#e6f2ff"];
   "mergeRecord_requires_resolved_tracking" [fillcolor="#e6f2ff"];
+  "moveAnnotations_empty_edit" [fillcolor="#e6f2ff"];
+  "moveAnnotations_survivors" [fillcolor="#e6f2ff"];
+  "moveBoundary_empty_edit" [fillcolor="#fff2dc"];
   "nesting_limits_are_enforced" [fillcolor="#e6f2ff"];
   "no_path_bypasses_text_checks" [fillcolor="#e6f2ff"];
   "normalizeParagraphs_characters" [fillcolor="#fff2dc"];
@@ -53,6 +60,7 @@ digraph Specifications {
   "rejected_command_preserves_state" [fillcolor="#e6f2ff"];
   "rejecting_all_latest_first_restores_the_text" [fillcolor="#e6f2ff"];
   "rejecting_at_once_undoes_a_tracked_edit" [fillcolor="#e6f2ff"];
+  "replaceRich_succeeds" [fillcolor="#e6f2ff"];
   "replace_all_replaces_every_reported_occurrence" [fillcolor="#e6f2ff"];
   "request_names_select_the_listed_commands" [fillcolor="#e6f2ff"];
   "rtf_character_reads_back" [fillcolor="#e6f2ff"];
@@ -61,9 +69,11 @@ digraph Specifications {
   "save_and_reopen_loses_nothing" [fillcolor="#e6f2ff"];
   "saved_file_depends_only_on_document" [fillcolor="#e6f2ff"];
   "saved_file_reopens" [fillcolor="#e6f2ff"];
+  "select_caret_typing" [fillcolor="#e6f2ff"];
   "select_spec" [fillcolor="#e6f2ff"];
   "setInline_characters" [fillcolor="#fff2dc"];
   "setParagraph_characters" [fillcolor="#fff2dc"];
+  "setStyle_updates_only_flag" [fillcolor="#e6f2ff"];
   "settings_file_holds_only_preferences" [fillcolor="#e6f2ff"];
   "spelling_never_changes_the_document" [fillcolor="#e6f2ff"];
   "structured_copy_takes_exactly_the_selection" [fillcolor="#e6f2ff"];
@@ -71,9 +81,12 @@ digraph Specifications {
   "typing_list_cases_apply_exactly_when" [fillcolor="#e6f2ff"];
   "typing_replaces_exactly_the_selection" [fillcolor="#e6f2ff"];
   "typing_text_including_lists" [fillcolor="#e6f2ff"];
+  "unchanged_commit_history" [fillcolor="#e6f2ff"];
   "undo_is_a_true_inverse" [fillcolor="#e6f2ff"];
   "unsaved_changes_indicator_is_exact" [fillcolor="#e6f2ff"];
+  "validateAnnotation_iff" [fillcolor="#e6f2ff"];
   "validatePage_dimensions" [fillcolor="#e6f2ff"];
+  "validatePage_iff" [fillcolor="#e6f2ff"];
   "window_description_is_exactly_the_listed_entries" [fillcolor="#e6f2ff"];
   "applyNamedStyle_characters" -> "commit_snapshot";
   "applyNamedStyle_characters" -> "setInline_characters";
@@ -86,7 +99,10 @@ digraph Specifications {
   "engine_states_pass_check" -> "engine_step_keeps_well_formed";
   "engine_step_keeps_well_formed" -> "accepted_request_is_well_formed";
   "every_kept_document_reopens" -> "file_decodes_to_stored_document";
+  "handle_replace_result" -> "commit_snapshot";
+  "handle_replace_result" -> "normalizeParagraphs_characters";
   "invariants_always_hold" -> "engine_states_pass_check";
+  "moveAnnotations_empty_edit" -> "moveBoundary_empty_edit";
   "no_path_bypasses_text_checks" -> "engine_states_pass_check";
   "private_mode_confines_content" -> "private_mode_refuses_outbound_queries";
   "replace_all_replaces_every_reported_occurrence" -> "commit_snapshot";
@@ -97,4 +113,6 @@ digraph Specifications {
   "typing_list_cases_apply_exactly_when" -> "normalizeParagraphs_characters";
   "typing_text_including_lists" -> "commit_snapshot";
   "typing_text_including_lists" -> "normalizeParagraphs_characters";
+  "validateAnnotation_iff" -> "checkText_iff";
+  "validatePage_iff" -> "checkText_iff";
 }

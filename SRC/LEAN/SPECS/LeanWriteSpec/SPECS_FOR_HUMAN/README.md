@@ -1,15 +1,15 @@
 # Primary specifications: proof graph roots
 
-These **61 PRIMARY specifications** have no incoming dependency arrows.
+These **72 PRIMARY specifications** have no incoming dependency arrows.
 An arrow `A -> B` means the proof of A uses the proof of B, possibly through
-private helpers. Isolated statements count as roots. The 13 non-root specs live
+private helpers. Isolated statements count as roots. The 15 non-root specs live
 in the sibling [SECONDARY_SPECS](../SECONDARY_SPECS/README.md) folder.
 
 | Category | Primary roots |
 | --- | ---: |
 | [Privacy & Security](Privacy%20%26%20Security/README.md) | 16 |
-| [Stability](Stability/README.md) | 11 |
-| [Correctness](Correctness/README.md) | 34 |
+| [Stability](Stability/README.md) | 13 |
+| [Correctness](Correctness/README.md) | 43 |
 
 All adjacent descriptions start with `/--PRIMARY SPEC`. All original statements
 and explicit hypotheses are preserved. The English descriptions were replaced on
@@ -20,7 +20,7 @@ This structural rule does not ensure that every root is interesting to an end
 user: some are unused algebraic or bookkeeping laws. Proof dependencies describe
 the current proofs, not an assertion that no other proof is possible.
 
-[View the complete graph](../../DEPENDENCIES.md). Its SVG includes all 74 nodes,
+[View the complete graph](../../DEPENDENCIES.md). Its SVG includes all 87 nodes,
 and its JSON records witness paths through private/generated helper declarations.
 
 The exact folder name is now `SPECS_FOR_HUMAN` (singular), as requested, beneath
