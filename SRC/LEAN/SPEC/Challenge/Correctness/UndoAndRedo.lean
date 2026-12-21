@@ -8,4 +8,7 @@ theorem unsaved_changes_indicator_is_exact : Spec.unsaved_changes_indicator_is_e
 /-- Undo is a true inverse. Take any successful command other than Undo, Redo, New, and the five commands that open a file. Then one of two things is true. Either the command recorded no Undo step, and the Undo history is exactly as it was. Or it recorded exactly one step: Undo then brings back the complete earlier document, with its text, formatting, attached items, page settings, tracked changes and selection, and Redo after that brings back the complete state the command produced. This holds for every such command, including Replace All and the insert commands, which make several internal edits but count as one step. Limits: only the most recent 100 steps are kept; New and the open commands empty the history; preferences are not part of a step. Not proved here: that a command which records no step changed nothing that would be saved. -/
 theorem undo_is_a_true_inverse : Spec.undo_is_a_true_inverse := sorry
 
+/-- A commit preserves Undo and Redo history when both the document and the snapshot comparison key are unchanged. -/
+theorem unchanged_commit_history : Spec.unchanged_commit_history := sorry
+
 end LeanWrite.Proofs

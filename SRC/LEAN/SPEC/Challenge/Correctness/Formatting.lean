@@ -23,4 +23,13 @@ theorem paragraph_formatting_touches_only_the_selected_paragraphs : Spec.paragra
 /-- Paragraph formatting sets exactly the settings it names. After a successful paragraph formatting command, the first character of every paragraph in the affected range (`paragraphRange`) has exactly the formatting the patch gives for its old formatting (`paragraphPatch`). In particular a setting the command does not mention keeps its value there: alignment, left indent, first-line indent, right indent, space before and space after. The other characters of each paragraph have the same paragraph settings as its first character, because the engine keeps that true of every document it holds. Not stated here: line spacing, where the value 0 is replaced by the default. -/
 theorem paragraph_formatting_sets_the_named_settings : Spec.paragraph_formatting_sets_the_named_settings := sorry
 
+/-- The target receives all nine paragraph settings, including the list setting from the source style. -/
+theorem copyParagraph_copies_settings : Spec.copyParagraph_copies_settings := sorry
+
+/-- Setting bold, italic, underline or strike changes only the requested flag. -/
+theorem setStyle_updates_only_flag : Spec.setStyle_updates_only_flag := sorry
+
+/-- Successful bold, italic, underline and strike commands update the typing style and the selected glyphs, preserving all glyphs outside the selection. -/
+theorem format_updates_selected_styles : Spec.format_updates_selected_styles := sorry
+
 end LeanWrite.Proofs

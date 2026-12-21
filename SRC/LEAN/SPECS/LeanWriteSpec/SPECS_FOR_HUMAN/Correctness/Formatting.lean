@@ -114,4 +114,43 @@ def paragraph_formatting_sets_the_named_settings : Prop :=
       (∀ m, patch.getObjVal? "spaceAfter" = .error m →
         next.now.doc[i]!.style.spaceAfter = e.now.doc[i]!.style.spaceAfter)
 
+/--PRIMARY SPEC
+The target receives all nine paragraph settings, including the list setting from the source style.
+-/
+def copyParagraph_copies_settings : Prop :=
+  ∀ (target source : Style),
+    let result := copyParagraph target source
+    result.alignment = source.alignment ∧ result.indent = source.indent ∧
+    result.firstIndent = source.firstIndent ∧ result.rightIndent = source.rightIndent ∧
+    result.lineSpacing = source.lineSpacing ∧ result.lineMultiple = source.lineMultiple ∧
+    result.spaceBefore = source.spaceBefore ∧ result.spaceAfter = source.spaceAfter ∧
+    result.list = source.list
+
+/--PRIMARY SPEC
+Setting bold, italic, underline or strike changes only the requested flag.
+-/
+def setStyle_updates_only_flag : Prop :=
+  ∀ (s : Style) (value : Bool),
+    setStyle s "bold" value = { s with bold := value } ∧
+    setStyle s "italic" value = { s with italic := value } ∧
+    setStyle s "underline" value = { s with underline := value } ∧
+    setStyle s "strike" value = { s with strike := value }
+
+/--PRIMARY SPEC
+Successful bold, italic, underline and strike commands update the typing style and the selected glyphs, preserving all glyphs outside the selection.
+-/
+def format_updates_selected_styles : Prop :=
+  ∀ (e next : State) (kind : String), e.format kind = .ok next →
+    let s := e.now
+    if s.first = s.last then
+      next.now.doc = s.doc ∧
+      next.now.typing = setStyle s.typing kind (!styleValue s.typing kind)
+    else
+      let selected := s.doc.extract s.first s.last
+      let value := !selected.all (fun g => styleValue g.style kind)
+      next.now.doc = s.doc.extract 0 s.first ++
+          selected.map (fun g => { g with style := setStyle g.style kind value }) ++
+          s.doc.extract s.last s.doc.size ∧
+      next.now.typing = setStyle s.typing kind value
+
 end LeanWrite.Spec

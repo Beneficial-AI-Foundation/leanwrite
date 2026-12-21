@@ -1,6 +1,6 @@
 # Secondary specifications: proof dependencies
 
-These **13 SECONDARY specifications** are used by another specification's proof.
+These **15 SECONDARY specifications** are used by another specification's proof.
 All are reachable from at least one PRIMARY root in the
 [dependency graph](../../DEPENDENCIES.md). Arrows go from a spec to a spec used
 in its proof, with private/generated helpers expanded. Adjacent descriptions
@@ -15,12 +15,14 @@ it does not assert that every possible proof must use this lemma.
 Source: [Editing.lean](Editing.lean).
 
 - `checkRange_rejects`: An unordered or out-of-document selection is rejected with the stated error. Used by: `editing_commands_keep_state_sound`, `engine_states_are_sound`.
+- `checkText_iff`: Text validation accepts exactly text without forbidden control characters; newline, tab and form feed are allowed. Used by: `validateAnnotation_iff`, `validatePage_iff`.
+- `moveBoundary_empty_edit`: An empty edit leaves each text boundary at its original position. Used by: `moveAnnotations_empty_edit`.
 
 ## History
 
 Source: [History.lean](History.lean).
 
-- `commit_snapshot`: Committing a snapshot makes precisely that snapshot the current document state. Used by: `applyNamedStyle_characters`, `replace_all_replaces_every_reported_occurrence`, `typing_list_cases_apply_exactly_when`, `typing_text_including_lists`.
+- `commit_snapshot`: Committing a snapshot makes precisely that snapshot the current document state. Used by: `applyNamedStyle_characters`, `handle_replace_result`, `replace_all_replaces_every_reported_occurrence`, `typing_list_cases_apply_exactly_when`, `typing_text_including_lists`.
 
 ## Formatting
 
@@ -29,7 +31,7 @@ Source: [Formatting.lean](Formatting.lean).
 - `setInline_characters`: A successful inline-style patch changes no characters. Used by: `applyNamedStyle_characters`.
 - `setParagraph_characters`: A successful paragraph-style patch, including its normalization step, changes no characters. Used by: `applyNamedStyle_characters`.
 - `applyNamedStyle_characters`: Successfully applying a named style preserves the exact characters, including paragraph-style applications. Used by: `applyNamedStyle_plainText_and_size`.
-- `normalizeParagraphs_characters`: Normalizing paragraph formatting preserves every character in its original order. Used by: `replace_all_replaces_every_reported_occurrence`, `typing_list_cases_apply_exactly_when`, `typing_text_including_lists`.
+- `normalizeParagraphs_characters`: Normalizing paragraph formatting preserves every character in its original order. Used by: `handle_replace_result`, `replace_all_replaces_every_reported_occurrence`, `typing_list_cases_apply_exactly_when`, `typing_text_including_lists`.
 
 ## FileContents
 

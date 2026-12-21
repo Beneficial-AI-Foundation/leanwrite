@@ -65,6 +65,33 @@ def typingStyleTests : IO Unit := do
   check "typing after a bold letter continues bold" ((← require (bold.select 4 4)).now.typing.bold)
   check "a cursor at the start of a line takes the formatting of the first letter" (!(← require (bold.select 0 0)).now.typing.bold)
   check "typing after a plain letter is plain" (!(← require (bold.select 1 1)).now.typing.bold)
+  let lineStart : State := { now := { doc := textDocument "A\n" { bold := true } ++ textDocument "B" } }
+  let caret ← require (lineStart.select 2 2)
+  let typed ← require (caret.replace 2 2 "x")
+  check "typing after a newline takes the next character's style"
+    (plainText typed.now.doc == "A\nxB" && !typed.now.doc[2]!.style.bold)
+  let emptyTyping ← require (({} : State).format "bold")
+  let emptyCaret ← require (emptyTyping.select 0 0)
+  let emptyTyped ← require (emptyCaret.replace 0 0 "B")
+  check "selecting in an empty document preserves the style for the next character"
+    emptyTyped.now.doc[0]!.style.bold
+
+private def nativeMetadataRoundTripTest : IO Unit := do
+  let snapshot : Snapshot := {
+    doc := textDocument "A😀\nβ" { bold := true, font := "Georgia" }
+    page := { header := "Review" }
+    annotations := #[{ id := 1, kind := "comment", first := 0, last := 1, text := "Keep" }]
+    styles := #[{ name := "Emphasis", paragraph := false, patch := obj [("bold", Lean.toJson true)] }]
+    revisions := #[{ id := 2, first := 2, last := 3, before := textDocument "old" }]
+    tracking := true
+    nextId := 3
+    first := 1
+    last := 2
+    typing := { italic := true } }
+  let file ← require (Lean.Json.parse (nativeFile snapshot).compress)
+  let restored ← require (readNative file)
+  check "native JSON round trip preserves Unicode, formatting and stored metadata"
+    (restored == { snapshot with first := 0, last := 0, typing := {} })
 
 def wildcardLimitTests : IO Unit := do
   let doc := textDocument "a lot of text" {}
@@ -683,5 +710,6 @@ def main : IO Unit := do
   exponentTests
   wildcardLimitTests
   typingStyleTests
+  nativeMetadataRoundTripTest
   spellingTests
   IO.println "All Lean unit tests passed."

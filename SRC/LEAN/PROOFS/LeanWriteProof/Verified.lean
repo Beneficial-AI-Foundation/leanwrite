@@ -7852,4 +7852,183 @@ theorem rtf_character_reads_back : Spec.rtf_character_reads_back := by
 
 theorem rtf_export_reads_back : Spec.rtf_export_reads_back := RtfBack.final
 
+/-! ## Additional contracts from the specification review -/
+
+theorem moveBoundary_empty_edit : Spec.moveBoundary_empty_edit := by
+  unfold Spec.moveBoundary_empty_edit
+  intro p a
+  unfold moveBoundary; split <;> (try split) <;> omega
+
+theorem moveAnnotations_empty_edit : Spec.moveAnnotations_empty_edit := by
+  intro marks a ordered
+  unfold moveAnnotations
+  rw [← Array.toList_inj, Array.toList_filterMap]
+  have valid : ∀ m ∈ marks.toList, m.first ≤ m.last :=
+    fun m hm => ordered m (by simpa using hm)
+  clear ordered
+  generalize marks.toList = entries at valid ⊢
+  induction entries with
+  | nil => rfl
+  | cons m rest ih =>
+    have first := moveBoundary_empty_edit m.first a
+    have last := moveBoundary_empty_edit m.last a
+    have here := valid m (by simp)
+    have tail := ih (fun x hx => valid x (by simp [hx]))
+    simp only [List.filterMap_cons]
+    rw [tail]
+    simp [first, last, Nat.max_eq_right here]
+
+theorem moveAnnotations_survivors : Spec.moveAnnotations_survivors := by
+  intro marks a b n out
+  simp only [moveAnnotations, Array.mem_filterMap, Bool.and_eq_true, decide_eq_true_eq,
+    beq_iff_eq, and_assoc]
+  apply exists_congr
+  intro m
+  have sameGuard (m : Annotation) :
+      (a < b ∧ a ≤ m.first ∧
+        (if m.first = m.last then decide (m.first < b) else decide (m.last ≤ b)) = true) ↔
+      (a < b ∧ a ≤ m.first ∧
+        ((m.first = m.last ∧ m.first < b) ∨ (m.first ≠ m.last ∧ m.last ≤ b))) := by
+    by_cases point : m.first = m.last <;> simp [point]
+  simp only [sameGuard]
+  by_cases deleted : a < b ∧ a ≤ m.first ∧
+      ((m.first = m.last ∧ m.first < b) ∨ (m.first ≠ m.last ∧ m.last ≤ b))
+  · simp [deleted]
+  · simp only [deleted, ite_false, Option.some.injEq, not_false_eq_true, true_and]
+    exact and_congr_right (fun _ => eq_comm)
+
+private theorem range_ok_iff (doc : Document) (a b : Nat) :
+    checkRange doc a b = .ok () ↔ a ≤ b ∧ b ≤ doc.size := by
+  simp [checkRange, Bool.and_eq_true]
+
+theorem checkText_iff : Spec.checkText_iff := by
+  unfold Spec.checkText_iff
+  intro s
+  unfold checkText
+  split <;> simp_all [and_assoc]
+
+private theorem guarded_ok (p : Prop) [Decidable p] (next : Except String Unit)
+    (message : String) :
+    (if p then next else .error message) = .ok () ↔ p ∧ next = .ok () := by
+  by_cases h : p <;> simp [h]
+
+private theorem guarded_ok_fail (p : Prop) [Decidable p] (next : Except String Unit)
+    (message : String) :
+    (if p then .error message else next) = .ok () ↔ ¬p ∧ next = .ok () := by
+  by_cases h : p <;> simp [h]
+
+private theorem checked_ok (first next : Except String Unit) :
+    (first >>= fun _ => next) = .ok () ↔ first = .ok () ∧ next = .ok () := by
+  cases first with
+  | error message => simp
+  | ok u => cases u; simp
+
+theorem validatePage_iff : Spec.validatePage_iff := by
+  intro p
+  unfold validatePage
+  simp only [except_throw, except_bind_error, guarded_ok, guarded_ok_fail, checked_ok,
+    Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, except_pure]
+  rw [checkText_iff p.header, checkText_iff p.footer]
+  cases p.header.isEmpty <;> cases p.footer.isEmpty <;> cases p.numbers <;> simp <;> grind
+
+set_option maxHeartbeats 800000 in
+theorem validateAnnotation_iff : Spec.validateAnnotation_iff := by
+  intro doc m
+  have range := range_ok_iff doc m.first m.last
+  have text := checkText_iff m.text
+  unfold validateAnnotation
+  simp only [except_throw, except_bind_error, except_pure, guarded_ok, guarded_ok_fail,
+    checked_ok, range, text, getD_bang]
+  simp only [List.contains_iff_mem, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, beq_iff_eq]
+  grind
+
+theorem copyParagraph_copies_settings : Spec.copyParagraph_copies_settings := by
+  intro target source
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem setStyle_updates_only_flag : Spec.setStyle_updates_only_flag := by
+  intro s value
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem select_caret_typing : Spec.select_caret_typing := by
+  intro e next a h
+  unfold State.select checkRange at h
+  by_cases inside : a ≤ e.now.doc.size
+  · simp only [Nat.le_refl, decide_true, inside, Bool.true_and, ite_true, except_bind_ok,
+      except_pure, Except.ok.injEq] at h
+    subst next
+    simp only [beq_self_eq_true, Bool.true_and, Bool.and_true, getD_bang]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro empty
+      have zero : a = 0 := by omega
+      simp [zero, empty]
+    · intro pos last
+      have atEnd : ¬ a < e.now.doc.size := by omega
+      simp [pos, atEnd]
+    · intro pos preceding
+      simp [pos, preceding]
+    · intro available start
+      rcases start with zero | newline
+      · simp [zero, show 0 < e.now.doc.size by omega]
+      · simp [newline, available]
+  · simp [inside] at h
+
+theorem unchanged_commit_history : Spec.unchanged_commit_history := by
+  intro e s unchanged
+  simp [State.commit, unchanged]
+
+theorem format_updates_selected_styles : Spec.format_updates_selected_styles := by
+  intro e next kind h
+  unfold State.format checkRange at h
+  peel h
+  all_goals cases h
+  all_goals simp_all [commit_now]
+
+theorem replaceRich_succeeds : Spec.replaceRich_succeeds := by
+  intro e a b added ordered inside cap annotations revisions chars
+  have checked := (range_ok_iff e.now.doc a b).mpr ⟨ordered, inside⟩
+  have marks : (e.now.tracking && e.now.annotations.any
+      (fun m => a < m.last && b > m.first)) = false := by
+    rw [Bool.and_eq_false_iff]
+    cases h : e.now.tracking
+    · exact Or.inl rfl
+    · right
+      rw [Array.any_eq_false']
+      intro m hm
+      have allowed := annotations h m hm
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      omega
+  have changes : (e.now.revisions.any (fun r =>
+      (r.first < r.last && a < r.last && b > r.first) ||
+        (a == b && r.first < a && a < r.last))) = false := by
+    rw [Array.any_eq_false']
+    intro r hr
+    simpa only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, and_assoc, or_assoc] using
+      revisions r hr
+  have allowed := Array.all_eq_true_iff_forall_mem.mpr chars
+  simp [State.replaceRich, checked, Nat.not_lt_of_ge cap, marks, changes, allowed]
+
+theorem handle_replace_result : Spec.handle_replace_result := by
+  intro e next request a b input op first last text ordinary validText
+  dsimp only
+  intro rich limits wellFormed reopens
+  obtain ⟨ordered, inside, _, _, cursorFirst, cursorLast⟩ := replaceRich_result e next a b _ rich
+  have checked := (range_ok_iff e.now.doc a b).mpr ⟨ordered, inside⟩
+  have noList : (normalizeNewlines input == "\n" && a == b &&
+      (a == e.now.doc.size || (e.now.doc.getD a default).char == '\n')) = false := by
+    rcases ordinary with separated | different
+    · simp [separated]
+    · simp [different]
+  have replacement : e.replace a b input = .ok next := by
+    simp only [State.replace, checked, except_bind_ok, validText, noList,
+      Bool.false_eq_true, ite_false]
+    exact rich
+  refine ⟨?_, cursorFirst, cursorLast, replaceRich_chars e next a b _ rich⟩
+
+  have parsed : parseRequest request = .ok (.command (.replace a b input)) := by
+    simp [parseRequest, op, first, last, text]
+  simp [handle, parsed, State.apply, State.applyCommand, Command.isSetPreferences,
+    replacement, limits, reopens]
+  simpa only [State.wellFormed] using wellFormed
+
 end LeanWrite.Proofs
