@@ -189,7 +189,9 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     c.foreignDecision=2;NSUInteger choices=c.saveAsCalls;[c saveDocument:nil];
     check(c.saveAsCalls==choices+1 && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"choose-new-filename path leaves original untouched when chooser is cancelled");
     c.foreignDecision=1;c.lastError=nil;choices=c.saveAsCalls;[c saveDocument:nil];
-    check(!c.lastError && ![c.state[@"dirty"] boolValue] && [c.fileURL isEqual:docx] && c.saveAsCalls==choices,@"Save overwrites opened DOCX after consent without invoking Save As");
+    check(!c.lastError && [c.state[@"dirty"] boolValue] && [[NSData dataWithContentsOfURL:docx] isEqual:foreignBytes],@"cancelling Word conversion preserves file bytes and unsaved changes");
+    c.acceptLossy=YES;[c saveDocument:nil];
+    check(!c.lastError && [c.state[@"dirty"] boolValue] && [c.fileURL isEqual:docx] && c.saveAsCalls==choices,@"exporting a Word copy does not mark the document saved");
     check([[NSData dataWithContentsOfURL:[docx URLByAppendingPathExtension:@"bak"]] isEqual:foreignBytes],@"foreign DOCX backup contains original bytes");
     check(LWIsUnchangedOwnFile(docx),@"successful save records matching LeanWrite provenance");
     warnings=c.overwritePrompts;[c saveDocument:nil];
@@ -202,7 +204,9 @@ int main(int argc,const char *argv[]){@autoreleasepool{
     c.foreignDecision=1;c.acceptLossy=YES;
     for(NSString *ext in @[@"odt",@"txt",@"html",@"leanwrite",@"lword",@"leanword"]){
         seed(c);NSURL *target=[officeDir URLByAppendingPathComponent:[@"Roundtrip." stringByAppendingString:ext]];error=nil;
-        check([c saveURL:target error:&error],[NSString stringWithFormat:@"save %@ format",ext]);
+        check([c saveURL:target error:&error],[NSString stringWithFormat:@"write %@ format",ext]);
+        if(LWIsOfficeExtension(ext) && ![ext isEqual:@"txt"])
+            check([c.state[@"dirty"] boolValue],@"office export leaves the active document unsaved");
         if(![ext isEqual:@"html"]){
             NSString *expected=[c.textView.string copy];
             BOOL importedTarget=[c openURL:target error:&error];if(!importedTarget)fprintf(stderr,"IMPORT %s: %s\n",ext.UTF8String,error.localizedDescription.UTF8String);
@@ -266,8 +270,14 @@ int main(int argc,const char *argv[]){@autoreleasepool{
         p1.lastError=nil;
         check([p1 textView:(id)p1.textView clickedOnLink:@"https://example.com" atIndex:0] && p1.lastError,@"Private mode does not hand links to other applications");
         [app setPrivateModeEnabled:NO];[p1 writeRecovery];
-        check(![p1 privateMode] && [NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"turning Private mode off restores recovery copies");
-        [NSFileManager.defaultManager removeItemAtURL:recovery error:NULL];
+        check(![p1 privateMode] && ![NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"recovery starts off regardless of Private mode");
+        app.recoveryEnabled=YES;[p1 writeRecovery];
+        check([NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"opting in writes a recovery copy");
+        [app setPrivateModeEnabled:YES];[p1 writeRecovery];
+        check(![NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"Private mode overrides recovery consent");
+        [app setPrivateModeEnabled:NO];[p1 writeRecovery];
+        app.recoveryEnabled=NO;
+        check(![NSFileManager.defaultManager fileExistsAtPath:recovery.path],@"turning recovery off removes the current copy");
     }
     // RTF written by another program uses control words the engine's reader
     // refuses; the app opens such a file through the macOS converter instead.

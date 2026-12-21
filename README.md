@@ -27,8 +27,9 @@ with a Developer ID and notarized. A local `make app` build is ad-hoc signed onl
 
 What the Linux and Windows build lacks, compared with the Mac app:
 
-- Word (DOCX), HTML and Apple Pages files. ODT and RTF go through the Lean codecs, which
-  refuse most files written by other programs and cannot save tables, pictures or notes.
+- HTML and Apple Pages files. The Tcl/Tk app opens simple DOCX documents and exports Word
+  copies with text and basic character formatting. Use native LeanWrite files to keep the
+  complete document. Tk uses the Lean ODT and RTF codecs, which accept a restricted subset.
 - Printing, print preview and PDF export, and so page counts and new page number fields.
 - Formatted text from other programs is pasted as plain text. Copying gives other programs
   plain text, and on Linux also RTF. Text cannot be dragged.
